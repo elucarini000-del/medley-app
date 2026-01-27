@@ -49,9 +49,24 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **PERFECT SYNC Badge**: Animated badge appears when snap results in sync
 - **Snap Flash Animation**: Visual feedback when snapping to beat
 
+### Phase 4: Advanced Controls (Dec 2025)
+- **Crossfader**: Horizontal slider to preview audio transition (0-100%)
+  - Real-time volume mixing between Track 1 and Track 2
+  - "Preview Mix" button to hear the blend
+- **BPM Matcher**: Speed adjustment sliders (80%-120%)
+  - Independent control for each track
+  - "Auto Match" button calculates target BPM and adjusts both tracks
+  - Live BPM display updates as adjustment changes
+- **Export The Medley**: Download button creates crossfaded MP3
+  - Uses pydub for audio processing
+  - Applies BPM adjustments and crossfade
+  - 30-second output with 4-second crossfade
+- **Full Auto Mode**: Primary "Full Auto Analysis" button for one-click analysis
+- **Collapsible Panel**: Advanced controls hidden by default, expandable for power users
+
 ## Prioritized Backlog
 
-### P0 (Critical) - DONE
+### P0 (Critical) - ALL DONE ✅
 - ✅ BPM detection
 - ✅ Beat grid mapping
 - ✅ Sync score calculation
@@ -61,20 +76,22 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Snap-to-beat auto-alignment
 - ✅ Waveform visualization
 - ✅ PERFECT SYNC badge
+- ✅ Crossfader with preview
+- ✅ BPM Matcher with auto-match
+- ✅ Export medley as MP3
 
 ### P1 (High Priority)
-- [ ] Export mix transition timestamps as JSON
-- [ ] Adjust sync threshold via slider
-- [ ] Crossfader for live mix preview
+- [ ] Loop section selection (mark in/out points)
+- [ ] Cue point markers
+- [ ] Save/load mix projects
 
 ### P2 (Nice to Have)
-- [ ] Save/load mix sessions
-- [ ] Share results feature
 - [ ] Multiple track support (3+ vinyls)
-- [ ] BPM matching suggestions
+- [ ] Effects (reverb, echo, filter)
+- [ ] Share medley to social media
 
 ## Next Tasks
-1. Add export feature for mix timestamps
-2. Crossfader control for simultaneous preview
-3. BPM tempo adjustment slider
+1. Add loop section markers for precise selection
+2. Cue point system for quick navigation
+3. Project save/load functionality
 4. User accounts to save analysis history
