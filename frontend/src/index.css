@@ -997,3 +997,220 @@ code, .mono {
   font-weight: 400;
   opacity: 0.7;
 }
+
+/* ============================================
+   SOCIAL EXPORT BUTTON
+   ============================================ */
+.social-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  background: linear-gradient(135deg, #E1306C 0%, #F77737 50%, #FCAF45 100%);
+  border: none;
+  border-radius: 50px;
+  color: white;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.social-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px rgba(225, 48, 108, 0.4);
+}
+
+.social-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* AI Icon styling */
+.ai-icon {
+  color: var(--neon-green);
+  filter: drop-shadow(0 0 4px var(--neon-green));
+}
+
+.ai-sparkle {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  color: var(--neon-green);
+  animation: sparkle-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes sparkle-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+.analyze-button {
+  position: relative;
+}
+
+/* ============================================
+   SAVED RECIPES SECTION
+   ============================================ */
+.recipes-section {
+  width: 100%;
+  max-width: 900px;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.recipes-header {
+  margin-bottom: 1.5rem;
+}
+
+.recipes-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.recipes-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.recipes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .recipes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recipe-card {
+  background: var(--obsidian);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.25rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.recipe-card:hover {
+  border-color: var(--deep-purple);
+  transform: translateY(-2px);
+}
+
+.recipe-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.recipe-name {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.recipe-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 50px;
+}
+
+.recipe-score.high {
+  background: rgba(57, 255, 20, 0.15);
+  color: var(--neon-green);
+}
+
+.recipe-score.medium {
+  background: rgba(45, 226, 230, 0.15);
+  color: var(--electric-blue);
+}
+
+.recipe-score.low {
+  background: rgba(255, 0, 85, 0.15);
+  color: var(--signal-red);
+}
+
+.recipe-tracks {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.recipe-track {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.recipe-track .track-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.recipe-track .track-name {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recipe-track .track-bpm {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--electric-blue);
+}
+
+.recipe-divider {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+}
+
+.recipe-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.recipe-creator {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.recipe-likes {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--signal-red);
+}
+
+.recipe-likes svg {
+  fill: var(--signal-red);
+}
