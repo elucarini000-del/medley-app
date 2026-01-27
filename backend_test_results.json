@@ -1,56 +1,74 @@
 {
-  "total_tests": 8,
-  "passed_tests": 6,
+  "total_tests": 11,
+  "passed_tests": 9,
   "failed_tests": 2,
-  "success_rate": 75.0,
+  "success_rate": 81.81818181818183,
   "test_details": [
     {
       "test_name": "Root endpoint (/api/)",
       "success": true,
       "details": "Status: 200, Message: Medley Audio Analysis API",
-      "timestamp": "2026-01-27T21:47:50.426648"
+      "timestamp": "2026-01-27T21:48:29.288312"
     },
     {
       "test_name": "Health endpoint (/api/health)",
       "success": true,
       "details": "Status: 200, Service: medley-audio-analysis",
-      "timestamp": "2026-01-27T21:47:50.463259"
+      "timestamp": "2026-01-27T21:48:29.321925"
     },
     {
       "test_name": "Single track - Invalid file type",
       "success": true,
       "details": "Status: 400, Expected: 400 for invalid file type",
-      "timestamp": "2026-01-27T21:47:50.504298"
+      "timestamp": "2026-01-27T21:48:29.358864"
     },
     {
       "test_name": "Single track - Valid format",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T21:47:53.356722"
+      "timestamp": "2026-01-27T21:48:29.621123"
     },
     {
       "test_name": "Dual track - Missing files",
       "success": true,
       "details": "Status: 422, Expected: 422 for missing files",
-      "timestamp": "2026-01-27T21:47:53.398536"
+      "timestamp": "2026-01-27T21:48:29.655689"
     },
     {
       "test_name": "Dual track - Valid formats",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T21:47:53.745667"
+      "timestamp": "2026-01-27T21:48:29.805508"
     },
     {
       "test_name": "File size validation",
       "success": true,
       "details": "Status: 400, Expected: 400 for oversized file, Error: File size exceeds 25MB limit",
-      "timestamp": "2026-01-27T21:47:53.968265"
+      "timestamp": "2026-01-27T21:48:29.997333"
     },
     {
       "test_name": "History endpoint",
       "success": true,
       "details": "Status: 200, Records count: 1",
-      "timestamp": "2026-01-27T21:47:54.012440"
+      "timestamp": "2026-01-27T21:48:30.038757"
+    },
+    {
+      "test_name": "Export medley - Missing files",
+      "success": true,
+      "details": "Status: 422, Expected: 422 for missing files",
+      "timestamp": "2026-01-27T21:48:30.071695"
+    },
+    {
+      "test_name": "Export medley - FormData structure",
+      "success": true,
+      "details": "Status: 520 (Expected error for dummy audio files)",
+      "timestamp": "2026-01-27T21:48:30.288788"
+    },
+    {
+      "test_name": "Export medley - Parameter validation",
+      "success": true,
+      "details": "Status: 422, Expected: 422 for invalid parameters",
+      "timestamp": "2026-01-27T21:48:30.326710"
     }
   ]
 }
