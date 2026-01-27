@@ -213,6 +213,7 @@ class MedleyAPITester:
         """Test recipes endpoint for community recipes"""
         print("\n🔍 Testing Recipes Endpoint...")
         
+        # Test GET recipes
         try:
             response = requests.get(f"{self.api_url}/recipes", timeout=10)
             success = response.status_code == 200
@@ -236,10 +237,78 @@ class MedleyAPITester:
                     details += " (✗ Response not a list)"
                     success = False
             
-            self.log_test("Recipes endpoint - Placeholder data", success, details)
+            self.log_test("Recipes GET - Placeholder data", success, details)
             
         except Exception as e:
-            self.log_test("Recipes endpoint - Placeholder data", False, f"Error: {str(e)}")
+            self.log_test("Recipes GET - Placeholder data", False, f"Error: {str(e)}")
+
+        # Test POST new recipe
+        try:
+            recipe_data = {
+                "name": "Test Mix Recipe",
+                "track1_name": "Test Track 1.mp3",
+                "track2_name": "Test Track 2.mp3", 
+                "track1_bpm": 128.0,
+                "track2_bpm": 130.0,
+                "sync_score": 85.5,
+                "track1_sync_point": 45.0,
+                "track2_sync_point": 50.0,
+                "bpm1_adjustment": 1.0,
+                "bmp2_adjustment": 0.98,
+                "creator": "TestUser"
+            }
+            
+            response = requests.post(f"{self.api_url}/recipes", json=recipe_data, timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                if data.get('status') == 'success' and 'id' in data:
+                    details += f", Recipe ID: {data['id'][:8]}..."
+                    # Store the recipe ID for like test
+                    self.test_recipe_id = data['id']
+                else:
+                    details += " (✗ Invalid response structure)"
+                    success = False
+            
+            self.log_test("Recipes POST - Save new recipe", success, details)
+            
+        except Exception as e:
+            self.log_test("Recipes POST - Save new recipe", False, f"Error: {str(e)}")
+            self.test_recipe_id = None
+
+        # Test LIKE recipe (if we have a recipe ID)
+        if hasattr(self, 'test_recipe_id') and self.test_recipe_id:
+            try:
+                response = requests.post(f"{self.api_url}/recipes/{self.test_recipe_id}/like", timeout=10)
+                success = response.status_code == 200
+                details = f"Status: {response.status_code}"
+                
+                if success:
+                    data = response.json()
+                    if data.get('status') == 'success':
+                        details += f", Liked recipe: {data.get('recipe_id', 'N/A')[:8]}..."
+                    else:
+                        details += " (✗ Invalid response structure)"
+                        success = False
+                
+                self.log_test("Recipes LIKE - Increment likes", success, details)
+                
+            except Exception as e:
+                self.log_test("Recipes LIKE - Increment likes", False, f"Error: {str(e)}")
+        else:
+            # Test with non-existent recipe ID
+            try:
+                fake_id = "non-existent-recipe-id"
+                response = requests.post(f"{self.api_url}/recipes/{fake_id}/like", timeout=10)
+                success = response.status_code == 404
+                details = f"Status: {response.status_code}, Expected: 404 for non-existent recipe"
+                
+                self.log_test("Recipes LIKE - Non-existent recipe", success, details)
+                
+            except Exception as e:
+                self.log_test("Recipes LIKE - Non-existent recipe", False, f"Error: {str(e)}")
 
     def test_export_medley_endpoint(self):
         """Test export medley endpoint"""
