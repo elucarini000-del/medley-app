@@ -40,6 +40,15 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Play/Pause Controls**: Toggle continuous playback per track
 - **Real-time Sync Score**: Live percentage display on bridge
 
+### Phase 3: Pro DJ Features
+- **Snap-to-Beat**: Auto-aligns to nearest beat when releasing vinyl disc
+- **Waveform Visualization**: Beat density visualization inside vinyl grooves
+- **Beat Markers**: Neon green markers showing major beats on vinyl edge
+- **Vinyl Needle**: Visual needle indicator at top of loaded tracks
+- **Enhanced Glow**: Multi-layer neon green glow on sync bridge when aligned
+- **PERFECT SYNC Badge**: Animated badge appears when snap results in sync
+- **Snap Flash Animation**: Visual feedback when snapping to beat
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - DONE
@@ -49,19 +58,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Interactive vinyl disc UI
 - ✅ Sync bridge visualization
 - ✅ Audio preview on rotation
+- ✅ Snap-to-beat auto-alignment
+- ✅ Waveform visualization
+- ✅ PERFECT SYNC badge
 
 ### P1 (High Priority)
-- [ ] Snap-to-beat feature (auto-align to nearest beat)
-- [ ] Waveform visualization inside vinyl
-- [ ] Export mix transition timestamp
+- [ ] Export mix transition timestamps as JSON
+- [ ] Adjust sync threshold via slider
+- [ ] Crossfader for live mix preview
 
 ### P2 (Nice to Have)
 - [ ] Save/load mix sessions
 - [ ] Share results feature
 - [ ] Multiple track support (3+ vinyls)
+- [ ] BPM matching suggestions
 
 ## Next Tasks
-1. Add snap-to-beat auto-alignment
-2. Visual waveform inside vinyl groove area
-3. Export recommended mix points as JSON
+1. Add export feature for mix timestamps
+2. Crossfader control for simultaneous preview
+3. BPM tempo adjustment slider
 4. User accounts to save analysis history
