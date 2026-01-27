@@ -324,11 +324,13 @@ async def export_medley(
     crossfade_duration: float = Form(4.0),
     output_duration: float = Form(30.0),
     track1_speed: float = Form(1.0),
-    track2_speed: float = Form(1.0)
+    track2_speed: float = Form(1.0),
+    format_type: str = Form("standard")  # "standard" or "social"
 ):
     """
     Export a medley mix with crossfade between two tracks.
     Returns an MP3 file with the mixed audio.
+    format_type: "standard" (30s) or "social" (15s optimized for TikTok/Instagram)
     """
     
     # Validate file types
@@ -362,7 +364,6 @@ async def export_medley(
         
         # Apply speed adjustments (BPM matching)
         if track1_speed != 1.0:
-            # Change speed by changing frame rate then converting back
             new_frame_rate = int(audio1.frame_rate * track1_speed)
             audio1 = audio1._spawn(audio1.raw_data, overrides={'frame_rate': new_frame_rate})
             audio1 = audio1.set_frame_rate(44100)
@@ -372,6 +373,11 @@ async def export_medley(
             audio2 = audio2._spawn(audio2.raw_data, overrides={'frame_rate': new_frame_rate})
             audio2 = audio2.set_frame_rate(44100)
         
+        # Adjust duration for social export
+        if format_type == "social":
+            output_duration = 15.0
+            crossfade_duration = 2.0  # Shorter crossfade for social
+        
         # Convert times to milliseconds
         track1_start_ms = int(track1_start * 1000)
         track2_start_ms = int(track2_start * 1000)
@@ -379,42 +385,41 @@ async def export_medley(
         half_duration_ms = int((output_duration * 1000) / 2)
         
         # Extract segments from each track
-        # Track 1: from start point for half duration + crossfade
         track1_end_ms = min(track1_start_ms + half_duration_ms + crossfade_ms, len(audio1))
         segment1 = audio1[track1_start_ms:track1_end_ms]
         
-        # Track 2: from start point for half duration + crossfade
         track2_end_ms = min(track2_start_ms + half_duration_ms + crossfade_ms, len(audio2))
         segment2 = audio2[track2_start_ms:track2_end_ms]
         
         # Apply crossfade
-        # Fade out track 1 at the end
         if len(segment1) > crossfade_ms:
             segment1 = segment1.fade_out(crossfade_ms)
         
-        # Fade in track 2 at the beginning
         if len(segment2) > crossfade_ms:
             segment2 = segment2.fade_in(crossfade_ms)
         
         # Overlay the crossfade section
-        # Position track 2 to start crossfade_ms before the end of track 1
         if len(segment1) > crossfade_ms:
             overlay_position = len(segment1) - crossfade_ms
             output = segment1.overlay(segment2, position=overlay_position)
         else:
             output = segment1 + segment2
         
-        # Normalize output volume
+        # Normalize and boost for social (louder for mobile speakers)
         output = output.normalize()
+        if format_type == "social":
+            output = output + 3  # Boost by 3dB for social media
         
-        # Export to MP3 in memory
+        # Export to MP3 in memory with higher quality for social
         buffer = io.BytesIO()
-        output.export(buffer, format="mp3", bitrate="192k")
+        bitrate = "256k" if format_type == "social" else "192k"
+        output.export(buffer, format="mp3", bitrate=bitrate)
         buffer.seek(0)
         
         # Generate filename
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"medley_mix_{timestamp}.mp3"
+        suffix = "_social" if format_type == "social" else ""
+        filename = f"medley_mix{suffix}_{timestamp}.mp3"
         
         return StreamingResponse(
             buffer,
@@ -428,10 +433,87 @@ async def export_medley(
         logger.error(f"Error exporting medley: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error creating medley: {str(e)}")
     finally:
-        # Clean up temp files
         for path in tmp_paths:
             if os.path.exists(path):
                 os.remove(path)
+
+
+# Saved Recipes endpoints
+class Recipe(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    track1_name: str
+    track2_name: str
+    track1_bpm: float
+    track2_bpm: float
+    sync_score: float
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    likes: int = 0
+    creator: str = "Anonymous"
+
+
+@api_router.get("/recipes", response_model=List[Recipe])
+async def get_recipes():
+    """Get saved recipe mixes (placeholder data for now)."""
+    # Return placeholder recipes for UI development
+    placeholder_recipes = [
+        Recipe(
+            id="recipe-1",
+            name="Summer Vibes Mix",
+            track1_name="Blinding Lights",
+            track2_name="Levitating",
+            track1_bpm=171.0,
+            track2_bpm=103.0,
+            sync_score=85.5,
+            likes=234,
+            creator="DJ_Nova"
+        ),
+        Recipe(
+            id="recipe-2", 
+            name="Dance Floor Banger",
+            track1_name="Don't Start Now",
+            track2_name="Physical",
+            track1_bpm=124.0,
+            track2_bpm=120.0,
+            sync_score=92.3,
+            likes=189,
+            creator="MixMaster_K"
+        ),
+        Recipe(
+            id="recipe-3",
+            name="Chill Transition",
+            track1_name="Watermelon Sugar",
+            track2_name="Peaches",
+            track1_bpm=95.0,
+            track2_bpm=90.0,
+            sync_score=78.8,
+            likes=156,
+            creator="BeatsBy_Sam"
+        ),
+        Recipe(
+            id="recipe-4",
+            name="Energy Boost",
+            track1_name="Uptown Funk",
+            track2_name="Can't Stop The Feeling",
+            track1_bpm=115.0,
+            track2_bpm=113.0,
+            sync_score=94.1,
+            likes=312,
+            creator="DJ_Spark"
+        )
+    ]
+    return placeholder_recipes
+
+
+@api_router.post("/recipes")
+async def save_recipe(recipe: Recipe):
+    """Save a new recipe mix."""
+    doc = recipe.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.recipes.insert_one(doc)
+    return {"status": "success", "id": recipe.id}
 
 
 # Include the router in the main app
