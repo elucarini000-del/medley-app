@@ -1,14 +1,85 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
-import { Upload, Loader2, Volume2, VolumeX, RotateCcw } from "lucide-react";
+import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles } from "lucide-react";
 import { Toaster, toast } from "sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Vinyl Disc Component
+// Waveform Visualization Component (inside vinyl grooves)
+const WaveformRing = ({ beats, duration, rotation, isActive }) => {
+  const waveformData = useMemo(() => {
+    if (!beats || beats.length === 0 || !duration) return [];
+    
+    // Generate waveform bars based on beat density
+    const segments = 60;
+    const segmentDuration = duration / segments;
+    
+    return Array.from({ length: segments }, (_, i) => {
+      const segmentStart = i * segmentDuration;
+      const segmentEnd = (i + 1) * segmentDuration;
+      
+      // Count beats in this segment
+      const beatsInSegment = beats.filter(b => b >= segmentStart && b < segmentEnd).length;
+      
+      // Calculate intensity (height) based on beat density
+      const intensity = Math.min(beatsInSegment / 3, 1);
+      const baseHeight = 0.2 + Math.random() * 0.3;
+      const height = baseHeight + intensity * 0.5;
+      
+      return {
+        angle: (i / segments) * 360,
+        height: height,
+        intensity: intensity
+      };
+    });
+  }, [beats, duration]);
+
+  if (!isActive || waveformData.length === 0) return null;
+
+  return (
+    <div className="waveform-ring" style={{ transform: `rotate(${rotation}deg)` }}>
+      {waveformData.map((bar, i) => (
+        <div
+          key={i}
+          className="waveform-bar"
+          style={{
+            transform: `rotate(${bar.angle}deg)`,
+            '--bar-height': `${bar.height * 40}px`,
+            '--bar-intensity': bar.intensity,
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+// Beat Markers Component
+const BeatMarkers = ({ beats, duration, rotation }) => {
+  if (!beats || beats.length === 0 || !duration) return null;
+
+  // Show only major beats (every 4th beat for cleaner visualization)
+  const majorBeats = beats.filter((_, i) => i % 4 === 0).slice(0, 16);
+
+  return (
+    <div className="beat-markers" style={{ transform: `rotate(${rotation}deg)` }}>
+      {majorBeats.map((beat, i) => {
+        const angle = (beat / duration) * 360;
+        return (
+          <div
+            key={i}
+            className="beat-marker"
+            style={{ transform: `rotate(${angle}deg)` }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+// Vinyl Disc Component with Snap-to-Beat
 const VinylDisc = ({ 
   label, 
   file, 
@@ -17,6 +88,7 @@ const VinylDisc = ({
   analysis,
   rotation,
   onRotationChange,
+  onSnapComplete,
   isPlaying,
   onPlayToggle,
   audioRef,
@@ -27,7 +99,7 @@ const VinylDisc = ({
   const discRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startAngle, setStartAngle] = useState(0);
-  const [isHovering, setIsHovering] = useState(false);
+  const [isSnapping, setIsSnapping] = useState(false);
 
   const handleFileInput = () => {
     inputRef.current?.click();
@@ -50,7 +122,6 @@ const VinylDisc = ({
     }
   };
 
-  // Calculate angle from center of disc
   const getAngle = (clientX, clientY) => {
     if (!discRef.current) return 0;
     const rect = discRef.current.getBoundingClientRect();
@@ -59,10 +130,34 @@ const VinylDisc = ({
     return Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI);
   };
 
+  // Find nearest beat and snap to it
+  const snapToBeat = useCallback((currentRotation) => {
+    if (!analysis || !analysis.beat_timestamps || analysis.beat_timestamps.length === 0) return currentRotation;
+
+    const currentTime = (currentRotation / 360) * analysis.duration;
+    
+    // Find the nearest beat
+    let nearestBeat = analysis.beat_timestamps[0];
+    let minDiff = Math.abs(currentTime - nearestBeat);
+
+    for (const beat of analysis.beat_timestamps) {
+      const diff = Math.abs(currentTime - beat);
+      if (diff < minDiff) {
+        minDiff = diff;
+        nearestBeat = beat;
+      }
+    }
+
+    // Convert back to rotation
+    const snappedRotation = (nearestBeat / analysis.duration) * 360;
+    return snappedRotation;
+  }, [analysis]);
+
   const handleMouseDown = (e) => {
     if (!file || !analysis) return;
     e.preventDefault();
     setIsDragging(true);
+    setIsSnapping(false);
     setStartAngle(getAngle(e.clientX, e.clientY) - rotation);
   };
 
@@ -71,16 +166,30 @@ const VinylDisc = ({
     const currentAngle = getAngle(e.clientX, e.clientY);
     let newRotation = currentAngle - startAngle;
     
-    // Normalize rotation
     while (newRotation < 0) newRotation += 360;
     while (newRotation >= 360) newRotation -= 360;
     
-    onRotationChange(newRotation);
+    onRotationChange(newRotation, false);
   }, [isDragging, startAngle, onRotationChange]);
 
   const handleMouseUp = useCallback(() => {
+    if (isDragging && analysis) {
+      setIsSnapping(true);
+      const snappedRotation = snapToBeat(rotation);
+      
+      // Animate to snapped position
+      onRotationChange(snappedRotation, true);
+      
+      // Notify parent about snap completion
+      setTimeout(() => {
+        setIsSnapping(false);
+        if (onSnapComplete) {
+          onSnapComplete(snappedRotation);
+        }
+      }, 300);
+    }
     setIsDragging(false);
-  }, []);
+  }, [isDragging, analysis, rotation, snapToBeat, onRotationChange, onSnapComplete]);
 
   useEffect(() => {
     if (isDragging) {
@@ -93,12 +202,9 @@ const VinylDisc = ({
     }
   }, [isDragging, handleMouseMove, handleMouseUp]);
 
-  // Calculate progress percentage for the ring
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const circumference = 2 * Math.PI * 140; // radius 140
+  const circumference = 2 * Math.PI * 140;
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
-
-  // Calculate selected time based on rotation
   const selectedTime = duration > 0 ? (rotation / 360) * duration : 0;
 
   return (
@@ -107,30 +213,24 @@ const VinylDisc = ({
       
       <div 
         ref={discRef}
-        className={`vinyl-disc ${file ? 'has-file' : ''} ${isDragging ? 'dragging' : ''} ${isHovering ? 'hovering' : ''}`}
+        className={`vinyl-disc ${file ? 'has-file' : ''} ${isDragging ? 'dragging' : ''} ${isSnapping ? 'snapping' : ''}`}
         onMouseDown={file && analysis ? handleMouseDown : undefined}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleFileDrop}
         onClick={!file ? handleFileInput : undefined}
-        style={{ cursor: file && analysis ? 'grab' : 'pointer' }}
+        style={{ cursor: file && analysis ? (isDragging ? 'grabbing' : 'grab') : 'pointer' }}
       >
         {/* Outer ring with progress */}
         <svg className="vinyl-progress-ring" viewBox="0 0 300 300">
           <circle 
-            cx="150" 
-            cy="150" 
-            r="140" 
+            cx="150" cy="150" r="140" 
             fill="none" 
             stroke="rgba(255,255,255,0.1)" 
             strokeWidth="4"
           />
           {file && analysis && (
             <circle 
-              cx="150" 
-              cy="150" 
-              r="140" 
+              cx="150" cy="150" r="140" 
               fill="none" 
               stroke="var(--electric-blue)" 
               strokeWidth="4"
@@ -142,6 +242,21 @@ const VinylDisc = ({
             />
           )}
         </svg>
+
+        {/* Waveform visualization */}
+        <WaveformRing 
+          beats={analysis?.beat_timestamps}
+          duration={analysis?.duration}
+          rotation={rotation}
+          isActive={!!file && !!analysis}
+        />
+
+        {/* Beat markers */}
+        <BeatMarkers
+          beats={analysis?.beat_timestamps}
+          duration={analysis?.duration}
+          rotation={rotation}
+        />
 
         {/* Vinyl grooves */}
         <div 
@@ -175,13 +290,18 @@ const VinylDisc = ({
           )}
         </div>
 
-        {/* Selection marker */}
+        {/* Selection marker / Needle */}
         {file && analysis && (
-          <div 
-            className="vinyl-marker"
-            style={{ transform: `rotate(${rotation}deg)` }}
-          >
-            <div className="marker-line" />
+          <div className="vinyl-needle">
+            <div className="needle-arm" />
+            <div className="needle-head" />
+          </div>
+        )}
+
+        {/* Snap indicator */}
+        {isSnapping && (
+          <div className="snap-indicator">
+            <Sparkles size={16} />
           </div>
         )}
       </div>
@@ -198,7 +318,7 @@ const VinylDisc = ({
           </button>
           <button 
             className="control-btn"
-            onClick={() => onRotationChange(0)}
+            onClick={() => onRotationChange(0, true)}
             data-testid={`reset-btn-${trackNumber}`}
           >
             <RotateCcw size={18} />
@@ -218,47 +338,42 @@ const VinylDisc = ({
   );
 };
 
-// Sync Bridge Component
-const SyncBridge = ({ isAligned, syncScore, isActive }) => {
+// Enhanced Sync Bridge with Glow and Perfect Sync Badge
+const SyncBridge = ({ isAligned, syncScore, isActive, showPerfectSync }) => {
   return (
-    <div className={`sync-bridge ${isAligned ? 'aligned' : 'misaligned'} ${isActive ? 'active' : ''}`} data-testid="sync-bridge">
+    <div 
+      className={`sync-bridge ${isAligned ? 'aligned' : 'misaligned'} ${isActive ? 'active' : ''}`} 
+      data-testid="sync-bridge"
+    >
+      {/* Perfect Sync Badge */}
+      {showPerfectSync && isAligned && (
+        <div className="perfect-sync-badge" data-testid="perfect-sync-badge">
+          <Sparkles size={14} />
+          <span>PERFECT SYNC</span>
+        </div>
+      )}
+
       <div className="bridge-line">
         <div className="bridge-glow" />
+        <div className="bridge-pulse" />
+        {/* Connection dots */}
+        <div className="bridge-dot top" />
+        <div className="bridge-dot bottom" />
       </div>
+
       <div className="bridge-status">
         <div className={`status-dot ${isAligned ? 'green' : 'red'}`} />
         <span className="status-text">
           {isActive ? (isAligned ? 'SYNCED' : 'OFF BEAT') : 'WAITING'}
         </span>
         {isActive && syncScore !== null && (
-          <span className="sync-score">{syncScore.toFixed(0)}%</span>
+          <span className="sync-score" style={{ 
+            color: isAligned ? 'var(--neon-green)' : 'var(--signal-red)' 
+          }}>
+            {syncScore.toFixed(0)}%
+          </span>
         )}
       </div>
-    </div>
-  );
-};
-
-// Beat Visualization
-const BeatVisualization = ({ beats, currentPosition, duration, color }) => {
-  if (!beats || beats.length === 0) return null;
-  
-  const visibleBeats = beats.filter(beat => {
-    const normalizedBeat = beat / duration;
-    const normalizedPos = currentPosition / duration;
-    return Math.abs(normalizedBeat - normalizedPos) < 0.1;
-  });
-
-  return (
-    <div className="beat-viz" style={{ '--beat-color': color }}>
-      {visibleBeats.slice(0, 10).map((beat, i) => (
-        <div 
-          key={i} 
-          className="beat-dot"
-          style={{ 
-            opacity: 1 - Math.abs((beat / duration) - (currentPosition / duration)) * 10
-          }}
-        />
-      ))}
     </div>
   );
 };
@@ -269,6 +384,15 @@ const ResultsPanel = ({ results }) => {
 
   return (
     <div className="results-panel fade-in" data-testid="results-panel">
+      <div className="results-header">
+        <h3>Analysis Results</h3>
+        {results.status === 'green' && (
+          <span className="results-badge green">
+            <Sparkles size={14} />
+            MIXABLE
+          </span>
+        )}
+      </div>
       <div className="results-grid">
         <div className="result-item">
           <span className="result-label">Track 1 BPM</span>
@@ -278,7 +402,7 @@ const ResultsPanel = ({ results }) => {
           <span className="result-label">Track 2 BPM</span>
           <span className="result-value">{results.track2.bpm}</span>
         </div>
-        <div className="result-item">
+        <div className="result-item highlight">
           <span className="result-label">Sync Score</span>
           <span className="result-value" style={{ color: results.status === 'green' ? 'var(--neon-green)' : 'var(--signal-red)' }}>
             {results.sync_score.toFixed(1)}%
@@ -308,11 +432,11 @@ const Home = () => {
   const [results, setResults] = useState(null);
   const [isAligned, setIsAligned] = useState(false);
   const [localSyncScore, setLocalSyncScore] = useState(null);
+  const [showPerfectSync, setShowPerfectSync] = useState(false);
 
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
 
-  // Create audio elements for preview
   useEffect(() => {
     audio1Ref.current = new Audio();
     audio2Ref.current = new Audio();
@@ -330,7 +454,6 @@ const Home = () => {
     };
   }, []);
 
-  // Load audio files
   useEffect(() => {
     if (file1 && audio1Ref.current) {
       const url = URL.createObjectURL(file1);
@@ -347,42 +470,7 @@ const Home = () => {
     }
   }, [file2]);
 
-  // Handle rotation changes - seek audio and check alignment
-  const handleRotation1Change = useCallback((newRotation) => {
-    setRotation1(newRotation);
-    if (audio1Ref.current && analysis1) {
-      const seekTime = (newRotation / 360) * analysis1.duration;
-      audio1Ref.current.currentTime = seekTime;
-      
-      // Play short preview
-      if (!isPlaying1) {
-        audio1Ref.current.play();
-        setTimeout(() => {
-          if (!isPlaying1) audio1Ref.current.pause();
-        }, 500);
-      }
-    }
-    checkAlignment(newRotation, rotation2);
-  }, [analysis1, isPlaying1, rotation2]);
-
-  const handleRotation2Change = useCallback((newRotation) => {
-    setRotation2(newRotation);
-    if (audio2Ref.current && analysis2) {
-      const seekTime = (newRotation / 360) * analysis2.duration;
-      audio2Ref.current.currentTime = seekTime;
-      
-      // Play short preview
-      if (!isPlaying2) {
-        audio2Ref.current.play();
-        setTimeout(() => {
-          if (!isPlaying2) audio2Ref.current.pause();
-        }, 500);
-      }
-    }
-    checkAlignment(rotation1, newRotation);
-  }, [analysis2, isPlaying2, rotation1]);
-
-  // Check beat alignment between two positions
+  // Check beat alignment
   const checkAlignment = useCallback((rot1, rot2) => {
     if (!analysis1 || !analysis2) return;
 
@@ -399,12 +487,10 @@ const Home = () => {
       analysis2.beat_timestamps[0] || 0
     );
 
-    // Check if beats are within threshold (50ms)
     const beatOffset1 = Math.abs(time1 - nearestBeat1);
     const beatOffset2 = Math.abs(time2 - nearestBeat2);
     
-    // Calculate local sync based on beat proximity
-    const maxOffset = 0.1; // 100ms max
+    const maxOffset = 0.1;
     const avgOffset = (beatOffset1 + beatOffset2) / 2;
     const syncPercent = Math.max(0, (1 - avgOffset / maxOffset) * 100);
     
@@ -412,7 +498,52 @@ const Home = () => {
     setIsAligned(syncPercent > 70);
   }, [analysis1, analysis2]);
 
-  // Toggle play/pause
+  // Handle rotation with optional snap
+  const handleRotation1Change = useCallback((newRotation, isSnap = false) => {
+    setRotation1(newRotation);
+    if (audio1Ref.current && analysis1) {
+      const seekTime = (newRotation / 360) * analysis1.duration;
+      audio1Ref.current.currentTime = seekTime;
+      
+      if (!isPlaying1 && !isSnap) {
+        audio1Ref.current.play();
+        setTimeout(() => {
+          if (!isPlaying1) audio1Ref.current.pause();
+        }, 500);
+      }
+    }
+    checkAlignment(newRotation, rotation2);
+  }, [analysis1, isPlaying1, rotation2, checkAlignment]);
+
+  const handleRotation2Change = useCallback((newRotation, isSnap = false) => {
+    setRotation2(newRotation);
+    if (audio2Ref.current && analysis2) {
+      const seekTime = (newRotation / 360) * analysis2.duration;
+      audio2Ref.current.currentTime = seekTime;
+      
+      if (!isPlaying2 && !isSnap) {
+        audio2Ref.current.play();
+        setTimeout(() => {
+          if (!isPlaying2) audio2Ref.current.pause();
+        }, 500);
+      }
+    }
+    checkAlignment(rotation1, newRotation);
+  }, [analysis2, isPlaying2, rotation1, checkAlignment]);
+
+  // Handle snap completion - show Perfect Sync badge
+  const handleSnapComplete = useCallback(() => {
+    checkAlignment(rotation1, rotation2);
+    if (isAligned) {
+      setShowPerfectSync(true);
+      toast.success("Snapped to beat!", { 
+        icon: <Sparkles size={16} />,
+        duration: 2000 
+      });
+      setTimeout(() => setShowPerfectSync(false), 3000);
+    }
+  }, [rotation1, rotation2, isAligned, checkAlignment]);
+
   const togglePlay1 = () => {
     if (isPlaying1) {
       audio1Ref.current?.pause();
@@ -431,16 +562,17 @@ const Home = () => {
     setIsPlaying2(!isPlaying2);
   };
 
-  // Handle file selection and analysis
   const handleFile1Select = async (file) => {
     setFile1(file);
     setAnalysis1(null);
+    setShowPerfectSync(false);
     await analyzeSingleTrack(file, setAnalysis1);
   };
 
   const handleFile2Select = async (file) => {
     setFile2(file);
     setAnalysis2(null);
+    setShowPerfectSync(false);
     await analyzeSingleTrack(file, setAnalysis2);
   };
 
@@ -449,17 +581,17 @@ const Home = () => {
     formData.append('file', file);
 
     try {
+      toast.loading("Analyzing track...", { id: 'analysis' });
       const response = await axios.post(`${API}/analyze/single`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setAnalysis(response.data);
-      toast.success(`Analyzed: ${response.data.bpm} BPM detected`);
+      toast.success(`${response.data.bpm} BPM • ${response.data.beat_count} beats detected`, { id: 'analysis' });
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Analysis failed");
+      toast.error(err.response?.data?.detail || "Analysis failed", { id: 'analysis' });
     }
   };
 
-  // Full comparison analysis
   const handleAnalyze = async () => {
     if (!file1 || !file2) {
       toast.error("Please upload both tracks");
@@ -476,7 +608,11 @@ const Home = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setResults(response.data);
-      toast.success("Full analysis complete!");
+      if (response.data.status === 'green') {
+        toast.success("These tracks are mixable!", { icon: <Sparkles size={16} /> });
+      } else {
+        toast.info("Tracks have different rhythms");
+      }
     } catch (err) {
       toast.error(err.response?.data?.detail || "Analysis failed");
     } finally {
@@ -492,7 +628,7 @@ const Home = () => {
       
       <header className="header">
         <h1 className="gradient-text">Medley</h1>
-        <p>Spin the vinyls to find your perfect mix point</p>
+        <p>Spin • Snap • Sync — Find your perfect mix</p>
       </header>
 
       <section className="mixer-section" data-testid="mixer-section">
@@ -504,6 +640,7 @@ const Home = () => {
           analysis={analysis1}
           rotation={rotation1}
           onRotationChange={handleRotation1Change}
+          onSnapComplete={handleSnapComplete}
           isPlaying={isPlaying1}
           onPlayToggle={togglePlay1}
           audioRef={audio1Ref}
@@ -515,6 +652,7 @@ const Home = () => {
           isAligned={isAligned} 
           syncScore={localSyncScore}
           isActive={hasAnalysis}
+          showPerfectSync={showPerfectSync}
         />
 
         <VinylDisc
@@ -525,6 +663,7 @@ const Home = () => {
           analysis={analysis2}
           rotation={rotation2}
           onRotationChange={handleRotation2Change}
+          onSnapComplete={handleSnapComplete}
           isPlaying={isPlaying2}
           onPlayToggle={togglePlay2}
           audioRef={audio2Ref}
@@ -546,7 +685,10 @@ const Home = () => {
               Analyzing...
             </>
           ) : (
-            'Run Full Analysis'
+            <>
+              <Sparkles size={20} />
+              Run Full Analysis
+            </>
           )}
         </button>
       )}
