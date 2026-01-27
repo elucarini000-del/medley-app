@@ -9,8 +9,8 @@ import { Slider } from "@/components/ui/slider";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Waveform Ring Component
-const WaveformRing = ({ beats, duration, rotation, isActive }) => {
+// Shadow Waveform Component - shows other track's position
+const ShadowWaveform = ({ beats, duration, rotation, otherRotation, otherDuration, isActive, trackNumber }) => {
   const waveformData = useMemo(() => {
     if (!beats || beats.length === 0 || !duration) return [];
     const segments = 60;
@@ -25,14 +25,33 @@ const WaveformRing = ({ beats, duration, rotation, isActive }) => {
     });
   }, [beats, duration]);
 
+  // Calculate where the other track's mix point would be on this disc
+  const otherMixAngle = useMemo(() => {
+    if (!otherDuration || !duration) return null;
+    const otherTime = (otherRotation / 360) * otherDuration;
+    // Normalize to this track's duration scale
+    const normalizedAngle = (otherTime / duration) * 360;
+    return normalizedAngle % 360;
+  }, [otherRotation, otherDuration, duration]);
+
   if (!isActive || waveformData.length === 0) return null;
 
   return (
-    <div className="waveform-ring" style={{ transform: `rotate(${rotation}deg)` }}>
-      {waveformData.map((bar, i) => (
-        <div key={i} className="waveform-bar" style={{ transform: `rotate(${bar.angle}deg)`, '--bar-height': `${bar.height * 40}px`, '--bar-intensity': bar.intensity }} />
-      ))}
-    </div>
+    <>
+      {/* Main waveform */}
+      <div className="waveform-ring" style={{ transform: `rotate(${rotation}deg)` }}>
+        {waveformData.map((bar, i) => (
+          <div key={i} className="waveform-bar" style={{ transform: `rotate(${bar.angle}deg)`, '--bar-height': `${bar.height * 40}px`, '--bar-intensity': bar.intensity }} />
+        ))}
+      </div>
+      
+      {/* Shadow indicator showing other track's position */}
+      {otherMixAngle !== null && (
+        <div className="shadow-indicator" style={{ transform: `rotate(${otherMixAngle}deg)` }} data-testid={`shadow-${trackNumber}`}>
+          <div className="shadow-line" />
+        </div>
+      )}
+    </>
   );
 };
 
@@ -49,8 +68,8 @@ const BeatMarkers = ({ beats, duration, rotation }) => {
   );
 };
 
-// Vinyl Disc Component with "Mix Here" marker
-const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, onPlayToggle, currentTime, duration, bpmAdjustment }) => {
+// Vinyl Disc Component with Mix Here marker as THE WALL
+const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, onPlayToggle, currentTime, duration, bpmAdjustment, otherRotation, otherDuration, otherAnalysis }) => {
   const inputRef = useRef(null);
   const discRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -96,18 +115,32 @@ const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation,
           <circle cx="150" cy="150" r="140" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
           {file && analysis && <circle cx="150" cy="150" r="140" fill="none" stroke="var(--electric-blue)" strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference - (progressPercent / 100) * circumference} transform="rotate(-90 150 150)" className="progress-circle" />}
         </svg>
-        <WaveformRing beats={analysis?.beat_timestamps} duration={analysis?.duration} rotation={rotation} isActive={!!file && !!analysis} />
+        
+        {/* Shadow Waveform with other track's position */}
+        <ShadowWaveform 
+          beats={analysis?.beat_timestamps} 
+          duration={analysis?.duration} 
+          rotation={rotation} 
+          otherRotation={otherRotation}
+          otherDuration={otherDuration}
+          isActive={!!file && !!analysis}
+          trackNumber={trackNumber}
+        />
+        
         <BeatMarkers beats={analysis?.beat_timestamps} duration={analysis?.duration} rotation={rotation} />
         <div className="vinyl-grooves" style={{ transform: `rotate(${rotation}deg)` }}>{[...Array(8)].map((_, i) => <div key={i} className="groove" style={{ transform: `rotate(${i * 45}deg)` }} />)}</div>
         <div className="vinyl-center">
           {file ? (<><div className="vinyl-title">{file.name.slice(0, 12)}...</div>{analysis && (<><div className="vinyl-bpm">{adjustedBpm} <span className="bpm-label">BPM</span></div><div className="vinyl-time">{Math.floor(selectedTime / 60)}:{String(Math.floor(selectedTime % 60)).padStart(2, '0')}</div></>)}</>) : (<><Upload size={24} className="upload-icon" /><span className="upload-text">Drop track</span></>)}
         </div>
         
-        {/* Mix Here Marker - Fixed at top */}
+        {/* Mix Here Marker - THE WALL where Track 1 ends / Track 2 begins */}
         {file && analysis && (
           <div className="mix-here-marker" data-testid={`mix-marker-${trackNumber}`}>
             <div className="mix-marker-line" />
-            <div className="mix-marker-label"><Target size={10} /> MIX HERE</div>
+            <div className="mix-marker-label">
+              <Target size={10} /> 
+              {trackNumber === 1 ? 'END' : 'START'}
+            </div>
           </div>
         )}
         
@@ -126,6 +159,12 @@ const SyncBridge = ({ isAligned, syncScore, isActive, showPerfectSync }) => (
     {showPerfectSync && isAligned && <div className="perfect-sync-badge" data-testid="perfect-sync-badge"><Sparkles size={14} /><span>PERFECT SYNC</span></div>}
     <div className="bridge-line"><div className="bridge-glow" /><div className="bridge-pulse" /><div className="bridge-dot top" /><div className="bridge-dot bottom" /></div>
     <div className="bridge-status"><div className={`status-dot ${isAligned ? 'green' : 'red'}`} /><span className="status-text">{isActive ? (isAligned ? 'SYNCED' : 'OFF BEAT') : 'WAITING'}</span>{isActive && syncScore !== null && <span className="sync-score" style={{ color: isAligned ? 'var(--neon-green)' : 'var(--signal-red)' }}>{syncScore.toFixed(0)}%</span>}</div>
+    {/* Transition info */}
+    {isActive && (
+      <div className="transition-info">
+        <span>6s → 3s fade → 6s</span>
+      </div>
+    )}
   </div>
 );
 
@@ -176,7 +215,7 @@ const SavedRecipes = ({ recipes, onLike, onLoadRecipe }) => (
           </div>
           <div className="recipe-tracks">
             <div className="recipe-track"><span className="track-label">Track 1</span><span className="track-name">{recipe.track1_name}</span><span className="track-bpm">{recipe.track1_bpm} BPM</span></div>
-            <div className="recipe-divider">+</div>
+            <div className="recipe-divider">→</div>
             <div className="recipe-track"><span className="track-label">Track 2</span><span className="track-name">{recipe.track2_name}</span><span className="track-bpm">{recipe.track2_bpm} BPM</span></div>
           </div>
           <div className="recipe-footer">
@@ -190,7 +229,7 @@ const SavedRecipes = ({ recipes, onLike, onLoadRecipe }) => (
 );
 
 // Save Recipe Modal
-const SaveRecipeModal = ({ isOpen, onClose, onSave, analysis1, analysis2, syncScore }) => {
+const SaveRecipeModal = ({ isOpen, onClose, onSave, analysis1, analysis2, syncScore, file1, file2 }) => {
   const [name, setName] = useState('');
   const [creator, setCreator] = useState('');
   
@@ -208,9 +247,9 @@ const SaveRecipeModal = ({ isOpen, onClose, onSave, analysis1, analysis2, syncSc
       <div className="modal-content" onClick={(e) => e.stopPropagation()} data-testid="save-recipe-modal">
         <h3>Save Your Recipe</h3>
         <div className="modal-preview">
-          <div className="preview-track"><span>{analysis1?.filename || 'Track 1'}</span><span>{analysis1?.bpm} BPM</span></div>
-          <span className="preview-plus">+</span>
-          <div className="preview-track"><span>{analysis2?.filename || 'Track 2'}</span><span>{analysis2?.bpm} BPM</span></div>
+          <div className="preview-track"><span>{file1?.name?.slice(0, 15) || 'Track 1'}...</span><span>{analysis1?.bpm} BPM</span></div>
+          <span className="preview-arrow">→</span>
+          <div className="preview-track"><span>{file2?.name?.slice(0, 15) || 'Track 2'}...</span><span>{analysis2?.bpm} BPM</span></div>
         </div>
         <div className="modal-field"><label>Recipe Name</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Summer Dance Mix" /></div>
         <div className="modal-field"><label>Your Name (optional)</label><input type="text" value={creator} onChange={(e) => setCreator(e.target.value)} placeholder="e.g., DJ_YourName" /></div>
@@ -269,6 +308,7 @@ const Home = () => {
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
   const previewTimeoutRef = useRef(null);
+  const fadeIntervalRef = useRef(null);
 
   // Fetch recipes on mount
   useEffect(() => {
@@ -284,7 +324,7 @@ const Home = () => {
     audio2Ref.current = new Audio();
     audio1Ref.current.addEventListener('timeupdate', () => setCurrentTime1(audio1Ref.current.currentTime));
     audio2Ref.current.addEventListener('timeupdate', () => setCurrentTime2(audio2Ref.current.currentTime));
-    return () => { audio1Ref.current?.pause(); audio2Ref.current?.pause(); if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current); };
+    return () => { audio1Ref.current?.pause(); audio2Ref.current?.pause(); if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current); if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current); };
   }, []);
 
   useEffect(() => { if (file1 && audio1Ref.current) { audio1Ref.current.src = URL.createObjectURL(file1); audio1Ref.current.load(); } }, [file1]);
@@ -354,83 +394,89 @@ const Home = () => {
     toast.success(`BPM matched to ${targetBpm.toFixed(1)}!`, { icon: <Bot size={16} /> });
   };
 
-  // Preview 15s - plays exactly what will be exported
+  // CLEAN SWITCH Preview - 6s Track1 → 3s crossfade → 6s Track2
   const handlePreview15s = () => {
     if (!audio1Ref.current || !audio2Ref.current || !analysis1 || !analysis2) return;
     
     setIsPreviewing(true);
     
-    // Calculate sync points
-    const syncPoint1 = (rotation1 / 360) * analysis1.duration;
-    const syncPoint2 = (rotation2 / 360) * analysis2.duration;
+    // Mix points (where Track 1 ENDS and Track 2 BEGINS)
+    const mixPoint1 = (rotation1 / 360) * analysis1.duration;
+    const mixPoint2 = (rotation2 / 360) * analysis2.duration;
     
-    // Start 7.5s before sync point for each track
-    const startTime1 = Math.max(0, syncPoint1 - 7.5);
-    const startTime2 = Math.max(0, syncPoint2 - 7.5);
+    // Track 1: Start 6s before mix point (ends AT mix point)
+    const startTime1 = Math.max(0, mixPoint1 - 6);
+    // Track 2: Start AT mix point
+    const startTime2 = mixPoint2;
     
-    // Set playback rates for BPM matching
+    // Set playback rates
     audio1Ref.current.playbackRate = bpm1Adjustment;
     audio2Ref.current.playbackRate = bpm2Adjustment;
     
-    // Seek to positions
+    // Seek to start positions
     audio1Ref.current.currentTime = startTime1;
     audio2Ref.current.currentTime = startTime2;
     
-    // Set volumes for crossfade effect - track 1 fades out, track 2 fades in
+    // Start with Track 1 at full volume, Track 2 muted
     audio1Ref.current.volume = 1;
     audio2Ref.current.volume = 0;
     
-    // Start playing
+    // Start Track 1 only
     audio1Ref.current.play();
-    audio2Ref.current.play();
     setIsPlaying1(true);
-    setIsPlaying2(true);
     
-    toast.success("Playing 15s preview centered on mix point", { icon: <Play size={16} /> });
+    toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { icon: <Play size={16} />, duration: 3000 });
     
-    // Crossfade animation over 15 seconds
-    const fadeInterval = setInterval(() => {
-      const elapsed = audio1Ref.current.currentTime - startTime1;
-      const progress = elapsed / 15;
+    let startTimestamp = Date.now();
+    
+    // CLEAN SWITCH: 6s Track1 → 3s crossfade → 6s Track2
+    fadeIntervalRef.current = setInterval(() => {
+      const elapsed = (Date.now() - startTimestamp) / 1000;
       
-      if (progress >= 1) {
-        clearInterval(fadeInterval);
-        audio1Ref.current.pause();
-        audio2Ref.current.pause();
-        setIsPlaying1(false);
-        setIsPlaying2(false);
-        setIsPreviewing(false);
-        return;
-      }
-      
-      // Crossfade: Track 1 fades out in second half, Track 2 fades in
-      if (progress < 0.4) {
+      if (elapsed < 6) {
+        // Phase 1: Track 1 plays alone (0-6s)
         audio1Ref.current.volume = 1;
-        audio2Ref.current.volume = progress * 2.5; // 0 to 1 over first 40%
-      } else if (progress < 0.6) {
-        audio1Ref.current.volume = 1;
+        audio2Ref.current.volume = 0;
+      } else if (elapsed < 9) {
+        // Phase 2: Crossfade (6-9s) - Track 1 fades OUT, Track 2 fades IN
+        const fadeProgress = (elapsed - 6) / 3; // 0 to 1 over 3 seconds
+        audio1Ref.current.volume = 1 - fadeProgress; // 1 → 0
+        audio2Ref.current.volume = fadeProgress; // 0 → 1
+        
+        // Start Track 2 at beginning of crossfade
+        if (elapsed < 6.1 && !isPlaying2) {
+          audio2Ref.current.play();
+          setIsPlaying2(true);
+        }
+      } else if (elapsed < 15) {
+        // Phase 3: Track 2 plays alone (9-15s)
+        audio1Ref.current.volume = 0;
         audio2Ref.current.volume = 1;
+        
+        // Stop Track 1 completely
+        if (audio1Ref.current.volume === 0 && isPlaying1) {
+          audio1Ref.current.pause();
+          setIsPlaying1(false);
+        }
       } else {
-        audio1Ref.current.volume = 1 - ((progress - 0.6) * 2.5); // 1 to 0 over last 40%
-        audio2Ref.current.volume = 1;
+        // Done
+        stopPreview();
       }
-    }, 100);
+    }, 50);
     
-    // Stop after 15 seconds
+    // Auto-stop after 15 seconds
     previewTimeoutRef.current = setTimeout(() => {
-      clearInterval(fadeInterval);
-      audio1Ref.current?.pause();
-      audio2Ref.current?.pause();
-      setIsPlaying1(false);
-      setIsPlaying2(false);
-      setIsPreviewing(false);
-    }, 15000);
+      stopPreview();
+    }, 15500);
   };
 
   const stopPreview = () => {
     if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+    if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
     audio1Ref.current?.pause();
     audio2Ref.current?.pause();
+    audio1Ref.current.volume = 1;
+    audio2Ref.current.volume = 1;
     setIsPlaying1(false);
     setIsPlaying2(false);
     setIsPreviewing(false);
@@ -440,13 +486,13 @@ const Home = () => {
     if (!file1 || !file2 || !analysis1 || !analysis2) { toast.error("Please upload and analyze both tracks first"); return; }
     const isSocial = formatType === "social";
     isSocial ? setIsExportingSocial(true) : setIsExporting(true);
-    toast.loading(isSocial ? "Creating 15s social clip..." : "Creating your medley...", { id: 'export' });
+    toast.loading(isSocial ? "Creating clean 15s switch..." : "Creating your medley...", { id: 'export' });
 
     const formData = new FormData();
     formData.append('file1', file1); formData.append('file2', file2);
     formData.append('track1_start', String((rotation1 / 360) * analysis1.duration));
     formData.append('track2_start', String((rotation2 / 360) * analysis2.duration));
-    formData.append('crossfade_duration', isSocial ? '2.0' : '4.0');
+    formData.append('crossfade_duration', isSocial ? '3.0' : '6.0');
     formData.append('output_duration', isSocial ? '15.0' : '30.0');
     formData.append('track1_speed', String(bpm1Adjustment));
     formData.append('track2_speed', String(bpm2Adjustment));
@@ -460,7 +506,7 @@ const Home = () => {
       link.download = isSocial ? `medley_social_${Date.now()}.mp3` : `medley_mix_${Date.now()}.mp3`;
       document.body.appendChild(link); link.click(); document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      toast.success(isSocial ? "15s social clip ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
+      toast.success(isSocial ? "Clean 15s switch ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
     } catch (err) { toast.error(err.response?.data?.detail || "Export failed", { id: 'export' }); }
     finally { isSocial ? setIsExportingSocial(false) : setIsExporting(false); }
   };
@@ -468,7 +514,6 @@ const Home = () => {
   // Save recipe to database
   const handleSaveRecipe = async ({ name, creator }) => {
     if (!analysis1 || !analysis2) return;
-    
     try {
       const recipeData = {
         name,
@@ -483,26 +528,18 @@ const Home = () => {
         bpm2_adjustment: bpm2Adjustment,
         creator
       };
-      
       await axios.post(`${API}/recipes`, recipeData);
       toast.success("Recipe saved to community! 🎉", { icon: <Save size={16} /> });
-      
-      // Refresh recipes
       const response = await axios.get(`${API}/recipes`);
       setRecipes(response.data);
-    } catch (err) {
-      toast.error("Failed to save recipe");
-    }
+    } catch (err) { toast.error("Failed to save recipe"); }
   };
 
-  // Like a recipe
   const handleLikeRecipe = async (recipeId) => {
     try {
       await axios.post(`${API}/recipes/${recipeId}/like`);
       setRecipes(prev => prev.map(r => r.id === recipeId ? { ...r, likes: r.likes + 1 } : r));
-    } catch (err) {
-      console.error("Failed to like recipe");
-    }
+    } catch (err) { console.error("Failed to like recipe"); }
   };
 
   const hasAnalysis = analysis1 && analysis2;
@@ -510,19 +547,19 @@ const Home = () => {
   return (
     <div className="app-container">
       <div className="noise-overlay" />
-      <header className="header"><h1 className="gradient-text">Medley</h1><p>Spin • Snap • Sync — Find your perfect mix</p></header>
+      <header className="header"><h1 className="gradient-text">Medley</h1><p>Clean Switch — Track 1 ends, Track 2 begins</p></header>
 
       <section className="mixer-section" data-testid="mixer-section">
-        <VinylDisc label="Track 1" file={file1} onFileSelect={handleFile1Select} trackNumber={1} analysis={analysis1} rotation={rotation1} onRotationChange={handleRotation1Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying1} onPlayToggle={togglePlay1} currentTime={currentTime1} duration={analysis1?.duration || 0} bpmAdjustment={bpm1Adjustment} />
+        <VinylDisc label="Track 1" file={file1} onFileSelect={handleFile1Select} trackNumber={1} analysis={analysis1} rotation={rotation1} onRotationChange={handleRotation1Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying1} onPlayToggle={togglePlay1} currentTime={currentTime1} duration={analysis1?.duration || 0} bpmAdjustment={bpm1Adjustment} otherRotation={rotation2} otherDuration={analysis2?.duration} otherAnalysis={analysis2} />
         <SyncBridge isAligned={isAligned} syncScore={localSyncScore} isActive={hasAnalysis} showPerfectSync={showPerfectSync} />
-        <VinylDisc label="Track 2" file={file2} onFileSelect={handleFile2Select} trackNumber={2} analysis={analysis2} rotation={rotation2} onRotationChange={handleRotation2Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying2} onPlayToggle={togglePlay2} currentTime={currentTime2} duration={analysis2?.duration || 0} bpmAdjustment={bpm2Adjustment} />
+        <VinylDisc label="Track 2" file={file2} onFileSelect={handleFile2Select} trackNumber={2} analysis={analysis2} rotation={rotation2} onRotationChange={handleRotation2Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying2} onPlayToggle={togglePlay2} currentTime={currentTime2} duration={analysis2?.duration || 0} bpmAdjustment={bpm2Adjustment} otherRotation={rotation1} otherDuration={analysis1?.duration} otherAnalysis={analysis1} />
       </section>
 
       {hasAnalysis && (
         <>
           <div className="action-buttons">
             <button className={`analyze-button ${isAnalyzing ? 'loading' : ''}`} onClick={handleAnalyze} disabled={isAnalyzing} data-testid="analyze-button">
-              {isAnalyzing ? <><Loader2 className="spinner" size={20} />Analyzing...</> : <><Bot size={20} className="ai-icon" /><Sparkles size={16} className="ai-sparkle" />Full Auto Analysis</>}
+              {isAnalyzing ? <><Loader2 className="spinner" size={20} />Analyzing...</> : <><Bot size={20} className="ai-icon" /><Sparkles size={16} className="ai-sparkle" />Full Auto</>}
             </button>
             
             <button className={`preview-15s-button ${isPreviewing ? 'active' : ''}`} onClick={isPreviewing ? stopPreview : handlePreview15s} data-testid="preview-15s-button">
@@ -538,7 +575,7 @@ const Home = () => {
             </button>
             
             <button className="save-recipe-button" onClick={() => setShowSaveModal(true)} data-testid="save-recipe-button">
-              <Save size={18} />Save Recipe
+              <Save size={18} />Save
             </button>
           </div>
 
@@ -550,7 +587,7 @@ const Home = () => {
       
       {recipes.length > 0 && <SavedRecipes recipes={recipes} onLike={handleLikeRecipe} />}
       
-      <SaveRecipeModal isOpen={showSaveModal} onClose={() => setShowSaveModal(false)} onSave={handleSaveRecipe} analysis1={analysis1} analysis2={analysis2} syncScore={localSyncScore} />
+      <SaveRecipeModal isOpen={showSaveModal} onClose={() => setShowSaveModal(false)} onSave={handleSaveRecipe} analysis1={analysis1} analysis2={analysis2} syncScore={localSyncScore} file1={file1} file2={file2} />
 
       <Toaster theme="dark" position="bottom-right" toastOptions={{ style: { background: 'var(--obsidian)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' } }} />
     </div>
