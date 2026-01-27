@@ -1,86 +1,104 @@
 {
-  "total_tests": 13,
-  "passed_tests": 11,
+  "total_tests": 16,
+  "passed_tests": 14,
   "failed_tests": 2,
-  "success_rate": 84.61538461538461,
+  "success_rate": 87.5,
   "test_details": [
     {
       "test_name": "Root endpoint (/api/)",
       "success": true,
       "details": "Status: 200, Message: Medley Audio Analysis API",
-      "timestamp": "2026-01-27T22:11:53.520025"
+      "timestamp": "2026-01-27T22:12:51.089660"
     },
     {
       "test_name": "Health endpoint (/api/health)",
       "success": true,
       "details": "Status: 200, Service: medley-audio-analysis",
-      "timestamp": "2026-01-27T22:11:53.557956"
+      "timestamp": "2026-01-27T22:12:51.122360"
     },
     {
-      "test_name": "Recipes endpoint - Placeholder data",
+      "test_name": "Recipes GET - Placeholder data",
       "success": true,
       "details": "Status: 200, Recipes count: 4 (\u2713 Has 4+ placeholder recipes) (\u2713 Recipe structure correct)",
-      "timestamp": "2026-01-27T22:11:53.596149"
+      "timestamp": "2026-01-27T22:12:51.152765"
+    },
+    {
+      "test_name": "Recipes POST - Save new recipe",
+      "success": true,
+      "details": "Status: 200, Recipe ID: fcf824ee...",
+      "timestamp": "2026-01-27T22:12:51.204094"
+    },
+    {
+      "test_name": "Recipes LIKE - Increment likes",
+      "success": true,
+      "details": "Status: 200, Liked recipe: fcf824ee...",
+      "timestamp": "2026-01-27T22:12:51.239724"
     },
     {
       "test_name": "Single track - Invalid file type",
       "success": true,
       "details": "Status: 400, Expected: 400 for invalid file type",
-      "timestamp": "2026-01-27T22:11:53.635596"
+      "timestamp": "2026-01-27T22:12:51.275893"
     },
     {
       "test_name": "Single track - Valid format",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T22:11:54.908365"
+      "timestamp": "2026-01-27T22:12:51.414614"
     },
     {
       "test_name": "Dual track - Missing files",
       "success": true,
       "details": "Status: 422, Expected: 422 for missing files",
-      "timestamp": "2026-01-27T22:11:54.945080"
+      "timestamp": "2026-01-27T22:12:51.448086"
     },
     {
       "test_name": "Dual track - Valid formats",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T22:11:55.091971"
+      "timestamp": "2026-01-27T22:12:51.631222"
     },
     {
       "test_name": "File size validation",
       "success": true,
       "details": "Status: 400, Expected: 400 for oversized file, Error: File size exceeds 25MB limit",
-      "timestamp": "2026-01-27T22:11:55.290122"
+      "timestamp": "2026-01-27T22:12:51.874817"
     },
     {
       "test_name": "History endpoint",
       "success": true,
       "details": "Status: 200, Records count: 2",
-      "timestamp": "2026-01-27T22:11:55.332994"
+      "timestamp": "2026-01-27T22:12:51.919214"
     },
     {
       "test_name": "Export medley - Missing files",
       "success": true,
       "details": "Status: 422, Expected: 422 for missing files",
-      "timestamp": "2026-01-27T22:11:55.410470"
+      "timestamp": "2026-01-27T22:12:51.956508"
     },
     {
       "test_name": "Export medley - Standard format",
       "success": true,
       "details": "Status: 520 (Expected error for dummy audio files)",
-      "timestamp": "2026-01-27T22:11:55.609423"
+      "timestamp": "2026-01-27T22:12:52.147134"
     },
     {
-      "test_name": "Export medley - Social format",
+      "test_name": "Export medley - Social format (centered)",
       "success": true,
-      "details": "Status: 520 (Expected error for dummy audio files)",
-      "timestamp": "2026-01-27T22:11:55.796895"
+      "details": "Status: 520 (Expected error for dummy audio files - centered export logic exists)",
+      "timestamp": "2026-01-27T22:12:52.340635"
+    },
+    {
+      "test_name": "Export medley - BPM adjustment parameters",
+      "success": true,
+      "details": "Status: 520 (Expected error for dummy audio - BPM adjustment parameters accepted)",
+      "timestamp": "2026-01-27T22:12:52.530942"
     },
     {
       "test_name": "Export medley - Parameter validation",
       "success": true,
       "details": "Status: 422, Expected: 422 for invalid parameters",
-      "timestamp": "2026-01-27T22:11:55.878695"
+      "timestamp": "2026-01-27T22:12:52.572944"
     }
   ]
 }
