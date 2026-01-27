@@ -445,6 +445,40 @@ code, .mono {
   box-shadow: 0 0 10px var(--signal-red);
 }
 
+/* Shadow Indicator - shows other track's position */
+.shadow-indicator {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.shadow-line {
+  width: 2px;
+  height: 45px;
+  background: linear-gradient(to bottom, var(--deep-purple), transparent);
+  box-shadow: 0 0 6px var(--deep-purple);
+  margin: 0 auto;
+}
+
+/* Transition info in sync bridge */
+.transition-info {
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.transition-info span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
 /* Snap indicator */
 .snap-indicator {
   position: absolute;
