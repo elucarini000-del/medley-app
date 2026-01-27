@@ -20,43 +20,48 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - [x] Neon Green/Deep Purple/Electric Blue color scheme
 
 ## What's Been Implemented (Dec 2025)
-- **Backend API** (`/app/backend/server.py`):
-  - `GET /api/` - Health check
-  - `GET /api/health` - Service status
-  - `POST /api/analyze/single` - Single track BPM analysis
-  - `POST /api/analyze/compare` - Dual track comparison with sync score
-  - `GET /api/history` - Analysis history from MongoDB
 
-- **Frontend** (`/app/frontend/src/App.js`):
-  - Dual upload zones with drag & drop
-  - File validation (type, size)
-  - Analysis results display
-  - Sync status indicator (green/red with pulse animation)
-  - Beat grid visualization
-  - BPM display for both tracks
-  - Toast notifications
+### Phase 1: Backend API
+- `GET /api/` - Health check
+- `GET /api/health` - Service status
+- `POST /api/analyze/single` - Single track BPM analysis
+- `POST /api/analyze/compare` - Dual track comparison with sync score
+- `GET /api/history` - Analysis history from MongoDB
+
+### Phase 2: Interactive Vinyl UI
+- **Circular Vinyl Discs**: Each track represented as interactive vinyl record
+- **Drag to Seek**: Rotate discs to select song position (chorus, verse, etc.)
+- **Sync Bridge**: Vertical line between discs showing alignment status
+  - Neon Green + glow when beats aligned
+  - Red when out of sync
+  - "WAITING" state before tracks loaded
+- **Audio Preview**: Short preview plays when rotating discs
+- **Progress Ring**: Shows playback position around vinyl
+- **Play/Pause Controls**: Toggle continuous playback per track
+- **Real-time Sync Score**: Live percentage display on bridge
 
 ## Prioritized Backlog
 
-### P0 (Critical)
+### P0 (Critical) - DONE
 - ✅ BPM detection
 - ✅ Beat grid mapping
 - ✅ Sync score calculation
-- ✅ Upload interface
+- ✅ Interactive vinyl disc UI
+- ✅ Sync bridge visualization
+- ✅ Audio preview on rotation
 
 ### P1 (High Priority)
-- [ ] Audio preview player
-- [ ] Download analysis report
-- [ ] Adjust sync threshold via UI
+- [ ] Snap-to-beat feature (auto-align to nearest beat)
+- [ ] Waveform visualization inside vinyl
+- [ ] Export mix transition timestamp
 
 ### P2 (Nice to Have)
-- [ ] Waveform visualization with actual audio data
-- [ ] Recommended mix points
-- [ ] Save/load analysis sessions
+- [ ] Save/load mix sessions
 - [ ] Share results feature
+- [ ] Multiple track support (3+ vinyls)
 
 ## Next Tasks
-1. Add audio preview/playback functionality
-2. Visual beat grid comparison overlay
-3. Export analysis results as PDF/JSON
+1. Add snap-to-beat auto-alignment
+2. Visual waveform inside vinyl groove area
+3. Export recommended mix points as JSON
 4. User accounts to save analysis history
