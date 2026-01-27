@@ -94,6 +94,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - POST /api/recipes/{id}/like endpoint
   - Real-time like count updates
 
+### Phase 7: Clean Switch Transition (Dec 2025)
+- **Clean Switch Logic**: Complete audio transition overhaul
+  - Social (15s): 6s Track 1 → 3s crossfade → 6s Track 2
+  - Standard (30s): 12s Track 1 → 6s crossfade → 12s Track 2
+  - NEVER both tracks at 100% volume together
+  - Complementary fade: Track 1 fades OUT as Track 2 fades IN
+- **Mix Point = The WALL**: 
+  - Track 1's section ENDS at mix point
+  - Track 2's section BEGINS at mix point
+  - Clear, professional transition
+- **Visual Markers**: 
+  - Track 1 vinyl shows "END" marker
+  - Track 2 vinyl shows "START" marker
+- **Shadow Waveform**: Purple shadow line shows other track's position
+- **Transition Info**: Sync bridge displays "6s → 3s fade → 6s"
+- **Clean Preview**: Preview button plays exact clean switch pattern
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
@@ -117,6 +134,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Preview 15s button
 - ✅ Save recipes to MongoDB
 - ✅ Like recipes
+- ✅ Clean Switch transition logic
+- ✅ Shadow waveform indicator
+- ✅ END/START markers on vinyls
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
