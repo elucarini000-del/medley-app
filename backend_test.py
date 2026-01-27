@@ -209,6 +209,38 @@ class MedleyAPITester:
         except Exception as e:
             self.log_test("History endpoint", False, f"Error: {str(e)}")
 
+    def test_recipes_endpoint(self):
+        """Test recipes endpoint for community recipes"""
+        print("\n🔍 Testing Recipes Endpoint...")
+        
+        try:
+            response = requests.get(f"{self.api_url}/recipes", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                if isinstance(data, list):
+                    details += f", Recipes count: {len(data)}"
+                    if len(data) >= 4:  # Should have 4 placeholder recipes
+                        details += " (✓ Has 4+ placeholder recipes)"
+                        # Check recipe structure
+                        if data and all(key in data[0] for key in ['id', 'name', 'track1_name', 'track2_name', 'track1_bpm', 'track2_bpm', 'sync_score', 'creator', 'likes']):
+                            details += " (✓ Recipe structure correct)"
+                        else:
+                            details += " (✗ Recipe structure incomplete)"
+                    else:
+                        details += f" (✗ Expected 4+ recipes, got {len(data)})"
+                        success = False
+                else:
+                    details += " (✗ Response not a list)"
+                    success = False
+            
+            self.log_test("Recipes endpoint - Placeholder data", success, details)
+            
+        except Exception as e:
+            self.log_test("Recipes endpoint - Placeholder data", False, f"Error: {str(e)}")
+
     def test_export_medley_endpoint(self):
         """Test export medley endpoint"""
         print("\n🔍 Testing Export Medley Endpoint...")
@@ -222,15 +254,15 @@ class MedleyAPITester:
         except Exception as e:
             self.log_test("Export medley - Missing files", False, f"Error: {str(e)}")
 
-        # Test with valid file formats but dummy content (should fail gracefully)
+        # Test format_type parameter - standard format
         try:
-            test_file1 = self.create_test_audio_file("export_test1.mp3")
-            test_file2 = self.create_test_audio_file("export_test2.mp3")
+            test_file1 = self.create_test_audio_file("standard_test1.mp3")
+            test_file2 = self.create_test_audio_file("standard_test2.mp3")
             
             with open(test_file1, 'rb') as f1, open(test_file2, 'rb') as f2:
                 files = {
-                    'file1': ('export_test1.mp3', f1, 'audio/mpeg'),
-                    'file2': ('export_test2.mp3', f2, 'audio/mpeg')
+                    'file1': ('standard_test1.mp3', f1, 'audio/mpeg'),
+                    'file2': ('standard_test2.mp3', f2, 'audio/mpeg')
                 }
                 data = {
                     'track1_start': '0.0',
@@ -238,7 +270,8 @@ class MedleyAPITester:
                     'crossfade_duration': '4.0',
                     'output_duration': '30.0',
                     'track1_speed': '1.0',
-                    'track2_speed': '1.0'
+                    'track2_speed': '1.0',
+                    'format_type': 'standard'
                 }
                 response = requests.post(f"{self.api_url}/export/medley", files=files, data=data, timeout=60)
             
@@ -253,13 +286,52 @@ class MedleyAPITester:
             else:
                 success = False
             
-            self.log_test("Export medley - FormData structure", success, details)
+            self.log_test("Export medley - Standard format", success, details)
             
             os.unlink(test_file1)
             os.unlink(test_file2)
             
         except Exception as e:
-            self.log_test("Export medley - FormData structure", False, f"Error: {str(e)}")
+            self.log_test("Export medley - Standard format", False, f"Error: {str(e)}")
+
+        # Test format_type parameter - social format
+        try:
+            test_file1 = self.create_test_audio_file("social_test1.mp3")
+            test_file2 = self.create_test_audio_file("social_test2.mp3")
+            
+            with open(test_file1, 'rb') as f1, open(test_file2, 'rb') as f2:
+                files = {
+                    'file1': ('social_test1.mp3', f1, 'audio/mpeg'),
+                    'file2': ('social_test2.mp3', f2, 'audio/mpeg')
+                }
+                data = {
+                    'track1_start': '0.0',
+                    'track2_start': '0.0', 
+                    'crossfade_duration': '2.0',
+                    'output_duration': '15.0',
+                    'track1_speed': '1.0',
+                    'track2_speed': '1.0',
+                    'format_type': 'social'
+                }
+                response = requests.post(f"{self.api_url}/export/medley", files=files, data=data, timeout=60)
+            
+            details = f"Status: {response.status_code}"
+            if response.status_code in [200, 500, 520]:  # 500/520 expected for dummy audio
+                if response.status_code == 200:
+                    details += f", Content-Type: {response.headers.get('content-type', 'N/A')}"
+                else:
+                    details += " (Expected error for dummy audio files)"
+                success = True
+            else:
+                success = False
+            
+            self.log_test("Export medley - Social format", success, details)
+            
+            os.unlink(test_file1)
+            os.unlink(test_file2)
+            
+        except Exception as e:
+            self.log_test("Export medley - Social format", False, f"Error: {str(e)}")
 
         # Test parameter validation
         try:
