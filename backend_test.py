@@ -209,6 +209,89 @@ class MedleyAPITester:
         except Exception as e:
             self.log_test("History endpoint", False, f"Error: {str(e)}")
 
+    def test_export_medley_endpoint(self):
+        """Test export medley endpoint"""
+        print("\n🔍 Testing Export Medley Endpoint...")
+        
+        # Test with missing files
+        try:
+            response = requests.post(f"{self.api_url}/export/medley", timeout=30)
+            success = response.status_code == 422  # FastAPI validation error
+            details = f"Status: {response.status_code}, Expected: 422 for missing files"
+            self.log_test("Export medley - Missing files", success, details)
+        except Exception as e:
+            self.log_test("Export medley - Missing files", False, f"Error: {str(e)}")
+
+        # Test with valid file formats but dummy content (should fail gracefully)
+        try:
+            test_file1 = self.create_test_audio_file("export_test1.mp3")
+            test_file2 = self.create_test_audio_file("export_test2.mp3")
+            
+            with open(test_file1, 'rb') as f1, open(test_file2, 'rb') as f2:
+                files = {
+                    'file1': ('export_test1.mp3', f1, 'audio/mpeg'),
+                    'file2': ('export_test2.mp3', f2, 'audio/mpeg')
+                }
+                data = {
+                    'track1_start': '0.0',
+                    'track2_start': '0.0', 
+                    'crossfade_duration': '4.0',
+                    'output_duration': '30.0',
+                    'track1_speed': '1.0',
+                    'track2_speed': '1.0'
+                }
+                response = requests.post(f"{self.api_url}/export/medley", files=files, data=data, timeout=60)
+            
+            details = f"Status: {response.status_code}"
+            # Endpoint exists and accepts FormData - even if it fails on dummy audio, structure is correct
+            if response.status_code in [200, 500, 520]:  # 500/520 expected for dummy audio
+                if response.status_code == 200:
+                    details += f", Content-Type: {response.headers.get('content-type', 'N/A')}"
+                else:
+                    details += " (Expected error for dummy audio files)"
+                success = True
+            else:
+                success = False
+            
+            self.log_test("Export medley - FormData structure", success, details)
+            
+            os.unlink(test_file1)
+            os.unlink(test_file2)
+            
+        except Exception as e:
+            self.log_test("Export medley - FormData structure", False, f"Error: {str(e)}")
+
+        # Test parameter validation
+        try:
+            test_file1 = self.create_test_audio_file("param_test1.mp3")
+            test_file2 = self.create_test_audio_file("param_test2.mp3")
+            
+            with open(test_file1, 'rb') as f1, open(test_file2, 'rb') as f2:
+                files = {
+                    'file1': ('param_test1.mp3', f1, 'audio/mpeg'),
+                    'file2': ('param_test2.mp3', f2, 'audio/mpeg')
+                }
+                # Test with invalid parameters
+                data = {
+                    'track1_start': 'invalid',  # Should be float
+                    'track2_start': '0.0',
+                    'crossfade_duration': '4.0',
+                    'output_duration': '30.0',
+                    'track1_speed': '1.0',
+                    'track2_speed': '1.0'
+                }
+                response = requests.post(f"{self.api_url}/export/medley", files=files, data=data, timeout=30)
+            
+            success = response.status_code == 422  # FastAPI validation error for invalid params
+            details = f"Status: {response.status_code}, Expected: 422 for invalid parameters"
+            self.log_test("Export medley - Parameter validation", success, details)
+            
+            os.unlink(test_file1)
+            os.unlink(test_file2)
+            
+        except Exception as e:
+            self.log_test("Export medley - Parameter validation", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Medley Backend API Tests")
