@@ -371,6 +371,7 @@ class MedleyAPITester:
         print("=" * 60)
         
         self.test_health_endpoints()
+        self.test_recipes_endpoint()
         self.test_single_track_analysis()
         self.test_dual_track_comparison()
         self.test_file_size_validation()
