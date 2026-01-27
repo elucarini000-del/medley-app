@@ -303,6 +303,7 @@ class MedleyAPITester:
         self.test_dual_track_comparison()
         self.test_file_size_validation()
         self.test_history_endpoint()
+        self.test_export_medley_endpoint()
         
         print("\n" + "=" * 60)
         print(f"📊 Test Results: {self.tests_passed}/{self.tests_run} tests passed")
