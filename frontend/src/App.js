@@ -144,9 +144,24 @@ const Home = () => {
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
 
+  const handleAnalyzeClick = () => {
+    if (!file1 && !file2) {
+      toast.error("Please upload both tracks to analyze");
+      return;
+    }
+    if (!file1) {
+      toast.error("Please upload Track 1");
+      return;
+    }
+    if (!file2) {
+      toast.error("Please upload Track 2");
+      return;
+    }
+    handleAnalyze();
+  };
+
   const handleAnalyze = async () => {
     if (!file1 || !file2) {
-      toast.error("Please upload both tracks");
       return;
     }
 
@@ -204,8 +219,8 @@ const Home = () => {
 
       <button
         className={`analyze-button ${isAnalyzing ? 'loading' : ''}`}
-        onClick={handleAnalyze}
-        disabled={!canAnalyze}
+        onClick={handleAnalyzeClick}
+        disabled={isAnalyzing}
         data-testid="analyze-button"
       >
         {isAnalyzing ? (
