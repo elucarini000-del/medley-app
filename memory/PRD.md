@@ -64,6 +64,18 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Full Auto Mode**: Primary "Full Auto Analysis" button for one-click analysis
 - **Collapsible Panel**: Advanced controls hidden by default, expandable for power users
 
+### Phase 5: Final Polish (Dec 2025)
+- **Social Export**: TikTok/Instagram button exports 15-second snippet
+  - Higher quality (256k bitrate)
+  - +3dB volume boost for mobile speakers
+  - Shorter 2-second crossfade for social clips
+- **AI Branding**: Bot icon with neon glow on "Full Auto Analysis" button
+- **Community Recipes**: Placeholder section showing successful mixes
+  - 4 sample recipes with track names, BPM, sync scores
+  - Creator attribution and like counts
+  - Color-coded sync scores (green/blue/red)
+  - Ready for user-generated content in future
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
@@ -79,6 +91,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Crossfader with preview
 - ✅ BPM Matcher with auto-match
 - ✅ Export medley as MP3
+- ✅ Social export (TikTok/IG)
+- ✅ AI branding on Full Auto
+- ✅ Community Recipes section (placeholder)
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
