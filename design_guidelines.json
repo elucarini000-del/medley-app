@@ -1,0 +1,144 @@
+{
+  "typography": {
+    "font_family": {
+      "heading": "Unbounded, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "weights": {
+      "heading": [400, 700, 900],
+      "body": [400, 500, 600]
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl tracking-tighter font-black uppercase",
+      "h2": "text-3xl md:text-5xl tracking-tight font-bold",
+      "h3": "text-xl md:text-2xl tracking-tight font-bold",
+      "body": "text-base leading-relaxed text-muted-foreground",
+      "caption": "text-xs uppercase tracking-widest text-muted-foreground/60"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#050505",
+      "surface": "#0A0A0B",
+      "surface_highlight": "#121214",
+      "primary": "#39FF14",
+      "secondary": "#7000FF",
+      "accent": "#2DE2E6",
+      "error": "#FF0055",
+      "text_primary": "#EDEDED",
+      "text_secondary": "#888888",
+      "border": "#1F1F22"
+    },
+    "gradients": {
+      "brand": "linear-gradient(135deg, #7000FF 0%, #2DE2E6 100%)",
+      "glow_green": "0 0 20px rgba(57, 255, 20, 0.5)",
+      "glow_blue": "0 0 20px rgba(45, 226, 230, 0.5)",
+      "surface_gradient": "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
+    },
+    "tailwind_config": {
+      "extend": {
+        "colors": {
+          "void": "#050505",
+          "obsidian": "#0A0A0B",
+          "neon-green": "#39FF14",
+          "electric-blue": "#2DE2E6",
+          "deep-purple": "#7000FF",
+          "signal-red": "#FF0055"
+        }
+      }
+    }
+  },
+  "visual_enhancers": {
+    "borders": "1px solid rgba(255, 255, 255, 0.08)",
+    "radius": {
+      "sm": "4px",
+      "md": "8px",
+      "lg": "16px",
+      "full": "9999px"
+    },
+    "shadows": {
+      "neon": "0 0 10px rgba(57, 255, 20, 0.3), 0 0 20px rgba(57, 255, 20, 0.1)",
+      "card": "0 4px 24px -12px rgba(0, 0, 0, 0.5)"
+    },
+    "textures": {
+      "noise": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
+      "grid": "linear-gradient(to right, #1f1f22 1px, transparent 1px), linear-gradient(to bottom, #1f1f22 1px, transparent 1px)"
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid (CSS Grid)",
+    "container_width": "max-w-7xl mx-auto px-6 md:px-12",
+    "spacing": {
+      "section": "py-24 md:py-32",
+      "component": "p-6 md:p-8"
+    }
+  },
+  "components": {
+    "UploadZone": {
+      "description": "A large, interactive drop zone for MP3 files. Uses the 'Tracing Beam' effect on hover.",
+      "style": "border-2 border-dashed border-white/10 bg-white/5 hover:border-neon-green/50 transition-all duration-500 rounded-2xl relative overflow-hidden group",
+      "interaction": "On drag over: Glow intensifies. On drop: Pulse animation."
+    },
+    "AnalysisCard": {
+      "description": "Container for analysis results (BPM, Sync Score).",
+      "style": "bg-obsidian border border-white/10 rounded-xl p-6 relative overflow-hidden backdrop-blur-sm",
+      "variant": "Glassmorphism for overlay elements: bg-black/40 backdrop-blur-xl border-white/5"
+    },
+    "SyncIndicator": {
+      "description": "Visual status of the sync (Green vs Red).",
+      "style": "w-4 h-4 rounded-full shadow-[0_0_15px_currentColor]",
+      "states": {
+        "success": "bg-neon-green text-neon-green",
+        "failure": "bg-signal-red text-signal-red"
+      }
+    },
+    "WaveformVisualizer": {
+      "description": "Abstract representation of the audio beat grid.",
+      "style": "h-24 w-full flex items-center gap-1",
+      "bar_style": "w-1 bg-white/20 rounded-full transition-all duration-300"
+    }
+  },
+  "image_urls": {
+    "background_texture": {
+      "url": "https://images.pexels.com/photos/744323/pexels-photo-744323.jpeg",
+      "description": "Dark studio mixing console. Use as a subtle background overlay with low opacity (10-20%) and multiply blend mode.",
+      "category": "background"
+    },
+    "accent_graphic": {
+      "url": "https://images.unsplash.com/photo-1669479412055-103edfb64cc4",
+      "description": "Abstract neon lines. Use for 'Empty State' or 'Processing' visuals.",
+      "category": "illustration"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Install 'Unbounded' and 'Manrope' and 'JetBrains Mono' fonts via Google Fonts in index.html or CSS.",
+    "2. THEME: Force DARK MODE. The app should not have a light mode. Hardcode dark classes if necessary or set default.",
+    "3. LAYOUT: Use a 'Bento Grid' for the results page. BPM on the left, Waveform spanning full width, Sync Score prominent on the right.",
+    "4. INTERACTION: The Upload Button is the 'Hero' of the initial state. Make it massive and tactile.",
+    "5. VISUALS: Use the 'Tracing Beam' effect (animated border gradient) for the active file being analyzed.",
+    "6. FEEDBACK: When sync is 'Green', the entire UI should subtly pulse with a neon green glow. When 'Red', a glitch effect or red pulse.",
+    "7. DO NOT use standard Shadcn cards without heavy customization. Remove shadows, add 1px borders, use obsidian backgrounds."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN",
+    "Prioritize using pre-existing components from src/components/ui when applicable",
+    "Create new components that match the style and conventions of existing components when needed",
+    "Examine existing components to understand the project's component patterns before creating new ones",
+    "Components MUST use named exports (export const ComponentName = ...)",
+    "Pages MUST use default exports (export default function PageName() {...})",
+    "Use 'sonner' for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+  ]
+}
