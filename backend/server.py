@@ -79,18 +79,47 @@ class AnalysisRecord(BaseModel):
 def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
     """Analyze audio file for BPM and beat grid."""
     try:
-        # Load audio file
-        y, sr = librosa.load(file_path, sr=None)
+        # Load audio file with a standard sample rate for consistency
+        y, sr = librosa.load(file_path, sr=22050, duration=300)  # Limit to 5 minutes
+        
+        if len(y) == 0:
+            raise HTTPException(status_code=400, detail="Audio file appears to be empty or corrupted")
+        
         duration = librosa.get_duration(y=y, sr=sr)
         
-        # Detect tempo (BPM) and beats
-        tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+        if duration < 1.0:
+            raise HTTPException(status_code=400, detail="Audio file is too short (minimum 1 second)")
+        
+        # Detect tempo (BPM) and beats with error handling
+        try:
+            tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+        except Exception as beat_error:
+            logger.warning(f"Beat detection failed, using onset detection: {beat_error}")
+            # Fallback: use onset detection
+            onset_frames = librosa.onset.onset_detect(y=y, sr=sr)
+            beat_frames = onset_frames
+            # Estimate tempo from onsets
+            if len(onset_frames) > 1:
+                onset_times = librosa.frames_to_time(onset_frames, sr=sr)
+                intervals = np.diff(onset_times)
+                if len(intervals) > 0 and np.mean(intervals) > 0:
+                    tempo = 60.0 / np.mean(intervals)
+                else:
+                    tempo = 120.0  # Default BPM
+            else:
+                tempo = 120.0
         
         # Handle numpy array tempo (librosa can return array)
         if isinstance(tempo, np.ndarray):
-            bpm = float(tempo[0]) if len(tempo) > 0 else 0.0
+            bpm = float(tempo[0]) if len(tempo) > 0 else 120.0
         else:
-            bpm = float(tempo)
+            bpm = float(tempo) if tempo and tempo > 0 else 120.0
+        
+        # Ensure BPM is in reasonable range
+        if bpm < 20:
+            bpm = bpm * 2  # Double if too slow
+        elif bpm > 300:
+            bpm = bpm / 2  # Halve if too fast
         
         # Convert beat frames to timestamps (in seconds)
         beat_timestamps = librosa.frames_to_time(beat_frames, sr=sr).tolist()
@@ -102,6 +131,8 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
             duration=round(duration, 2),
             beat_timestamps=beat_timestamps
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error analyzing audio: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error analyzing audio: {str(e)}")
