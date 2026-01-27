@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
-import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music } from "lucide-react";
+import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music, Play, Pause, Save, Target } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 
@@ -49,7 +49,7 @@ const BeatMarkers = ({ beats, duration, rotation }) => {
   );
 };
 
-// Vinyl Disc Component
+// Vinyl Disc Component with "Mix Here" marker
 const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, onPlayToggle, currentTime, duration, bpmAdjustment }) => {
   const inputRef = useRef(null);
   const discRef = useRef(null);
@@ -102,6 +102,15 @@ const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation,
         <div className="vinyl-center">
           {file ? (<><div className="vinyl-title">{file.name.slice(0, 12)}...</div>{analysis && (<><div className="vinyl-bpm">{adjustedBpm} <span className="bpm-label">BPM</span></div><div className="vinyl-time">{Math.floor(selectedTime / 60)}:{String(Math.floor(selectedTime % 60)).padStart(2, '0')}</div></>)}</>) : (<><Upload size={24} className="upload-icon" /><span className="upload-text">Drop track</span></>)}
         </div>
+        
+        {/* Mix Here Marker - Fixed at top */}
+        {file && analysis && (
+          <div className="mix-here-marker" data-testid={`mix-marker-${trackNumber}`}>
+            <div className="mix-marker-line" />
+            <div className="mix-marker-label"><Target size={10} /> MIX HERE</div>
+          </div>
+        )}
+        
         {file && analysis && <div className="vinyl-needle"><div className="needle-arm" /><div className="needle-head" /></div>}
         {isSnapping && <div className="snap-indicator"><Sparkles size={16} /></div>}
       </div>
@@ -152,7 +161,7 @@ const AdvancedControls = ({ isOpen, onToggle, crossfadeValue, onCrossfadeChange,
 );
 
 // Saved Recipes Section
-const SavedRecipes = ({ recipes, onLoadRecipe }) => (
+const SavedRecipes = ({ recipes, onLike, onLoadRecipe }) => (
   <div className="recipes-section" data-testid="saved-recipes">
     <div className="recipes-header">
       <h2><Music size={20} /> Community Recipes</h2>
@@ -160,35 +169,59 @@ const SavedRecipes = ({ recipes, onLoadRecipe }) => (
     </div>
     <div className="recipes-grid">
       {recipes.map((recipe) => (
-        <div key={recipe.id} className="recipe-card" data-testid={`recipe-${recipe.id}`}>
+        <div key={recipe.id} className="recipe-card" data-testid={`recipe-${recipe.id}`} onClick={() => onLoadRecipe?.(recipe)}>
           <div className="recipe-header">
             <span className="recipe-name">{recipe.name}</span>
-            <span className={`recipe-score ${recipe.sync_score >= 80 ? 'high' : recipe.sync_score >= 60 ? 'medium' : 'low'}`}>
-              {recipe.sync_score.toFixed(0)}%
-            </span>
+            <span className={`recipe-score ${recipe.sync_score >= 80 ? 'high' : recipe.sync_score >= 60 ? 'medium' : 'low'}`}>{recipe.sync_score.toFixed(0)}%</span>
           </div>
           <div className="recipe-tracks">
-            <div className="recipe-track">
-              <span className="track-label">Track 1</span>
-              <span className="track-name">{recipe.track1_name}</span>
-              <span className="track-bpm">{recipe.track1_bpm} BPM</span>
-            </div>
+            <div className="recipe-track"><span className="track-label">Track 1</span><span className="track-name">{recipe.track1_name}</span><span className="track-bpm">{recipe.track1_bpm} BPM</span></div>
             <div className="recipe-divider">+</div>
-            <div className="recipe-track">
-              <span className="track-label">Track 2</span>
-              <span className="track-name">{recipe.track2_name}</span>
-              <span className="track-bpm">{recipe.track2_bpm} BPM</span>
-            </div>
+            <div className="recipe-track"><span className="track-label">Track 2</span><span className="track-name">{recipe.track2_name}</span><span className="track-bpm">{recipe.track2_bpm} BPM</span></div>
           </div>
           <div className="recipe-footer">
             <span className="recipe-creator">by {recipe.creator}</span>
-            <div className="recipe-likes"><Heart size={14} /> {recipe.likes}</div>
+            <button className="recipe-like-btn" onClick={(e) => { e.stopPropagation(); onLike(recipe.id); }}><Heart size={14} /> {recipe.likes}</button>
           </div>
         </div>
       ))}
     </div>
   </div>
 );
+
+// Save Recipe Modal
+const SaveRecipeModal = ({ isOpen, onClose, onSave, analysis1, analysis2, syncScore }) => {
+  const [name, setName] = useState('');
+  const [creator, setCreator] = useState('');
+  
+  if (!isOpen) return null;
+  
+  const handleSave = () => {
+    if (!name.trim()) { toast.error("Please enter a recipe name"); return; }
+    onSave({ name, creator: creator || 'Anonymous' });
+    setName(''); setCreator('');
+    onClose();
+  };
+  
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} data-testid="save-recipe-modal">
+        <h3>Save Your Recipe</h3>
+        <div className="modal-preview">
+          <div className="preview-track"><span>{analysis1?.filename || 'Track 1'}</span><span>{analysis1?.bpm} BPM</span></div>
+          <span className="preview-plus">+</span>
+          <div className="preview-track"><span>{analysis2?.filename || 'Track 2'}</span><span>{analysis2?.bpm} BPM</span></div>
+        </div>
+        <div className="modal-field"><label>Recipe Name</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Summer Dance Mix" /></div>
+        <div className="modal-field"><label>Your Name (optional)</label><input type="text" value={creator} onChange={(e) => setCreator(e.target.value)} placeholder="e.g., DJ_YourName" /></div>
+        <div className="modal-actions">
+          <button className="modal-cancel" onClick={onClose}>Cancel</button>
+          <button className="modal-save" onClick={handleSave}><Save size={16} /> Save Recipe</button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // Results Panel
 const ResultsPanel = ({ results }) => {
@@ -221,6 +254,7 @@ const Home = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingSocial, setIsExportingSocial] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [results, setResults] = useState(null);
   const [isAligned, setIsAligned] = useState(false);
   const [localSyncScore, setLocalSyncScore] = useState(null);
@@ -230,19 +264,17 @@ const Home = () => {
   const [bpm1Adjustment, setBpm1Adjustment] = useState(1.0);
   const [bpm2Adjustment, setBpm2Adjustment] = useState(1.0);
   const [recipes, setRecipes] = useState([]);
+  const [showSaveModal, setShowSaveModal] = useState(false);
 
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
+  const previewTimeoutRef = useRef(null);
 
   // Fetch recipes on mount
   useEffect(() => {
     const fetchRecipes = async () => {
-      try {
-        const response = await axios.get(`${API}/recipes`);
-        setRecipes(response.data);
-      } catch (err) {
-        console.error("Failed to load recipes", err);
-      }
+      try { const response = await axios.get(`${API}/recipes`); setRecipes(response.data); }
+      catch (err) { console.error("Failed to load recipes", err); }
     };
     fetchRecipes();
   }, []);
@@ -252,7 +284,7 @@ const Home = () => {
     audio2Ref.current = new Audio();
     audio1Ref.current.addEventListener('timeupdate', () => setCurrentTime1(audio1Ref.current.currentTime));
     audio2Ref.current.addEventListener('timeupdate', () => setCurrentTime2(audio2Ref.current.currentTime));
-    return () => { audio1Ref.current?.pause(); audio2Ref.current?.pause(); };
+    return () => { audio1Ref.current?.pause(); audio2Ref.current?.pause(); if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current); };
   }, []);
 
   useEffect(() => { if (file1 && audio1Ref.current) { audio1Ref.current.src = URL.createObjectURL(file1); audio1Ref.current.load(); } }, [file1]);
@@ -322,11 +354,93 @@ const Home = () => {
     toast.success(`BPM matched to ${targetBpm.toFixed(1)}!`, { icon: <Bot size={16} /> });
   };
 
+  // Preview 15s - plays exactly what will be exported
+  const handlePreview15s = () => {
+    if (!audio1Ref.current || !audio2Ref.current || !analysis1 || !analysis2) return;
+    
+    setIsPreviewing(true);
+    
+    // Calculate sync points
+    const syncPoint1 = (rotation1 / 360) * analysis1.duration;
+    const syncPoint2 = (rotation2 / 360) * analysis2.duration;
+    
+    // Start 7.5s before sync point for each track
+    const startTime1 = Math.max(0, syncPoint1 - 7.5);
+    const startTime2 = Math.max(0, syncPoint2 - 7.5);
+    
+    // Set playback rates for BPM matching
+    audio1Ref.current.playbackRate = bpm1Adjustment;
+    audio2Ref.current.playbackRate = bpm2Adjustment;
+    
+    // Seek to positions
+    audio1Ref.current.currentTime = startTime1;
+    audio2Ref.current.currentTime = startTime2;
+    
+    // Set volumes for crossfade effect - track 1 fades out, track 2 fades in
+    audio1Ref.current.volume = 1;
+    audio2Ref.current.volume = 0;
+    
+    // Start playing
+    audio1Ref.current.play();
+    audio2Ref.current.play();
+    setIsPlaying1(true);
+    setIsPlaying2(true);
+    
+    toast.success("Playing 15s preview centered on mix point", { icon: <Play size={16} /> });
+    
+    // Crossfade animation over 15 seconds
+    const fadeInterval = setInterval(() => {
+      const elapsed = audio1Ref.current.currentTime - startTime1;
+      const progress = elapsed / 15;
+      
+      if (progress >= 1) {
+        clearInterval(fadeInterval);
+        audio1Ref.current.pause();
+        audio2Ref.current.pause();
+        setIsPlaying1(false);
+        setIsPlaying2(false);
+        setIsPreviewing(false);
+        return;
+      }
+      
+      // Crossfade: Track 1 fades out in second half, Track 2 fades in
+      if (progress < 0.4) {
+        audio1Ref.current.volume = 1;
+        audio2Ref.current.volume = progress * 2.5; // 0 to 1 over first 40%
+      } else if (progress < 0.6) {
+        audio1Ref.current.volume = 1;
+        audio2Ref.current.volume = 1;
+      } else {
+        audio1Ref.current.volume = 1 - ((progress - 0.6) * 2.5); // 1 to 0 over last 40%
+        audio2Ref.current.volume = 1;
+      }
+    }, 100);
+    
+    // Stop after 15 seconds
+    previewTimeoutRef.current = setTimeout(() => {
+      clearInterval(fadeInterval);
+      audio1Ref.current?.pause();
+      audio2Ref.current?.pause();
+      setIsPlaying1(false);
+      setIsPlaying2(false);
+      setIsPreviewing(false);
+    }, 15000);
+  };
+
+  const stopPreview = () => {
+    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+    audio1Ref.current?.pause();
+    audio2Ref.current?.pause();
+    setIsPlaying1(false);
+    setIsPlaying2(false);
+    setIsPreviewing(false);
+  };
+
   const handleExport = async (formatType = "standard") => {
     if (!file1 || !file2 || !analysis1 || !analysis2) { toast.error("Please upload and analyze both tracks first"); return; }
     const isSocial = formatType === "social";
     isSocial ? setIsExportingSocial(true) : setIsExporting(true);
-    toast.loading(isSocial ? "Creating social snippet..." : "Creating your medley...", { id: 'export' });
+    toast.loading(isSocial ? "Creating 15s social clip..." : "Creating your medley...", { id: 'export' });
 
     const formData = new FormData();
     formData.append('file1', file1); formData.append('file2', file2);
@@ -346,9 +460,49 @@ const Home = () => {
       link.download = isSocial ? `medley_social_${Date.now()}.mp3` : `medley_mix_${Date.now()}.mp3`;
       document.body.appendChild(link); link.click(); document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      toast.success(isSocial ? "Social snippet ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
+      toast.success(isSocial ? "15s social clip ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
     } catch (err) { toast.error(err.response?.data?.detail || "Export failed", { id: 'export' }); }
     finally { isSocial ? setIsExportingSocial(false) : setIsExporting(false); }
+  };
+
+  // Save recipe to database
+  const handleSaveRecipe = async ({ name, creator }) => {
+    if (!analysis1 || !analysis2) return;
+    
+    try {
+      const recipeData = {
+        name,
+        track1_name: file1?.name || 'Track 1',
+        track2_name: file2?.name || 'Track 2',
+        track1_bpm: analysis1.bpm,
+        track2_bpm: analysis2.bpm,
+        sync_score: localSyncScore || 0,
+        track1_sync_point: (rotation1 / 360) * analysis1.duration,
+        track2_sync_point: (rotation2 / 360) * analysis2.duration,
+        bpm1_adjustment: bpm1Adjustment,
+        bpm2_adjustment: bpm2Adjustment,
+        creator
+      };
+      
+      await axios.post(`${API}/recipes`, recipeData);
+      toast.success("Recipe saved to community! 🎉", { icon: <Save size={16} /> });
+      
+      // Refresh recipes
+      const response = await axios.get(`${API}/recipes`);
+      setRecipes(response.data);
+    } catch (err) {
+      toast.error("Failed to save recipe");
+    }
+  };
+
+  // Like a recipe
+  const handleLikeRecipe = async (recipeId) => {
+    try {
+      await axios.post(`${API}/recipes/${recipeId}/like`);
+      setRecipes(prev => prev.map(r => r.id === recipeId ? { ...r, likes: r.likes + 1 } : r));
+    } catch (err) {
+      console.error("Failed to like recipe");
+    }
   };
 
   const hasAnalysis = analysis1 && analysis2;
@@ -370,11 +524,21 @@ const Home = () => {
             <button className={`analyze-button ${isAnalyzing ? 'loading' : ''}`} onClick={handleAnalyze} disabled={isAnalyzing} data-testid="analyze-button">
               {isAnalyzing ? <><Loader2 className="spinner" size={20} />Analyzing...</> : <><Bot size={20} className="ai-icon" /><Sparkles size={16} className="ai-sparkle" />Full Auto Analysis</>}
             </button>
-            <button className={`export-button ${isExporting ? 'loading' : ''}`} onClick={() => handleExport("standard")} disabled={isExporting} data-testid="export-button">
-              {isExporting ? <><Loader2 className="spinner" size={20} />Exporting...</> : <><Download size={20} />Export The Medley</>}
+            
+            <button className={`preview-15s-button ${isPreviewing ? 'active' : ''}`} onClick={isPreviewing ? stopPreview : handlePreview15s} data-testid="preview-15s-button">
+              {isPreviewing ? <><Pause size={18} />Stop</> : <><Play size={18} />Preview 15s</>}
             </button>
+            
+            <button className={`export-button ${isExporting ? 'loading' : ''}`} onClick={() => handleExport("standard")} disabled={isExporting} data-testid="export-button">
+              {isExporting ? <><Loader2 className="spinner" size={20} />...</> : <><Download size={20} />Export</>}
+            </button>
+            
             <button className={`social-button ${isExportingSocial ? 'loading' : ''}`} onClick={() => handleExport("social")} disabled={isExportingSocial} data-testid="social-export-button">
-              {isExportingSocial ? <><Loader2 className="spinner" size={18} />...</> : <><Share2 size={18} />TikTok / IG</>}
+              {isExportingSocial ? <><Loader2 className="spinner" size={18} />...</> : <><Share2 size={18} />TikTok/IG</>}
+            </button>
+            
+            <button className="save-recipe-button" onClick={() => setShowSaveModal(true)} data-testid="save-recipe-button">
+              <Save size={18} />Save Recipe
             </button>
           </div>
 
@@ -384,7 +548,9 @@ const Home = () => {
 
       <ResultsPanel results={results} />
       
-      {recipes.length > 0 && <SavedRecipes recipes={recipes} />}
+      {recipes.length > 0 && <SavedRecipes recipes={recipes} onLike={handleLikeRecipe} />}
+      
+      <SaveRecipeModal isOpen={showSaveModal} onClose={() => setShowSaveModal(false)} onSave={handleSaveRecipe} analysis1={analysis1} analysis2={analysis2} syncScore={localSyncScore} />
 
       <Toaster theme="dark" position="bottom-right" toastOptions={{ style: { background: 'var(--obsidian)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' } }} />
     </div>
