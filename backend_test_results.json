@@ -8,49 +8,49 @@
       "test_name": "Root endpoint (/api/)",
       "success": true,
       "details": "Status: 200, Message: Medley Audio Analysis API",
-      "timestamp": "2026-01-27T21:22:14.537337"
+      "timestamp": "2026-01-27T21:31:58.133043"
     },
     {
       "test_name": "Health endpoint (/api/health)",
       "success": true,
       "details": "Status: 200, Service: medley-audio-analysis",
-      "timestamp": "2026-01-27T21:22:14.576379"
+      "timestamp": "2026-01-27T21:31:58.173295"
     },
     {
       "test_name": "Single track - Invalid file type",
       "success": true,
       "details": "Status: 400, Expected: 400 for invalid file type",
-      "timestamp": "2026-01-27T21:22:14.607520"
+      "timestamp": "2026-01-27T21:31:58.213942"
     },
     {
       "test_name": "Single track - Valid format",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T21:22:14.940380"
+      "timestamp": "2026-01-27T21:31:58.803414"
     },
     {
       "test_name": "Dual track - Missing files",
       "success": true,
       "details": "Status: 422, Expected: 422 for missing files",
-      "timestamp": "2026-01-27T21:22:14.983486"
+      "timestamp": "2026-01-27T21:31:58.843056"
     },
     {
       "test_name": "Dual track - Valid formats",
       "success": false,
       "details": "Status: 520",
-      "timestamp": "2026-01-27T21:22:15.122137"
+      "timestamp": "2026-01-27T21:31:58.994900"
     },
     {
       "test_name": "File size validation",
       "success": true,
       "details": "Status: 400, Expected: 400 for oversized file, Error: File size exceeds 25MB limit",
-      "timestamp": "2026-01-27T21:22:15.320144"
+      "timestamp": "2026-01-27T21:31:59.158446"
     },
     {
       "test_name": "History endpoint",
       "success": true,
       "details": "Status: 200, Records count: 1",
-      "timestamp": "2026-01-27T21:22:15.368844"
+      "timestamp": "2026-01-27T21:31:59.197852"
     }
   ]
 }
