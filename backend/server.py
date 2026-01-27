@@ -465,71 +465,149 @@ class Recipe(BaseModel):
     track1_bpm: float
     track2_bpm: float
     sync_score: float
+    track1_sync_point: float = 0.0  # Sync point in seconds
+    track2_sync_point: float = 0.0
+    bpm1_adjustment: float = 1.0
+    bpm2_adjustment: float = 1.0
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     likes: int = 0
     creator: str = "Anonymous"
 
 
-@api_router.get("/recipes", response_model=List[Recipe])
+class RecipeCreate(BaseModel):
+    name: str
+    track1_name: str
+    track2_name: str
+    track1_bpm: float
+    track2_bpm: float
+    sync_score: float
+    track1_sync_point: float = 0.0
+    track2_sync_point: float = 0.0
+    bpm1_adjustment: float = 1.0
+    bpm2_adjustment: float = 1.0
+    creator: str = "Anonymous"
+
+
+@api_router.get("/recipes")
 async def get_recipes():
-    """Get saved recipe mixes (placeholder data for now)."""
-    # Return placeholder recipes for UI development
-    placeholder_recipes = [
-        Recipe(
-            id="recipe-1",
-            name="Summer Vibes Mix",
-            track1_name="Blinding Lights",
-            track2_name="Levitating",
-            track1_bpm=171.0,
-            track2_bpm=103.0,
-            sync_score=85.5,
-            likes=234,
-            creator="DJ_Nova"
-        ),
-        Recipe(
-            id="recipe-2", 
-            name="Dance Floor Banger",
-            track1_name="Don't Start Now",
-            track2_name="Physical",
-            track1_bpm=124.0,
-            track2_bpm=120.0,
-            sync_score=92.3,
-            likes=189,
-            creator="MixMaster_K"
-        ),
-        Recipe(
-            id="recipe-3",
-            name="Chill Transition",
-            track1_name="Watermelon Sugar",
-            track2_name="Peaches",
-            track1_bpm=95.0,
-            track2_bpm=90.0,
-            sync_score=78.8,
-            likes=156,
-            creator="BeatsBy_Sam"
-        ),
-        Recipe(
-            id="recipe-4",
-            name="Energy Boost",
-            track1_name="Uptown Funk",
-            track2_name="Can't Stop The Feeling",
-            track1_bpm=115.0,
-            track2_bpm=113.0,
-            sync_score=94.1,
-            likes=312,
-            creator="DJ_Spark"
-        )
-    ]
-    return placeholder_recipes
+    """Get saved recipe mixes from database + placeholder samples."""
+    # Fetch real recipes from database
+    real_recipes = await db.recipes.find({}, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
+    
+    # Parse datetime strings back to datetime objects
+    for recipe in real_recipes:
+        if isinstance(recipe.get('created_at'), str):
+            recipe['created_at'] = datetime.fromisoformat(recipe['created_at'].replace('Z', '+00:00'))
+    
+    # Add placeholder recipes if database is empty
+    if len(real_recipes) < 4:
+        placeholder_recipes = [
+            {
+                "id": "sample-1",
+                "name": "Summer Vibes Mix",
+                "track1_name": "Blinding Lights",
+                "track2_name": "Levitating",
+                "track1_bpm": 171.0,
+                "track2_bpm": 103.0,
+                "sync_score": 85.5,
+                "track1_sync_point": 45.0,
+                "track2_sync_point": 30.0,
+                "bpm1_adjustment": 1.0,
+                "bpm2_adjustment": 1.0,
+                "created_at": datetime.now(timezone.utc),
+                "likes": 234,
+                "creator": "DJ_Nova"
+            },
+            {
+                "id": "sample-2", 
+                "name": "Dance Floor Banger",
+                "track1_name": "Don't Start Now",
+                "track2_name": "Physical",
+                "track1_bpm": 124.0,
+                "track2_bpm": 120.0,
+                "sync_score": 92.3,
+                "track1_sync_point": 60.0,
+                "track2_sync_point": 55.0,
+                "bpm1_adjustment": 0.98,
+                "bpm2_adjustment": 1.02,
+                "created_at": datetime.now(timezone.utc),
+                "likes": 189,
+                "creator": "MixMaster_K"
+            },
+            {
+                "id": "sample-3",
+                "name": "Chill Transition",
+                "track1_name": "Watermelon Sugar",
+                "track2_name": "Peaches",
+                "track1_bpm": 95.0,
+                "track2_bpm": 90.0,
+                "sync_score": 78.8,
+                "track1_sync_point": 75.0,
+                "track2_sync_point": 40.0,
+                "bpm1_adjustment": 1.0,
+                "bpm2_adjustment": 1.05,
+                "created_at": datetime.now(timezone.utc),
+                "likes": 156,
+                "creator": "BeatsBy_Sam"
+            },
+            {
+                "id": "sample-4",
+                "name": "Energy Boost",
+                "track1_name": "Uptown Funk",
+                "track2_name": "Can't Stop The Feeling",
+                "track1_bpm": 115.0,
+                "track2_bpm": 113.0,
+                "sync_score": 94.1,
+                "track1_sync_point": 90.0,
+                "track2_sync_point": 85.0,
+                "bpm1_adjustment": 0.99,
+                "bpm2_adjustment": 1.01,
+                "created_at": datetime.now(timezone.utc),
+                "likes": 312,
+                "creator": "DJ_Spark"
+            }
+        ]
+        # Only add placeholders that don't exist yet
+        existing_ids = {r.get('id') for r in real_recipes}
+        for p in placeholder_recipes:
+            if p['id'] not in existing_ids and len(real_recipes) < 8:
+                real_recipes.append(p)
+    
+    return real_recipes
 
 
 @api_router.post("/recipes")
-async def save_recipe(recipe: Recipe):
-    """Save a new recipe mix."""
-    doc = recipe.model_dump()
+async def save_recipe(recipe: RecipeCreate):
+    """Save a new recipe mix to database."""
+    new_recipe = Recipe(
+        name=recipe.name,
+        track1_name=recipe.track1_name,
+        track2_name=recipe.track2_name,
+        track1_bpm=recipe.track1_bpm,
+        track2_bpm=recipe.track2_bpm,
+        sync_score=recipe.sync_score,
+        track1_sync_point=recipe.track1_sync_point,
+        track2_sync_point=recipe.track2_sync_point,
+        bpm1_adjustment=recipe.bpm1_adjustment,
+        bpm2_adjustment=recipe.bpm2_adjustment,
+        creator=recipe.creator
+    )
+    doc = new_recipe.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     await db.recipes.insert_one(doc)
-    return {"status": "success", "id": recipe.id}
+    return {"status": "success", "id": new_recipe.id, "recipe": new_recipe}
+
+
+@api_router.post("/recipes/{recipe_id}/like")
+async def like_recipe(recipe_id: str):
+    """Increment likes for a recipe."""
+    result = await db.recipes.update_one(
+        {"id": recipe_id},
+        {"$inc": {"likes": 1}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    return {"status": "success", "recipe_id": recipe_id}
 
 
 # Include the router in the main app
