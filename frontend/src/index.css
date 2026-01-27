@@ -1470,6 +1470,11 @@ code, .mono {
   color: var(--text-secondary);
 }
 
+.preview-arrow {
+  font-size: 1.25rem;
+  color: var(--electric-blue);
+}
+
 .modal-field {
   margin-bottom: 1rem;
 }
