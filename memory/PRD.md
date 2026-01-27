@@ -76,6 +76,24 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Color-coded sync scores (green/blue/red)
   - Ready for user-generated content in future
 
+### Phase 6: Centered Export & Database (Dec 2025)
+- **Centered Export**: Fixed export to center on sync point
+  - 15s social: 7.5s before + 7.5s after sync point
+  - 30s standard: 15s before + 15s after sync point
+  - BPM adjustments properly applied before segment extraction
+- **Mix Here Marker**: Red visual marker on vinyls showing exact mix point
+  - Fixed at top of vinyl with "MIX HERE" label
+  - Shows where the transition will occur
+- **Preview 15s Button**: Play exactly what will be exported
+  - Crossfade animation during preview
+  - Stop button to cancel preview
+- **Save Recipe to Database**: MongoDB integration
+  - POST /api/recipes saves new recipes
+  - Stores sync points, BPM adjustments, track info
+- **Like Recipes**: Community engagement
+  - POST /api/recipes/{id}/like endpoint
+  - Real-time like count updates
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
@@ -93,7 +111,12 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Export medley as MP3
 - ✅ Social export (TikTok/IG)
 - ✅ AI branding on Full Auto
-- ✅ Community Recipes section (placeholder)
+- ✅ Community Recipes section
+- ✅ Centered export (7.5s before/after)
+- ✅ Mix Here visual marker
+- ✅ Preview 15s button
+- ✅ Save recipes to MongoDB
+- ✅ Like recipes
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
