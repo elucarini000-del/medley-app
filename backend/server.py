@@ -328,10 +328,12 @@ async def export_medley(
     format_type: str = Form("standard")  # "standard" or "social"
 ):
     """
-    Export a medley mix centered around the sync points.
-    - For social (15s): 7.5s before sync point to 7.5s after (centered on transition)
-    - For standard (30s): 15s before sync point to 15s after
-    Returns an MP3 file with the mixed audio.
+    Export a medley with CLEAN SWITCH transition logic:
+    - Social (15s): Track 1 plays 6s → 3s crossfade → Track 2 plays 6s
+    - Standard (30s): Track 1 plays 12s → 6s crossfade → Track 2 plays 12s
+    
+    The Mix Point is treated as the WALL where Track 1 ENDS and Track 2 BEGINS.
+    Never keep both tracks at 100% together - clean switch only.
     """
     
     # Validate file types
@@ -368,63 +370,72 @@ async def export_medley(
             new_frame_rate = int(audio1.frame_rate * track1_speed)
             audio1 = audio1._spawn(audio1.raw_data, overrides={'frame_rate': new_frame_rate})
             audio1 = audio1.set_frame_rate(44100)
-            # Adjust start time for speed change
             track1_start = track1_start / track1_speed
         
         if track2_speed != 1.0:
             new_frame_rate = int(audio2.frame_rate * track2_speed)
             audio2 = audio2._spawn(audio2.raw_data, overrides={'frame_rate': new_frame_rate})
             audio2 = audio2.set_frame_rate(44100)
-            # Adjust start time for speed change
             track2_start = track2_start / track2_speed
         
-        # Adjust duration and crossfade for social export
+        # CLEAN SWITCH LOGIC:
+        # Social (15s): 6s Track1 → 3s crossfade → 6s Track2
+        # Standard (30s): 12s Track1 → 6s crossfade → 12s Track2
         if format_type == "social":
-            output_duration = 15.0
-            crossfade_duration = 2.0
+            track1_duration = 6.0  # Track 1 plays alone for 6s
+            crossfade_duration = 3.0  # 3s crossfade
+            track2_duration = 6.0  # Track 2 plays alone for 6s
+        else:
+            track1_duration = 12.0
+            crossfade_duration = 6.0
+            track2_duration = 12.0
         
-        half_duration = output_duration / 2  # 7.5s for social, 15s for standard
-        
-        # CENTERED EXPORT: Calculate segment positions around sync points
-        # Track 1: from (sync_point - half_duration) to sync_point + crossfade
-        # Track 2: from sync_point to (sync_point + half_duration)
-        
-        # Convert times to milliseconds
+        # Convert to milliseconds
+        track1_duration_ms = int(track1_duration * 1000)
         crossfade_ms = int(crossfade_duration * 1000)
-        half_duration_ms = int(half_duration * 1000)
+        track2_duration_ms = int(track2_duration * 1000)
         
-        # Track 1: Start half_duration before sync point, end at sync point + crossfade overlap
-        track1_sync_ms = int(track1_start * 1000)
-        track1_segment_start = max(0, track1_sync_ms - half_duration_ms)
-        track1_segment_end = min(len(audio1), track1_sync_ms + crossfade_ms)
+        # Mix Point is the WALL - Track 1 ends here, Track 2 begins here
+        mix_point1_ms = int(track1_start * 1000)  # This is where Track 1's section ENDS
+        mix_point2_ms = int(track2_start * 1000)  # This is where Track 2's section BEGINS
         
-        # Track 2: Start at sync point - crossfade, end half_duration after sync point
-        track2_sync_ms = int(track2_start * 1000)
-        track2_segment_start = max(0, track2_sync_ms - crossfade_ms)
-        track2_segment_end = min(len(audio2), track2_sync_ms + half_duration_ms)
+        # Track 1: Extract segment ENDING at mix point
+        # Play from (mix_point - track1_duration - half_crossfade) to (mix_point + half_crossfade)
+        half_crossfade = crossfade_ms // 2
+        segment1_start = max(0, mix_point1_ms - track1_duration_ms - half_crossfade)
+        segment1_end = min(len(audio1), mix_point1_ms + half_crossfade)
+        segment1 = audio1[segment1_start:segment1_end]
         
-        # Extract segments
-        segment1 = audio1[track1_segment_start:track1_segment_end]
-        segment2 = audio2[track2_segment_start:track2_segment_end]
+        # Track 2: Extract segment STARTING at mix point  
+        # Play from (mix_point - half_crossfade) to (mix_point + track2_duration + half_crossfade)
+        segment2_start = max(0, mix_point2_ms - half_crossfade)
+        segment2_end = min(len(audio2), mix_point2_ms + track2_duration_ms + half_crossfade)
+        segment2 = audio2[segment2_start:segment2_end]
         
-        # Apply crossfade at the transition point
+        # Apply clean crossfade - Track 1 fades OUT, Track 2 fades IN
+        # This ensures they never both play at 100%
         if len(segment1) > crossfade_ms:
             segment1 = segment1.fade_out(crossfade_ms)
         
         if len(segment2) > crossfade_ms:
             segment2 = segment2.fade_in(crossfade_ms)
         
-        # Overlay: position track 2 to start where track 1 fades out
-        if len(segment1) > crossfade_ms:
+        # CLEAN SWITCH: Position Track 2 to start crossfading as Track 1 fades
+        # The crossfade zone is the ONLY overlap - and volumes are complementary (fade out + fade in)
+        if len(segment1) >= crossfade_ms:
+            # Track 2 starts at (segment1 length - crossfade duration)
             overlay_position = len(segment1) - crossfade_ms
             output = segment1.overlay(segment2, position=overlay_position)
         else:
+            # If segment1 is too short, just concatenate
             output = segment1 + segment2
         
-        # Normalize and boost for social
+        # Normalize output
         output = output.normalize()
+        
+        # Boost for social media
         if format_type == "social":
-            output = output + 3  # +3dB for mobile speakers
+            output = output + 2  # +2dB boost
         
         # Export to MP3
         buffer = io.BytesIO()
