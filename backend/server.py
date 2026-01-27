@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, File, UploadFile, HTTPException
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import tempfile
+import librosa
+import numpy as np
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +28,250 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# Constants
+MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
+SYNC_THRESHOLD_MS = 50  # 50ms threshold for beat alignment
+
+
+# Models
+class AudioAnalysis(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    filename: str
+    bpm: float
+    beat_count: int
+    duration: float
+    beat_timestamps: List[float]
+
+
+class SyncResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    track1: AudioAnalysis
+    track2: AudioAnalysis
+    sync_score: float
+    status: str  # "green" or "red"
+    aligned_beats: int
+    total_beats_compared: int
+    threshold_ms: int
+
+
+class AnalysisRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    track1_filename: str
+    track2_filename: str
+    track1_bpm: float
+    track2_bpm: float
+    sync_score: float
+    status: str
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
+def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
+    """Analyze audio file for BPM and beat grid."""
+    try:
+        # Load audio file
+        y, sr = librosa.load(file_path, sr=None)
+        duration = librosa.get_duration(y=y, sr=sr)
+        
+        # Detect tempo (BPM) and beats
+        tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+        
+        # Handle numpy array tempo (librosa can return array)
+        if isinstance(tempo, np.ndarray):
+            bpm = float(tempo[0]) if len(tempo) > 0 else 0.0
+        else:
+            bpm = float(tempo)
+        
+        # Convert beat frames to timestamps (in seconds)
+        beat_timestamps = librosa.frames_to_time(beat_frames, sr=sr).tolist()
+        
+        return AudioAnalysis(
+            filename=filename,
+            bpm=round(bpm, 2),
+            beat_count=len(beat_timestamps),
+            duration=round(duration, 2),
+            beat_timestamps=beat_timestamps
+        )
+    except Exception as e:
+        logger.error(f"Error analyzing audio: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error analyzing audio: {str(e)}")
+
+
+def calculate_sync_score(beats1: List[float], beats2: List[float], threshold_ms: int = SYNC_THRESHOLD_MS) -> tuple:
+    """
+    Compare two beat grids and calculate sync score.
+    Returns (sync_score, aligned_beats, total_beats_compared)
+    """
+    threshold_sec = threshold_ms / 1000.0
+    
+    # Use the shorter beat list as reference
+    if len(beats1) == 0 or len(beats2) == 0:
+        return 0.0, 0, 0
+    
+    # Compare beat alignment
+    aligned_beats = 0
+    total_compared = min(len(beats1), len(beats2))
+    
+    # For each beat in the shorter list, find the closest beat in the longer list
+    ref_beats = beats1 if len(beats1) <= len(beats2) else beats2
+    compare_beats = beats2 if len(beats1) <= len(beats2) else beats1
+    
+    for ref_beat in ref_beats:
+        # Find the closest beat in compare_beats
+        min_diff = float('inf')
+        for comp_beat in compare_beats:
+            diff = abs(ref_beat - comp_beat)
+            if diff < min_diff:
+                min_diff = diff
+        
+        # Check if within threshold
+        if min_diff <= threshold_sec:
+            aligned_beats += 1
+    
+    sync_score = (aligned_beats / total_compared) * 100 if total_compared > 0 else 0.0
+    return round(sync_score, 2), aligned_beats, total_compared
+
+
+# Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Medley Audio Analysis API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/analyze/single", response_model=AudioAnalysis)
+async def analyze_single_track(file: UploadFile = File(...)):
+    """Analyze a single audio file for BPM and beat grid."""
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Validate file type
+    if not file.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
+        raise HTTPException(status_code=400, detail="Invalid file type. Supported: MP3, WAV, OGG, FLAC, M4A")
     
-    return status_checks
+    # Read file content
+    content = await file.read()
+    
+    # Validate file size
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail=f"File size exceeds {MAX_FILE_SIZE // (1024*1024)}MB limit")
+    
+    # Save to temp file for processing
+    with tempfile.NamedTemporaryFile(suffix=Path(file.filename).suffix, delete=False) as tmp:
+        tmp.write(content)
+        tmp_path = tmp.name
+    
+    try:
+        analysis = analyze_audio(tmp_path, file.filename)
+        return analysis
+    finally:
+        # Clean up temp file
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+@api_router.post("/analyze/compare", response_model=SyncResult)
+async def analyze_and_compare(
+    file1: UploadFile = File(...),
+    file2: UploadFile = File(...)
+):
+    """Analyze two audio files and compare their beat grids."""
+    
+    # Validate file types
+    for f in [file1, file2]:
+        if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
+            raise HTTPException(status_code=400, detail=f"Invalid file type for {f.filename}. Supported: MP3, WAV, OGG, FLAC, M4A")
+    
+    # Read file contents
+    content1 = await file1.read()
+    content2 = await file2.read()
+    
+    # Validate file sizes
+    for content, fname in [(content1, file1.filename), (content2, file2.filename)]:
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=400, detail=f"File {fname} exceeds {MAX_FILE_SIZE // (1024*1024)}MB limit")
+    
+    # Save to temp files
+    tmp_paths = []
+    try:
+        with tempfile.NamedTemporaryFile(suffix=Path(file1.filename).suffix, delete=False) as tmp1:
+            tmp1.write(content1)
+            tmp_paths.append(tmp1.name)
+        
+        with tempfile.NamedTemporaryFile(suffix=Path(file2.filename).suffix, delete=False) as tmp2:
+            tmp2.write(content2)
+            tmp_paths.append(tmp2.name)
+        
+        # Analyze both tracks
+        analysis1 = analyze_audio(tmp_paths[0], file1.filename)
+        analysis2 = analyze_audio(tmp_paths[1], file2.filename)
+        
+        # Calculate sync score
+        sync_score, aligned_beats, total_compared = calculate_sync_score(
+            analysis1.beat_timestamps,
+            analysis2.beat_timestamps,
+            SYNC_THRESHOLD_MS
+        )
+        
+        # Determine status (green if >= 70% aligned)
+        status = "green" if sync_score >= 70 else "red"
+        
+        result = SyncResult(
+            track1=analysis1,
+            track2=analysis2,
+            sync_score=sync_score,
+            status=status,
+            aligned_beats=aligned_beats,
+            total_beats_compared=total_compared,
+            threshold_ms=SYNC_THRESHOLD_MS
+        )
+        
+        # Store analysis record in MongoDB
+        record = AnalysisRecord(
+            track1_filename=file1.filename,
+            track2_filename=file2.filename,
+            track1_bpm=analysis1.bpm,
+            track2_bpm=analysis2.bpm,
+            sync_score=sync_score,
+            status=status
+        )
+        doc = record.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.analysis_records.insert_one(doc)
+        
+        return result
+        
+    finally:
+        # Clean up temp files
+        for path in tmp_paths:
+            if os.path.exists(path):
+                os.remove(path)
+
+
+@api_router.get("/history", response_model=List[AnalysisRecord])
+async def get_analysis_history():
+    """Get recent analysis history."""
+    records = await db.analysis_records.find({}, {"_id": 0}).sort("timestamp", -1).limit(20).to_list(20)
+    
+    for record in records:
+        if isinstance(record.get('timestamp'), str):
+            record['timestamp'] = datetime.fromisoformat(record['timestamp'])
+    
+    return records
+
+
+@api_router.get("/health")
+async def health_check():
+    """Health check endpoint."""
+    return {"status": "healthy", "service": "medley-audio-analysis"}
+
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -77,12 +284,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
