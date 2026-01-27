@@ -1067,6 +1067,84 @@ code, .mono {
   cursor: not-allowed;
 }
 
+/* Preview 15s Button */
+.preview-15s-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  background: transparent;
+  border: 2px solid var(--electric-blue);
+  border-radius: 50px;
+  color: var(--electric-blue);
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.preview-15s-button:hover {
+  background: var(--electric-blue);
+  color: var(--void);
+}
+
+.preview-15s-button.active {
+  background: var(--signal-red);
+  border-color: var(--signal-red);
+  color: white;
+  animation: pulse-red 1.5s infinite;
+}
+
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 0, 85, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 0, 85, 0); }
+}
+
+/* Save Recipe Button */
+.save-recipe-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  background: transparent;
+  border: 2px solid var(--deep-purple);
+  border-radius: 50px;
+  color: var(--deep-purple);
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.save-recipe-button:hover {
+  background: var(--deep-purple);
+  color: white;
+}
+
+/* Action buttons layout */
+.action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Export button smaller */
+.export-button {
+  padding: 0.875rem 1.25rem;
+  font-size: 0.75rem;
+}
+
 /* AI Icon styling */
 .ai-icon {
   color: var(--neon-green);
