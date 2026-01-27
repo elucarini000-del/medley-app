@@ -306,6 +306,134 @@ async def health_check():
     return {"status": "healthy", "service": "medley-audio-analysis"}
 
 
+class ExportRequest(BaseModel):
+    track1_start: float  # Start time in seconds for track 1
+    track2_start: float  # Start time in seconds for track 2
+    crossfade_duration: float = 4.0  # Duration of crossfade in seconds
+    output_duration: float = 30.0  # Total output duration
+    track1_bpm_adjustment: float = 1.0  # Speed multiplier for track 1
+    track2_bpm_adjustment: float = 1.0  # Speed multiplier for track 2
+
+
+@api_router.post("/export/medley")
+async def export_medley(
+    file1: UploadFile = File(...),
+    file2: UploadFile = File(...),
+    track1_start: float = Form(0.0),
+    track2_start: float = Form(0.0),
+    crossfade_duration: float = Form(4.0),
+    output_duration: float = Form(30.0),
+    track1_speed: float = Form(1.0),
+    track2_speed: float = Form(1.0)
+):
+    """
+    Export a medley mix with crossfade between two tracks.
+    Returns an MP3 file with the mixed audio.
+    """
+    
+    # Validate file types
+    for f in [file1, file2]:
+        if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
+            raise HTTPException(status_code=400, detail=f"Invalid file type for {f.filename}")
+    
+    # Read file contents
+    content1 = await file1.read()
+    content2 = await file2.read()
+    
+    # Validate file sizes
+    for content, fname in [(content1, file1.filename), (content2, file2.filename)]:
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=400, detail=f"File {fname} exceeds size limit")
+    
+    tmp_paths = []
+    try:
+        # Save to temp files
+        with tempfile.NamedTemporaryFile(suffix=Path(file1.filename).suffix, delete=False) as tmp1:
+            tmp1.write(content1)
+            tmp_paths.append(tmp1.name)
+        
+        with tempfile.NamedTemporaryFile(suffix=Path(file2.filename).suffix, delete=False) as tmp2:
+            tmp2.write(content2)
+            tmp_paths.append(tmp2.name)
+        
+        # Load audio with pydub
+        audio1 = AudioSegment.from_file(tmp_paths[0])
+        audio2 = AudioSegment.from_file(tmp_paths[1])
+        
+        # Apply speed adjustments (BPM matching)
+        if track1_speed != 1.0:
+            # Change speed by changing frame rate then converting back
+            new_frame_rate = int(audio1.frame_rate * track1_speed)
+            audio1 = audio1._spawn(audio1.raw_data, overrides={'frame_rate': new_frame_rate})
+            audio1 = audio1.set_frame_rate(44100)
+        
+        if track2_speed != 1.0:
+            new_frame_rate = int(audio2.frame_rate * track2_speed)
+            audio2 = audio2._spawn(audio2.raw_data, overrides={'frame_rate': new_frame_rate})
+            audio2 = audio2.set_frame_rate(44100)
+        
+        # Convert times to milliseconds
+        track1_start_ms = int(track1_start * 1000)
+        track2_start_ms = int(track2_start * 1000)
+        crossfade_ms = int(crossfade_duration * 1000)
+        half_duration_ms = int((output_duration * 1000) / 2)
+        
+        # Extract segments from each track
+        # Track 1: from start point for half duration + crossfade
+        track1_end_ms = min(track1_start_ms + half_duration_ms + crossfade_ms, len(audio1))
+        segment1 = audio1[track1_start_ms:track1_end_ms]
+        
+        # Track 2: from start point for half duration + crossfade
+        track2_end_ms = min(track2_start_ms + half_duration_ms + crossfade_ms, len(audio2))
+        segment2 = audio2[track2_start_ms:track2_end_ms]
+        
+        # Apply crossfade
+        # Fade out track 1 at the end
+        if len(segment1) > crossfade_ms:
+            segment1 = segment1.fade_out(crossfade_ms)
+        
+        # Fade in track 2 at the beginning
+        if len(segment2) > crossfade_ms:
+            segment2 = segment2.fade_in(crossfade_ms)
+        
+        # Overlay the crossfade section
+        # Position track 2 to start crossfade_ms before the end of track 1
+        if len(segment1) > crossfade_ms:
+            overlay_position = len(segment1) - crossfade_ms
+            output = segment1.overlay(segment2, position=overlay_position)
+        else:
+            output = segment1 + segment2
+        
+        # Normalize output volume
+        output = output.normalize()
+        
+        # Export to MP3 in memory
+        buffer = io.BytesIO()
+        output.export(buffer, format="mp3", bitrate="192k")
+        buffer.seek(0)
+        
+        # Generate filename
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"medley_mix_{timestamp}.mp3"
+        
+        return StreamingResponse(
+            buffer,
+            media_type="audio/mpeg",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"Error exporting medley: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error creating medley: {str(e)}")
+    finally:
+        # Clean up temp files
+        for path in tmp_paths:
+            if os.path.exists(path):
+                os.remove(path)
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
