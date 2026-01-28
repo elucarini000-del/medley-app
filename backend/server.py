@@ -426,14 +426,19 @@ async def export_medley(
     format_type: str = Form("standard")  # "standard" or "social"
 ):
     """
-    Export a medley that matches EXACTLY what the frontend preview plays:
+    Export a medley that matches EXACTLY what the frontend preview plays.
     
-    CLEAN SWITCH LOGIC (Social 15s):
-    - 0s-6s: Track 1 plays alone (ending AT mix point)
-    - 6s-9s: Crossfade (Track 1 fades OUT, Track 2 fades IN)
-    - 9s-15s: Track 2 plays alone (starting FROM mix point)
+    CRITICAL: The frontend preview uses playbackRate for time-stretching.
+    - playbackRate = 1.1 means audio plays 10% faster (6s wall-clock = 6.6s of content)
+    - track1_start/track2_start are in ORIGINAL file timestamps
     
-    Mix Point = THE WALL where Track 1 ENDS and Track 2 BEGINS
+    CLEAN SWITCH LOGIC (Social 15s wall-clock time):
+    - 0s-6s: Track 1 plays (content from startTime1, at track1_speed)
+    - 6s-9s: Crossfade (Track 1 fades OUT, Track 2 fades IN)  
+    - 9s-15s: Track 2 plays alone
+    
+    track1_start = END marker (where Track 1 section ENDS)
+    track2_start = START marker (where Track 2 section BEGINS)
     """
     
     # Validate file types
@@ -441,18 +446,15 @@ async def export_medley(
         if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
             raise HTTPException(status_code=400, detail=f"Invalid file type for {f.filename}")
     
-    # Read file contents
     content1 = await file1.read()
     content2 = await file2.read()
     
-    # Validate file sizes
     for content, fname in [(content1, file1.filename), (content2, file2.filename)]:
         if len(content) > MAX_FILE_SIZE:
             raise HTTPException(status_code=400, detail=f"File {fname} exceeds size limit")
     
     tmp_paths = []
     try:
-        # Save to temp files
         with tempfile.NamedTemporaryFile(suffix=Path(file1.filename).suffix, delete=False) as tmp1:
             tmp1.write(content1)
             tmp_paths.append(tmp1.name)
@@ -461,107 +463,110 @@ async def export_medley(
             tmp2.write(content2)
             tmp_paths.append(tmp2.name)
         
-        # Load audio with pydub
         audio1 = AudioSegment.from_file(tmp_paths[0])
         audio2 = AudioSegment.from_file(tmp_paths[1])
         
-        # CLEAN SWITCH timing (matches frontend preview EXACTLY)
+        # Wall-clock durations for each phase
         if format_type == "social":
-            track1_solo_duration = 6.0    # Track 1 plays alone for 6s
-            crossfade_duration = 3.0       # 3s crossfade
-            track2_solo_duration = 6.0    # Track 2 plays alone for 6s
+            phase1_wall = 6.0   # Track 1 solo (wall-clock seconds)
+            fade_wall = 3.0    # Crossfade duration (wall-clock seconds)
+            phase3_wall = 6.0  # Track 2 solo (wall-clock seconds)
         else:
-            track1_solo_duration = 12.0
-            crossfade_duration = 6.0
-            track2_solo_duration = 12.0
+            phase1_wall = 12.0
+            fade_wall = 6.0
+            phase3_wall = 12.0
         
-        # Mix points from vinyl positions (in seconds, at original speed)
-        # track1_start = where Track 1's section ENDS (the END marker)
-        # track2_start = where Track 2's section BEGINS (the START marker)
-        mix_point1 = track1_start  # Track 1 END point
-        mix_point2 = track2_start  # Track 2 START point
+        # Mix points from vinyl positions (ORIGINAL file timestamps)
+        mix_point1 = track1_start  # Track 1 END point in original file
+        mix_point2 = track2_start  # Track 2 START point in original file
         
-        # === TRACK 1 PROCESSING ===
-        # Frontend preview: starts at (mixPoint1 - 6), plays until crossfade ends
-        # Total Track 1 duration = solo + crossfade = 6 + 3 = 9s (at adjusted speed)
+        # === FRONTEND PREVIEW LOGIC (what we need to replicate) ===
+        # Track 1: starts at (mixPoint1 - 6), plays at track1_speed
+        # Track 2: starts at mixPoint2, plays at track2_speed
+        # 
+        # With playbackRate, 6 wall-clock seconds plays (6 * speed) seconds of content
+        # So Track 1 content span = (phase1 + fade) * track1_speed
+        # Track 2 content span = (fade + phase3) * track2_speed
         
-        # Calculate segment boundaries (in original audio time)
-        t1_start_time = max(0, mix_point1 - track1_solo_duration - crossfade_duration)
-        t1_end_time = mix_point1  # Ends exactly at mix point
+        # Calculate content duration needed (in original file seconds)
+        t1_content_needed = (phase1_wall + fade_wall) * track1_speed
+        t2_content_needed = (fade_wall + phase3_wall) * track2_speed
         
-        # Apply BPM adjustment via resampling
+        # Calculate extraction points in ORIGINAL file
+        # Track 1: ends at mix_point1, so starts at (mix_point1 - content_needed)
+        t1_extract_start = max(0, mix_point1 - t1_content_needed)
+        t1_extract_end = mix_point1
+        
+        # Track 2: starts at mix_point2
+        t2_extract_start = mix_point2
+        t2_extract_end = min(len(audio2) / 1000.0, mix_point2 + t2_content_needed)
+        
+        logger.info(f"Track1: extracting {t1_extract_start:.2f}s to {t1_extract_end:.2f}s (speed={track1_speed})")
+        logger.info(f"Track2: extracting {t2_extract_start:.2f}s to {t2_extract_end:.2f}s (speed={track2_speed})")
+        
+        # Extract segments from ORIGINAL audio
+        segment1 = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
+        segment2 = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
+        
+        # Apply time-stretching (BPM adjustment) using frame rate manipulation
+        # Higher speed = pitch up = shorter duration
         if track1_speed != 1.0:
-            # Resample to change playback speed
-            new_frame_rate = int(audio1.frame_rate * track1_speed)
-            audio1 = audio1._spawn(audio1.raw_data, overrides={'frame_rate': new_frame_rate})
-            audio1 = audio1.set_frame_rate(44100)
-            # Adjust time positions for the speed change
-            t1_start_time = t1_start_time / track1_speed
-            t1_end_time = t1_end_time / track1_speed
+            new_frame_rate = int(segment1.frame_rate * track1_speed)
+            segment1 = segment1._spawn(segment1.raw_data, overrides={'frame_rate': new_frame_rate})
+            segment1 = segment1.set_frame_rate(44100)
         
-        # Extract Track 1 segment
-        t1_start_ms = int(t1_start_time * 1000)
-        t1_end_ms = int(t1_end_time * 1000)
-        segment1 = audio1[t1_start_ms:t1_end_ms]
-        
-        # === TRACK 2 PROCESSING ===
-        # Frontend preview: Track 2 starts at mixPoint2 when crossfade begins
-        # It plays through crossfade + solo = 3 + 6 = 9s (at adjusted speed)
-        
-        t2_start_time = mix_point2  # Starts exactly at mix point
-        t2_end_time = mix_point2 + crossfade_duration + track2_solo_duration
-        
-        # Apply BPM adjustment via resampling
         if track2_speed != 1.0:
-            new_frame_rate = int(audio2.frame_rate * track2_speed)
-            audio2 = audio2._spawn(audio2.raw_data, overrides={'frame_rate': new_frame_rate})
-            audio2 = audio2.set_frame_rate(44100)
-            # Adjust time positions for the speed change
-            t2_start_time = t2_start_time / track2_speed
-            t2_end_time = t2_end_time / track2_speed
+            new_frame_rate = int(segment2.frame_rate * track2_speed)
+            segment2 = segment2._spawn(segment2.raw_data, overrides={'frame_rate': new_frame_rate})
+            segment2 = segment2.set_frame_rate(44100)
         
-        # Extract Track 2 segment
-        t2_start_ms = int(t2_start_time * 1000)
-        t2_end_ms = int(t2_end_time * 1000)
-        segment2 = audio2[t2_start_ms:t2_end_ms]
+        logger.info(f"After speed adjust - Track1: {len(segment1)}ms, Track2: {len(segment2)}ms")
         
-        # Convert durations to ms
-        crossfade_ms = int(crossfade_duration * 1000)
-        track1_solo_ms = int(track1_solo_duration * 1000)
+        # Convert wall-clock durations to milliseconds
+        phase1_ms = int(phase1_wall * 1000)
+        fade_ms = int(fade_wall * 1000)
+        phase3_ms = int(phase3_wall * 1000)
         
-        # === BUILD THE OUTPUT (matching frontend preview) ===
-        # Structure: [Track1 Solo (6s)] [Crossfade (3s)] [Track2 Solo (6s)]
+        # === BUILD OUTPUT TO MATCH PREVIEW EXACTLY ===
+        # Track 1 plays for phase1 + fade duration, then fades out during last fade_ms
+        # Track 2 starts at phase1, fades in during first fade_ms, then plays solo
         
-        # Split Track 1 into solo part and crossfade part
-        if len(segment1) >= crossfade_ms:
-            t1_solo_part = segment1[:-crossfade_ms]  # First part plays alone
-            t1_fade_part = segment1[-crossfade_ms:]  # Last part fades out during crossfade
-        else:
-            t1_solo_part = segment1
-            t1_fade_part = AudioSegment.silent(duration=crossfade_ms)
+        # Ensure segments are correct length (trim or pad if needed)
+        target_t1_length = phase1_ms + fade_ms
+        target_t2_length = fade_ms + phase3_ms
         
-        # Split Track 2 into crossfade part and solo part
-        if len(segment2) >= crossfade_ms:
-            t2_fade_part = segment2[:crossfade_ms]   # First part fades in during crossfade
-            t2_solo_part = segment2[crossfade_ms:]  # Rest plays alone
-        else:
-            t2_fade_part = segment2
-            t2_solo_part = AudioSegment.silent(duration=track2_solo_duration * 1000)
+        if len(segment1) > target_t1_length:
+            segment1 = segment1[:target_t1_length]
+        elif len(segment1) < target_t1_length:
+            segment1 = segment1 + AudioSegment.silent(duration=target_t1_length - len(segment1))
         
-        # Apply fades to crossfade parts
-        t1_fade_part = t1_fade_part.fade_out(len(t1_fade_part))
-        t2_fade_part = t2_fade_part.fade_in(len(t2_fade_part))
+        if len(segment2) > target_t2_length:
+            segment2 = segment2[:target_t2_length]
+        elif len(segment2) < target_t2_length:
+            segment2 = segment2 + AudioSegment.silent(duration=target_t2_length - len(segment2))
         
-        # Create crossfade section by overlaying
-        crossfade_section = t1_fade_part.overlay(t2_fade_part)
+        # Split Track 1: solo part + fade-out part
+        t1_solo = segment1[:phase1_ms]
+        t1_fade = segment1[phase1_ms:phase1_ms + fade_ms]
         
-        # Assemble final output: Solo1 + Crossfade + Solo2
-        output = t1_solo_part + crossfade_section + t2_solo_part
+        # Split Track 2: fade-in part + solo part
+        t2_fade = segment2[:fade_ms]
+        t2_solo = segment2[fade_ms:fade_ms + phase3_ms]
         
-        # Normalize output
+        # Apply fades
+        t1_fade = t1_fade.fade_out(len(t1_fade))
+        t2_fade = t2_fade.fade_in(len(t2_fade))
+        
+        # Create crossfade by overlaying
+        crossfade_section = t1_fade.overlay(t2_fade)
+        
+        # Assemble: Track1 Solo + Crossfade + Track2 Solo
+        output = t1_solo + crossfade_section + t2_solo
+        
+        logger.info(f"Final output: {len(output)}ms (target: {phase1_ms + fade_ms + phase3_ms}ms)")
+        
+        # Normalize and boost for social
         output = output.normalize()
-        
-        # Boost for social media
         if format_type == "social":
             output = output + 2  # +2dB boost
         
@@ -571,7 +576,6 @@ async def export_medley(
         output.export(buffer, format="mp3", bitrate=bitrate)
         buffer.seek(0)
         
-        # Generate filename
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         suffix = "_social" if format_type == "social" else ""
         filename = f"medley_mix{suffix}_{timestamp}.mp3"
@@ -581,9 +585,7 @@ async def export_medley(
         return StreamingResponse(
             buffer,
             media_type="audio/mpeg",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"'
-            }
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
         
     except Exception as e:
