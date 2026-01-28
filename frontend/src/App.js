@@ -682,7 +682,7 @@ const Home = () => {
             </button>
           </div>
 
-          <AdvancedControls isOpen={showAdvanced} onToggle={() => setShowAdvanced(!showAdvanced)} crossfadeValue={crossfadeValue} onCrossfadeChange={setCrossfadeValue} onPreview={handleCrossfadePreview} analysis1={analysis1} analysis2={analysis2} bpm1Adjustment={bpm1Adjustment} bpm2Adjustment={bpm2Adjustment} onBpm1Change={setBpm1Adjustment} onBpm2Change={setBpm2Adjustment} onAutoMatch={handleAutoMatch} />
+          <AdvancedControls isOpen={showAdvanced} onToggle={() => setShowAdvanced(!showAdvanced)} crossfadeValue={crossfadeValue} onCrossfadeChange={setCrossfadeValue} onPreview={handleCrossfadePreview} analysis1={analysis1} analysis2={analysis2} bpm1Adjustment={bpm1Adjustment} bpm2Adjustment={bpm2Adjustment} onBpm1Change={setBpm1Adjustment} onBpm2Change={setBpm2Adjustment} onAutoMatch={handleAutoMatch} autoMuteEnabled={autoMuteEnabled} onAutoMuteChange={setAutoMuteEnabled} vocalData={vocalData2} isAnalyzingVocals={isAnalyzingVocals} />
         </>
       )}
 
