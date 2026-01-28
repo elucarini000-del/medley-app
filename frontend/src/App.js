@@ -71,16 +71,28 @@ const BeatMarkers = ({ beats, duration, rotation }) => {
 };
 
 // Vinyl Disc Component with Mix Here marker as THE WALL
-const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, onPlayToggle, currentTime, duration, bpmAdjustment, otherRotation, otherDuration, otherAnalysis }) => {
+const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, onPlayToggle, currentTime, duration, bpmAdjustment, otherRotation, otherDuration, otherAnalysis, isLoggedIn, onRequireLogin }) => {
   const inputRef = useRef(null);
   const discRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startAngle, setStartAngle] = useState(0);
   const [isSnapping, setIsSnapping] = useState(false);
 
-  const handleFileInput = () => inputRef.current?.click();
-  const handleFileChange = (e) => { const f = e.target.files?.[0]; if (f) onFileSelect(f); };
-  const handleFileDrop = (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f?.type.startsWith('audio/')) onFileSelect(f); else toast.error("Please drop an audio file"); };
+  const handleFileInput = () => {
+    if (!isLoggedIn) { onRequireLogin?.(); return; }
+    inputRef.current?.click();
+  };
+  const handleFileChange = (e) => { 
+    if (!isLoggedIn) { onRequireLogin?.(); return; }
+    const f = e.target.files?.[0]; if (f) onFileSelect(f); 
+  };
+  const handleFileDrop = (e) => { 
+    e.preventDefault(); 
+    if (!isLoggedIn) { onRequireLogin?.(); return; }
+    const f = e.dataTransfer.files[0]; 
+    if (f?.type.startsWith('audio/')) onFileSelect(f); 
+    else toast.error("Please drop an audio file"); 
+  };
 
   const getAngle = (clientX, clientY) => {
     if (!discRef.current) return 0;
