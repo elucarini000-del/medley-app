@@ -144,7 +144,31 @@ const VinylDisc = ({ label, file, onFileSelect, trackNumber, analysis, rotation,
         <BeatMarkers beats={analysis?.beat_timestamps} duration={analysis?.duration} rotation={rotation} />
         <div className="vinyl-grooves" style={{ transform: `rotate(${rotation}deg)` }}>{[...Array(8)].map((_, i) => <div key={i} className="groove" style={{ transform: `rotate(${i * 45}deg)` }} />)}</div>
         <div className="vinyl-center">
-          {file ? (<><div className="vinyl-title">{file.name.slice(0, 12)}...</div>{analysis && (<><div className="vinyl-bpm">{adjustedBpm} <span className="bpm-label">BPM</span></div><div className="vinyl-time">{Math.floor(selectedTime / 60)}:{String(Math.floor(selectedTime % 60)).padStart(2, '0')}</div></>)}</>) : (<><Upload size={24} className="upload-icon" /><span className="upload-text">Drop track</span></>)}
+          {file ? (
+            <>
+              <div className="vinyl-title">{file.name.slice(0, 12)}...</div>
+              {analysis && (
+                <>
+                  <div className="vinyl-bpm">{adjustedBpm} <span className="bpm-label">BPM</span></div>
+                  <div className="vinyl-time">{Math.floor(selectedTime / 60)}:{String(Math.floor(selectedTime % 60)).padStart(2, '0')}</div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {isLoggedIn ? (
+                <>
+                  <Upload size={24} className="upload-icon" />
+                  <span className="upload-text">Drop track</span>
+                </>
+              ) : (
+                <>
+                  <LogIn size={24} className="upload-icon" />
+                  <span className="upload-text">Sign in first</span>
+                </>
+              )}
+            </>
+          )}
         </div>
         
         {/* Mix Here Marker - THE WALL where Track 1 ends / Track 2 begins */}
