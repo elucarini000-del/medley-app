@@ -111,6 +111,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Transition Info**: Sync bridge displays "6s → 3s fade → 6s"
 - **Clean Preview**: Preview button plays exact clean switch pattern
 
+### Phase 8: Auto-Mute & Authentication (Jan 2026)
+- **Auto-Mute Feature**: Vocal-detection based muting
+  - Backend `/api/analyze/vocals` endpoint using librosa HPSS
+  - Detects vocal energy in 0.5s segments
+  - Identifies first significant vocal timestamp
+  - Auto-mute toggle in Advanced Controls
+  - 1.5x faster fade-out when Track 2 vocals detected
+  - Toast notification: "🎤 Auto-mute: Vocals detected!"
+- **Google OAuth Integration**: 
+  - "Continue with Google" button in top-right header
+  - Uses Emergent-managed OAuth (`auth.emergentagent.com`)
+  - Session token stored in httpOnly cookie (7 days)
+  - Italian privacy message on login: "La tua privacy è importante, i tuoi dati sono al sicuro sotto il tuo profilo"
+  - User menu shows avatar, name, and logout button when logged in
+- **Export Error Handling**: Improved blob error parsing for user-friendly messages
+- **React Hooks Fix**: Resolved conditional hooks violation in auth flow
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
