@@ -170,7 +170,21 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - [ ] Share medley to social media
 
 ## Next Tasks
-1. Add loop section markers for precise selection
-2. Cue point system for quick navigation
-3. Project save/load functionality
-4. User accounts to save analysis history
+1. User-specific recipe management (only logged-in users can save)
+2. Loop section markers for precise selection
+3. Cue point system for quick navigation
+4. Project save/load functionality
+
+## API Endpoints Summary
+- `GET /api/health` - Service health check
+- `POST /api/analyze/single` - Single track BPM analysis
+- `POST /api/analyze/compare` - Dual track sync comparison
+- `POST /api/analyze/vocals` - Vocal segment detection for auto-mute
+- `GET /api/history` - Analysis history
+- `POST /api/export/medley` - Export mixed audio (15s/30s)
+- `GET /api/recipes` - List community recipes
+- `POST /api/recipes` - Save new recipe
+- `POST /api/recipes/{id}/like` - Like a recipe
+- `POST /api/auth/session` - Exchange OAuth session_id for token
+- `GET /api/auth/me` - Get current authenticated user
+- `POST /api/auth/logout` - Logout and clear session
