@@ -172,6 +172,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Google OAuth ("Continue with Google")
 - ✅ Italian privacy message
 - ✅ Export error handling fix
+- ✅ Vinyl seek optimization (no flickering)
+- ✅ Export rendering fix (ffmpeg)
+- ✅ Mandatory login enforcement
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
