@@ -363,7 +363,33 @@ const Home = () => {
   const togglePlay2 = () => { isPlaying2 ? audio2Ref.current?.pause() : audio2Ref.current?.play(); setIsPlaying2(!isPlaying2); };
 
   const handleFile1Select = async (file) => { setFile1(file); setAnalysis1(null); setShowPerfectSync(false); await analyzeSingleTrack(file, setAnalysis1); };
-  const handleFile2Select = async (file) => { setFile2(file); setAnalysis2(null); setShowPerfectSync(false); await analyzeSingleTrack(file, setAnalysis2); };
+  const handleFile2Select = async (file) => { 
+    setFile2(file); 
+    setAnalysis2(null); 
+    setVocalData2(null);
+    setShowPerfectSync(false); 
+    await analyzeSingleTrack(file, setAnalysis2); 
+    // Also analyze vocals for Track 2 (for auto-mute feature)
+    await analyzeVocals(file);
+  };
+
+  const analyzeVocals = async (file) => {
+    const formData = new FormData(); 
+    formData.append('file', file);
+    try { 
+      setIsAnalyzingVocals(true);
+      const response = await axios.post(`${API}/analyze/vocals`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }); 
+      setVocalData2(response.data);
+      if (response.data.first_vocal_timestamp) {
+        toast.success(`Vocals detected at ${response.data.first_vocal_timestamp.toFixed(1)}s`, { icon: <Music size={16} />, duration: 3000 });
+      }
+    } catch (err) { 
+      console.error("Vocal analysis failed:", err); 
+      // Non-critical, don't show error to user
+    } finally {
+      setIsAnalyzingVocals(false);
+    }
+  };
 
   const analyzeSingleTrack = async (file, setAnalysis) => {
     const formData = new FormData(); formData.append('file', file);
