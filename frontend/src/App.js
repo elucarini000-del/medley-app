@@ -376,13 +376,37 @@ const Home = ({ user }) => {
 
   const handleRotation1Change = useCallback((newRot, isSnap = false) => {
     setRotation1(newRot);
-    if (audio1Ref.current && analysis1) { audio1Ref.current.currentTime = (newRot / 360) * analysis1.duration; if (!isPlaying1 && !isSnap) { audio1Ref.current.play(); setTimeout(() => { if (!isPlaying1) audio1Ref.current.pause(); }, 500); } }
+    // Only seek if audio is loaded and ready
+    if (audio1Ref.current && analysis1 && audio1Ref.current.readyState >= 2) { 
+      try {
+        const newTime = (newRot / 360) * analysis1.duration;
+        if (isFinite(newTime) && newTime >= 0 && newTime <= analysis1.duration) {
+          audio1Ref.current.currentTime = newTime;
+          if (!isPlaying1 && !isSnap) { 
+            audio1Ref.current.play().catch(() => {}); 
+            setTimeout(() => { if (!isPlaying1 && audio1Ref.current) audio1Ref.current.pause(); }, 500); 
+          }
+        }
+      } catch (e) { /* Ignore seek errors during drag */ }
+    }
     checkAlignment(newRot, rotation2);
   }, [analysis1, isPlaying1, rotation2, checkAlignment]);
 
   const handleRotation2Change = useCallback((newRot, isSnap = false) => {
     setRotation2(newRot);
-    if (audio2Ref.current && analysis2) { audio2Ref.current.currentTime = (newRot / 360) * analysis2.duration; if (!isPlaying2 && !isSnap) { audio2Ref.current.play(); setTimeout(() => { if (!isPlaying2) audio2Ref.current.pause(); }, 500); } }
+    // Only seek if audio is loaded and ready
+    if (audio2Ref.current && analysis2 && audio2Ref.current.readyState >= 2) { 
+      try {
+        const newTime = (newRot / 360) * analysis2.duration;
+        if (isFinite(newTime) && newTime >= 0 && newTime <= analysis2.duration) {
+          audio2Ref.current.currentTime = newTime;
+          if (!isPlaying2 && !isSnap) { 
+            audio2Ref.current.play().catch(() => {}); 
+            setTimeout(() => { if (!isPlaying2 && audio2Ref.current) audio2Ref.current.pause(); }, 500); 
+          }
+        }
+      } catch (e) { /* Ignore seek errors during drag */ }
+    }
     checkAlignment(rotation1, newRot);
   }, [analysis2, isPlaying2, rotation1, checkAlignment]);
 
