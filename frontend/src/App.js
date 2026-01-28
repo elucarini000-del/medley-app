@@ -720,9 +720,9 @@ const Home = ({ user }) => {
       <header className="header"><h1 className="gradient-text">Medley</h1><p>Clean Switch — Track 1 ends, Track 2 begins</p></header>
 
       <section className="mixer-section" data-testid="mixer-section">
-        <VinylDisc label="Track 1" file={file1} onFileSelect={handleFile1Select} trackNumber={1} analysis={analysis1} rotation={rotation1} onRotationChange={handleRotation1Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying1} onPlayToggle={togglePlay1} currentTime={currentTime1} duration={analysis1?.duration || 0} bpmAdjustment={bpm1Adjustment} otherRotation={rotation2} otherDuration={analysis2?.duration} otherAnalysis={analysis2} />
+        <VinylDisc label="Track 1" file={file1} onFileSelect={handleFile1Select} trackNumber={1} analysis={analysis1} rotation={rotation1} onRotationChange={handleRotation1Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying1} onPlayToggle={togglePlay1} currentTime={currentTime1} duration={analysis1?.duration || 0} bpmAdjustment={bpm1Adjustment} otherRotation={rotation2} otherDuration={analysis2?.duration} otherAnalysis={analysis2} isLoggedIn={!!user} onRequireLogin={requireLogin} />
         <SyncBridge isAligned={isAligned} syncScore={localSyncScore} isActive={hasAnalysis} showPerfectSync={showPerfectSync} />
-        <VinylDisc label="Track 2" file={file2} onFileSelect={handleFile2Select} trackNumber={2} analysis={analysis2} rotation={rotation2} onRotationChange={handleRotation2Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying2} onPlayToggle={togglePlay2} currentTime={currentTime2} duration={analysis2?.duration || 0} bpmAdjustment={bpm2Adjustment} otherRotation={rotation1} otherDuration={analysis1?.duration} otherAnalysis={analysis1} />
+        <VinylDisc label="Track 2" file={file2} onFileSelect={handleFile2Select} trackNumber={2} analysis={analysis2} rotation={rotation2} onRotationChange={handleRotation2Change} onSnapComplete={handleSnapComplete} isPlaying={isPlaying2} onPlayToggle={togglePlay2} currentTime={currentTime2} duration={analysis2?.duration || 0} bpmAdjustment={bpm2Adjustment} otherRotation={rotation1} otherDuration={analysis1?.duration} otherAnalysis={analysis1} isLoggedIn={!!user} onRequireLogin={requireLogin} />
       </section>
 
       {hasAnalysis && (
