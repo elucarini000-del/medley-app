@@ -430,8 +430,21 @@ const Home = ({ user }) => {
   const togglePlay1 = () => { isPlaying1 ? audio1Ref.current?.pause() : audio1Ref.current?.play(); setIsPlaying1(!isPlaying1); };
   const togglePlay2 = () => { isPlaying2 ? audio2Ref.current?.pause() : audio2Ref.current?.play(); setIsPlaying2(!isPlaying2); };
 
-  const handleFile1Select = async (file) => { setFile1(file); setAnalysis1(null); setShowPerfectSync(false); await analyzeSingleTrack(file, setAnalysis1); };
+  // Login enforcement: Check if user is logged in before allowing file upload
+  const requireLogin = () => {
+    toast.error("Please sign in to use Medley", { 
+      description: "Click 'Continue with Google' to get started",
+      icon: <LogIn size={16} />,
+      duration: 4000 
+    });
+  };
+
+  const handleFile1Select = async (file) => { 
+    if (!user) { requireLogin(); return; }
+    setFile1(file); setAnalysis1(null); setShowPerfectSync(false); await analyzeSingleTrack(file, setAnalysis1); 
+  };
   const handleFile2Select = async (file) => { 
+    if (!user) { requireLogin(); return; }
     setFile2(file); 
     setAnalysis2(null); 
     setVocalData2(null);
