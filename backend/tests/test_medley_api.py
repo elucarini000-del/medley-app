@@ -136,7 +136,7 @@ class TestVocalsAnalysisEndpoint:
 
 
 class TestExportEndpoint:
-    """Export medley endpoint tests"""
+    """Export medley endpoint tests - CRITICAL FIX: Export button should generate valid MP3 files"""
     
     def test_export_endpoint_exists(self):
         """Test /api/export/medley endpoint exists"""
@@ -155,11 +155,13 @@ class TestExportEndpoint:
         data = response.json()
         assert "Invalid file type" in data["detail"]
     
-    def test_export_with_valid_audio_files(self):
-        """Test /api/export/medley works with valid audio files"""
-        test_audio_path = "/tmp/test_audio.mp3"
-        if os.path.exists(test_audio_path):
-            with open(test_audio_path, "rb") as f1, open(test_audio_path, "rb") as f2:
+    def test_export_returns_valid_mp3_social_format(self):
+        """CRITICAL TEST: Export endpoint returns valid MP3 file (social format)"""
+        test_audio1 = "/tmp/test_audio1.mp3"
+        test_audio2 = "/tmp/test_audio2.mp3"
+        
+        if os.path.exists(test_audio1) and os.path.exists(test_audio2):
+            with open(test_audio1, "rb") as f1, open(test_audio2, "rb") as f2:
                 files = {
                     "file1": ("track1.mp3", f1, "audio/mpeg"),
                     "file2": ("track2.mp3", f2, "audio/mpeg")
@@ -175,12 +177,51 @@ class TestExportEndpoint:
                 }
                 response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
             
-            # Should return audio file or error
-            assert response.status_code in [200, 500]  # 500 if audio processing fails
-            if response.status_code == 200:
-                assert response.headers.get("content-type") == "audio/mpeg"
+            # CRITICAL: Must return 200 with valid audio content
+            assert response.status_code == 200, f"Export failed with status {response.status_code}"
+            assert response.headers.get("content-type") == "audio/mpeg", "Response is not audio/mpeg"
+            
+            # Verify content is not empty and is valid MP3 (starts with ID3 or FF FB)
+            content = response.content
+            assert len(content) > 1000, f"Export file too small: {len(content)} bytes"
+            
+            # MP3 files start with ID3 tag or MPEG sync word
+            is_valid_mp3 = content[:3] == b'ID3' or content[:2] == b'\xff\xfb' or content[:2] == b'\xff\xfa'
+            assert is_valid_mp3, "Export content is not a valid MP3 file"
         else:
-            pytest.skip("Test audio file not found")
+            pytest.skip("Test audio files not found at /tmp/test_audio1.mp3 and /tmp/test_audio2.mp3")
+    
+    def test_export_returns_valid_mp3_standard_format(self):
+        """CRITICAL TEST: Export endpoint returns valid MP3 file (standard format)"""
+        test_audio1 = "/tmp/test_audio1.mp3"
+        test_audio2 = "/tmp/test_audio2.mp3"
+        
+        if os.path.exists(test_audio1) and os.path.exists(test_audio2):
+            with open(test_audio1, "rb") as f1, open(test_audio2, "rb") as f2:
+                files = {
+                    "file1": ("track1.mp3", f1, "audio/mpeg"),
+                    "file2": ("track2.mp3", f2, "audio/mpeg")
+                }
+                data = {
+                    "track1_start": "0.0",
+                    "track2_start": "0.0",
+                    "crossfade_duration": "6.0",
+                    "output_duration": "30.0",
+                    "track1_speed": "1.0",
+                    "track2_speed": "1.0",
+                    "format_type": "standard"
+                }
+                response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
+            
+            # CRITICAL: Must return 200 with valid audio content
+            assert response.status_code == 200, f"Export failed with status {response.status_code}"
+            assert response.headers.get("content-type") == "audio/mpeg", "Response is not audio/mpeg"
+            
+            # Verify content is not empty
+            content = response.content
+            assert len(content) > 1000, f"Export file too small: {len(content)} bytes"
+        else:
+            pytest.skip("Test audio files not found")
 
 
 class TestAnalyzeEndpoints:
