@@ -16,6 +16,8 @@ import numpy as np
 from pydub import AudioSegment
 import io
 import httpx
+import soundfile as sf
+import pyrubberband as pyrb
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
