@@ -365,13 +365,29 @@ const Home = ({ user }) => {
 
   const checkAlignment = useCallback((rot1, rot2) => {
     if (!analysis1 || !analysis2) return;
-    const time1 = (rot1 / 360) * analysis1.duration, time2 = (rot2 / 360) * analysis2.duration;
-    const nearestBeat1 = analysis1.beat_timestamps.reduce((prev, curr) => Math.abs(curr - time1) < Math.abs(prev - time1) ? curr : prev, analysis1.beat_timestamps[0] || 0);
-    const nearestBeat2 = analysis2.beat_timestamps.reduce((prev, curr) => Math.abs(curr - time2) < Math.abs(prev - time2) ? curr : prev, analysis2.beat_timestamps[0] || 0);
-    const avgOffset = (Math.abs(time1 - nearestBeat1) + Math.abs(time2 - nearestBeat2)) / 2;
-    const syncPercent = Math.max(0, (1 - avgOffset / 0.1) * 100);
-    setLocalSyncScore(syncPercent);
-    setIsAligned(syncPercent > 70);
+    if (!analysis1.beat_timestamps?.length || !analysis2.beat_timestamps?.length) return;
+    
+    try {
+      const time1 = (rot1 / 360) * analysis1.duration;
+      const time2 = (rot2 / 360) * analysis2.duration;
+      
+      const nearestBeat1 = analysis1.beat_timestamps.reduce((prev, curr) => 
+        Math.abs(curr - time1) < Math.abs(prev - time1) ? curr : prev, 
+        analysis1.beat_timestamps[0]
+      );
+      const nearestBeat2 = analysis2.beat_timestamps.reduce((prev, curr) => 
+        Math.abs(curr - time2) < Math.abs(prev - time2) ? curr : prev, 
+        analysis2.beat_timestamps[0]
+      );
+      
+      const avgOffset = (Math.abs(time1 - nearestBeat1) + Math.abs(time2 - nearestBeat2)) / 2;
+      const syncPercent = Math.max(0, Math.min(100, (1 - avgOffset / 0.1) * 100));
+      
+      setLocalSyncScore(syncPercent);
+      setIsAligned(syncPercent > 70);
+    } catch (e) {
+      // Silently ignore calculation errors
+    }
   }, [analysis1, analysis2]);
 
   const handleRotation1Change = useCallback((newRot, isSnap = false) => {
