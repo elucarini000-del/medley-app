@@ -699,8 +699,146 @@ const Home = () => {
   );
 };
 
+// Auth Callback Component - Handles OAuth redirect
+const AuthCallback = () => {
+  const navigate = useNavigate();
+  const hasProcessed = useRef(false);
+  
+  useEffect(() => {
+    // Prevent double processing in StrictMode
+    if (hasProcessed.current) return;
+    hasProcessed.current = true;
+    
+    const processAuth = async () => {
+      const hash = window.location.hash;
+      const sessionIdMatch = hash.match(/session_id=([^&]+)/);
+      
+      if (!sessionIdMatch) {
+        navigate('/', { replace: true });
+        return;
+      }
+      
+      const sessionId = sessionIdMatch[1];
+      
+      try {
+        const response = await axios.post(`${API}/auth/session`, { session_id: sessionId }, { withCredentials: true });
+        
+        // Store user in localStorage for quick access
+        localStorage.setItem('medley_user', JSON.stringify(response.data.user));
+        
+        // Show Italian privacy message
+        toast.success("La tua privacy è importante, i tuoi dati sono al sicuro sotto il tuo profilo", { 
+          duration: 5000,
+          icon: <User size={16} />
+        });
+        
+        // Navigate to home with user data
+        navigate('/', { replace: true, state: { user: response.data.user } });
+      } catch (err) {
+        console.error("Auth error:", err);
+        toast.error("Authentication failed. Please try again.");
+        navigate('/', { replace: true });
+      }
+    };
+    
+    processAuth();
+  }, [navigate]);
+  
+  return (
+    <div className="auth-callback" data-testid="auth-callback">
+      <Loader2 className="spinner" size={48} />
+      <p>Signing you in...</p>
+    </div>
+  );
+};
+
+// Login Button Component
+const LoginButton = ({ user, onLogin, onLogout }) => {
+  const handleLogin = () => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    const redirectUrl = window.location.origin + '/';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+  
+  if (user) {
+    return (
+      <div className="user-menu" data-testid="user-menu">
+        <img src={user.picture || 'https://via.placeholder.com/40'} alt={user.name} className="user-avatar" />
+        <span className="user-name">{user.name}</span>
+        <button className="logout-button" onClick={onLogout} data-testid="logout-button">
+          <LogOut size={16} />
+        </button>
+      </div>
+    );
+  }
+  
+  return (
+    <button className="login-button" onClick={handleLogin} data-testid="login-button">
+      <LogIn size={18} />
+      <span>Continue with Google</span>
+    </button>
+  );
+};
+
+// App Router - Detects session_id synchronously to prevent race conditions
+const AppRouter = () => {
+  const location = useLocation();
+  const [user, setUser] = useState(() => {
+    const stored = localStorage.getItem('medley_user');
+    return stored ? JSON.parse(stored) : null;
+  });
+  
+  // Check for session_id in URL fragment SYNCHRONOUSLY during render
+  if (location.hash?.includes('session_id=')) {
+    return <AuthCallback />;
+  }
+  
+  // Check existing session on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
+        setUser(response.data);
+        localStorage.setItem('medley_user', JSON.stringify(response.data));
+      } catch (err) {
+        // Not authenticated - clear any stale data
+        localStorage.removeItem('medley_user');
+        setUser(null);
+      }
+    };
+    
+    checkSession();
+  }, []);
+  
+  const handleLogout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+    localStorage.removeItem('medley_user');
+    setUser(null);
+    toast.success("Logged out successfully");
+  };
+  
+  return (
+    <>
+      <header className="app-header" data-testid="app-header">
+        <LoginButton user={user} onLogout={handleLogout} />
+      </header>
+      <Routes>
+        <Route path="/" element={<Home user={user} />} />
+      </Routes>
+    </>
+  );
+};
+
 function App() {
-  return (<BrowserRouter><Routes><Route path="/" element={<Home />} /></Routes></BrowserRouter>);
+  return (
+    <BrowserRouter>
+      <AppRouter />
+    </BrowserRouter>
+  );
 }
 
 export default App;
