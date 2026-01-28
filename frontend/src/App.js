@@ -307,7 +307,7 @@ const ResultsPanel = ({ results }) => {
 };
 
 // Main Home Component
-const Home = () => {
+const Home = ({ user }) => {
   const [file1, setFile1] = useState(null);
   const [file2, setFile2] = useState(null);
   const [analysis1, setAnalysis1] = useState(null);
