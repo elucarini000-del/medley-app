@@ -154,6 +154,10 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Clean Switch transition logic
 - ✅ Shadow waveform indicator
 - ✅ END/START markers on vinyls
+- ✅ Auto-Mute feature (vocal detection)
+- ✅ Google OAuth ("Continue with Google")
+- ✅ Italian privacy message
+- ✅ Export error handling fix
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
