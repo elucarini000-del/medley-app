@@ -195,6 +195,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Vinyl seek optimization (no flickering)
 - ✅ Export rendering fix (ffmpeg)
 - ✅ Mandatory login enforcement
+- ✅ Export matches preview exactly (BPM + sync aligned)
 
 ### P1 (High Priority)
 - [ ] Loop section selection (mark in/out points)
