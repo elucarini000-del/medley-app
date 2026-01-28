@@ -304,6 +304,9 @@ const Home = () => {
   const [bpm2Adjustment, setBpm2Adjustment] = useState(1.0);
   const [recipes, setRecipes] = useState([]);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [autoMuteEnabled, setAutoMuteEnabled] = useState(true);
+  const [vocalData2, setVocalData2] = useState(null); // Track 2 vocal segments
+  const [isAnalyzingVocals, setIsAnalyzingVocals] = useState(false);
 
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
