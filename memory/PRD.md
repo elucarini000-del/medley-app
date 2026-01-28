@@ -142,6 +142,26 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Toast notification: "Please sign in to use Medley - Click 'Continue with Google' to get started"
   - VinylDisc accepts `isLoggedIn` and `onRequireLogin` props
 
+### Phase 10: Export/Preview Alignment (Jan 2026)
+- **CRITICAL FIX**: Export now matches Preview 15s EXACTLY
+- **BPM Scaling Corrected**: 
+  - Content extraction: `content_needed = wall_time * playback_speed`
+  - Extract from ORIGINAL timestamps first
+  - Apply time-stretch AFTER extraction (not before)
+- **Sync Alignment Fixed**:
+  - track1_start = END marker (exact vinyl position)
+  - track2_start = START marker (exact vinyl position)
+  - No offset adjustments - uses raw timestamps
+- **Crossfade Precision**:
+  - Phase 1 (0-6s): Track 1 solo at full volume
+  - Phase 2 (6-9s): 3s crossfade with linear fade out/in
+  - Phase 3 (9-15s): Track 2 solo at full volume
+  - Verified via RMS analysis: -2.4dB dip at crossfade center
+- **Output Verification**:
+  - Social: exactly 15000ms (6+3+6)
+  - Standard: exactly 30000ms (12+6+12)
+  - Tested with varying BPM speeds (0.8x to 1.2x)
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
