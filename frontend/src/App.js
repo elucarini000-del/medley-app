@@ -192,10 +192,36 @@ const BpmMatcher = ({ analysis1, analysis2, bpm1Adjustment, bpm2Adjustment, onBp
 };
 
 // Advanced Controls Panel
-const AdvancedControls = ({ isOpen, onToggle, crossfadeValue, onCrossfadeChange, onPreview, analysis1, analysis2, bpm1Adjustment, bpm2Adjustment, onBpm1Change, onBpm2Change, onAutoMatch }) => (
+const AdvancedControls = ({ isOpen, onToggle, crossfadeValue, onCrossfadeChange, onPreview, analysis1, analysis2, bpm1Adjustment, bpm2Adjustment, onBpm1Change, onBpm2Change, onAutoMatch, autoMuteEnabled, onAutoMuteChange, vocalData, isAnalyzingVocals }) => (
   <div className={`advanced-controls ${isOpen ? 'open' : ''}`}>
     <button className="advanced-toggle" onClick={onToggle} data-testid="advanced-toggle"><Settings size={18} /><span>Advanced Controls</span>{isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</button>
-    {isOpen && <div className="advanced-content fade-in"><Crossfader value={crossfadeValue} onChange={onCrossfadeChange} onPreview={onPreview} /><BpmMatcher analysis1={analysis1} analysis2={analysis2} bpm1Adjustment={bpm1Adjustment} bpm2Adjustment={bpm2Adjustment} onBpm1Change={onBpm1Change} onBpm2Change={onBpm2Change} onAutoMatch={onAutoMatch} /></div>}
+    {isOpen && (
+      <div className="advanced-content fade-in">
+        <Crossfader value={crossfadeValue} onChange={onCrossfadeChange} onPreview={onPreview} />
+        <BpmMatcher analysis1={analysis1} analysis2={analysis2} bpm1Adjustment={bpm1Adjustment} bpm2Adjustment={bpm2Adjustment} onBpm1Change={onBpm1Change} onBpm2Change={onBpm2Change} onAutoMatch={onAutoMatch} />
+        <div className="auto-mute-control" data-testid="auto-mute-control">
+          <div className="auto-mute-header">
+            <span className="auto-mute-label">
+              <VolumeX size={16} />
+              Auto-Mute
+            </span>
+            <button 
+              className={`auto-mute-toggle ${autoMuteEnabled ? 'enabled' : ''}`}
+              onClick={() => onAutoMuteChange(!autoMuteEnabled)}
+              data-testid="auto-mute-toggle"
+            >
+              {autoMuteEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <span className="auto-mute-description">
+            {isAnalyzingVocals ? 'Analyzing vocals...' : 
+              vocalData?.first_vocal_timestamp 
+                ? `Duck Track 1 when Track 2 vocals start (${vocalData.first_vocal_timestamp.toFixed(1)}s)`
+                : 'Automatically lower Track 1 when Track 2 vocals begin'}
+          </span>
+        </div>
+      </div>
+    )}
   </div>
 );
 
