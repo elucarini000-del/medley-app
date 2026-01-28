@@ -342,6 +342,49 @@ async def analyze_and_compare(
                 os.remove(path)
 
 
+@api_router.post("/analyze/vocals", response_model=VocalAnalysis)
+async def analyze_vocals(file: UploadFile = File(...)):
+    """
+    Analyze audio file for vocal segments.
+    Used for Auto-Mute feature to detect when vocals begin.
+    """
+    if not file.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
+        raise HTTPException(status_code=400, detail="Invalid file type")
+    
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File exceeds size limit")
+    
+    with tempfile.NamedTemporaryFile(suffix=Path(file.filename).suffix, delete=False) as tmp:
+        tmp.write(content)
+        tmp_path = tmp.name
+    
+    try:
+        # Get duration
+        y, sr = librosa.load(tmp_path, sr=22050, duration=300)
+        duration = librosa.get_duration(y=y, sr=sr)
+        
+        # Detect vocal segments
+        segments = detect_vocal_segments(tmp_path)
+        
+        # Find first significant vocal timestamp (energy > 0.5)
+        first_vocal = None
+        for seg in segments:
+            if seg['vocal_energy'] > 0.5:
+                first_vocal = seg['timestamp']
+                break
+        
+        return VocalAnalysis(
+            filename=file.filename,
+            duration=round(duration, 2),
+            segments=[VocalSegment(**s) for s in segments],
+            first_vocal_timestamp=first_vocal
+        )
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 @api_router.get("/history", response_model=List[AnalysisRecord])
 async def get_analysis_history():
     """Get recent analysis history."""
