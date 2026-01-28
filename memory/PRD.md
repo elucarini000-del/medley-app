@@ -128,6 +128,20 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Export Error Handling**: Improved blob error parsing for user-friendly messages
 - **React Hooks Fix**: Resolved conditional hooks violation in auth flow
 
+### Phase 9: Stability Fixes (Jan 2026)
+- **Vinyl Seek Optimization**: Fixed flickering errors during vinyl rotation
+  - Added `readyState >= 2` check before seeking audio
+  - Wrapped seek operations in try-catch blocks
+  - Validated time values before setting currentTime
+- **Export Rendering Fix**: Fixed ffprobe/ffmpeg not found error
+  - Reinstalled ffmpeg package to ensure binaries in PATH
+  - Export now generates valid MP3 files (verified 256kbps output)
+- **Mandatory Login Enforcement**: 
+  - Users must sign in before uploading tracks
+  - Vinyl discs show "Sign in first" with LogIn icon when not authenticated
+  - Toast notification: "Please sign in to use Medley - Click 'Continue with Google' to get started"
+  - VinylDisc accepts `isLoggedIn` and `onRequireLogin` props
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
