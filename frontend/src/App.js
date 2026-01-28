@@ -500,6 +500,14 @@ const Home = () => {
 
     try {
       const response = await axios.post(`${API}/export/medley`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, responseType: 'blob' });
+      
+      // Check if response is actually an error (JSON instead of blob)
+      if (response.data.type === 'application/json') {
+        const errorText = await response.data.text();
+        const errorData = JSON.parse(errorText);
+        throw new Error(errorData.detail || "Export failed");
+      }
+      
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'audio/mpeg' }));
       const link = document.createElement('a');
       link.href = url;
@@ -507,7 +515,22 @@ const Home = () => {
       document.body.appendChild(link); link.click(); document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       toast.success(isSocial ? "Clean 15s switch ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
-    } catch (err) { toast.error(err.response?.data?.detail || "Export failed", { id: 'export' }); }
+    } catch (err) {
+      // Handle blob error responses properly
+      let errorMessage = "Export failed. Please try again.";
+      if (err.response?.data instanceof Blob) {
+        try {
+          const errorText = await err.response.data.text();
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.detail || errorMessage;
+        } catch { /* Use default error message */ }
+      } else if (err.response?.data?.detail) {
+        errorMessage = err.response.data.detail;
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      toast.error(errorMessage, { id: 'export', duration: 5000 });
+    }
     finally { isSocial ? setIsExportingSocial(false) : setIsExporting(false); }
   };
 
