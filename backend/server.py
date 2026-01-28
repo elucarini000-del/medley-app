@@ -719,6 +719,200 @@ async def like_recipe(recipe_id: str):
     return {"status": "success", "recipe_id": recipe_id}
 
 
+# ============================================
+# AUTHENTICATION MODELS & ENDPOINTS
+# ============================================
+
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class UserSession(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    user_id: str
+    session_token: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+async def get_current_user(request: Request, session_token: Optional[str] = Cookie(None)) -> Optional[User]:
+    """
+    Get current user from session token (cookie or Authorization header).
+    WARNING: Don't use FastAPI's HTTPAuthorizationCredentials - it breaks cookie auth.
+    """
+    token = session_token
+    
+    # Fallback to Authorization header if no cookie
+    if not token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.replace("Bearer ", "")
+    
+    if not token:
+        return None
+    
+    # Find session in database
+    session_doc = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not session_doc:
+        return None
+    
+    # Check expiry (handle timezone-naive datetimes from MongoDB)
+    expires_at = session_doc["expires_at"]
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        return None
+    
+    # Find user
+    user_doc = await db.users.find_one({"user_id": session_doc["user_id"]}, {"_id": 0})
+    if not user_doc:
+        return None
+    
+    # Handle datetime conversion
+    if isinstance(user_doc.get("created_at"), str):
+        user_doc["created_at"] = datetime.fromisoformat(user_doc["created_at"])
+    
+    return User(**user_doc)
+
+
+@api_router.post("/auth/session")
+async def create_session(request: Request, response: Response):
+    """
+    Exchange session_id from Emergent OAuth for a session token.
+    Sets httpOnly cookie with the session token.
+    """
+    body = await request.json()
+    session_id = body.get("session_id")
+    
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id is required")
+    
+    # Exchange session_id for user data from Emergent OAuth
+    try:
+        async with httpx.AsyncClient() as client_http:
+            oauth_response = await client_http.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            
+            if oauth_response.status_code != 200:
+                logger.error(f"OAuth error: {oauth_response.text}")
+                raise HTTPException(status_code=401, detail="Invalid session_id")
+            
+            oauth_data = oauth_response.json()
+    except httpx.RequestError as e:
+        logger.error(f"OAuth request failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Authentication service unavailable")
+    
+    # Create or update user in database
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    existing_user = await db.users.find_one({"email": oauth_data["email"]}, {"_id": 0})
+    
+    if existing_user:
+        user_id = existing_user["user_id"]
+        # Update user data if needed
+        await db.users.update_one(
+            {"email": oauth_data["email"]},
+            {"$set": {
+                "name": oauth_data["name"],
+                "picture": oauth_data.get("picture")
+            }}
+        )
+    else:
+        # Create new user
+        new_user = {
+            "user_id": user_id,
+            "email": oauth_data["email"],
+            "name": oauth_data["name"],
+            "picture": oauth_data.get("picture"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(new_user)
+    
+    # Create session
+    session_token = oauth_data.get("session_token") or f"session_{uuid.uuid4().hex}"
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    
+    # Delete any existing sessions for this user
+    await db.user_sessions.delete_many({"user_id": user_id})
+    
+    # Create new session
+    session_doc = {
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": expires_at.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    # Set httpOnly cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 60 * 60  # 7 days
+    )
+    
+    # Get final user data
+    user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    
+    return {
+        "user": {
+            "user_id": user_doc["user_id"],
+            "email": user_doc["email"],
+            "name": user_doc["name"],
+            "picture": user_doc.get("picture")
+        }
+    }
+
+
+@api_router.get("/auth/me")
+async def get_me(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Get current authenticated user."""
+    user = await get_current_user(request, session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    return {
+        "user_id": user.user_id,
+        "email": user.email,
+        "name": user.name,
+        "picture": user.picture
+    }
+
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response, session_token: Optional[str] = Cookie(None)):
+    """Logout user and clear session."""
+    user = await get_current_user(request, session_token)
+    
+    if user:
+        # Delete session from database
+        await db.user_sessions.delete_many({"user_id": user.user_id})
+    
+    # Clear cookie
+    response.delete_cookie(
+        key="session_token",
+        path="/",
+        secure=True,
+        samesite="none"
+    )
+    
+    return {"status": "logged_out"}
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
