@@ -423,7 +423,7 @@ const Home = () => {
     toast.success(`BPM matched to ${targetBpm.toFixed(1)}!`, { icon: <Bot size={16} /> });
   };
 
-  // CLEAN SWITCH Preview - 6s Track1 → 3s crossfade → 6s Track2
+  // CLEAN SWITCH Preview - 6s Track1 → 3s crossfade → 6s Track2 with Auto-Mute
   const handlePreview15s = () => {
     if (!audio1Ref.current || !audio2Ref.current || !analysis1 || !analysis2) return;
     
@@ -454,13 +454,32 @@ const Home = () => {
     audio1Ref.current.play();
     setIsPlaying1(true);
     
-    toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { icon: <Play size={16} />, duration: 3000 });
+    const previewMsg = autoMuteEnabled && vocalData2?.first_vocal_timestamp 
+      ? "Preview with Auto-Mute: Track 1 ducks when Track 2 vocals hit" 
+      : "Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)";
+    toast.success(previewMsg, { icon: <Play size={16} />, duration: 3000 });
     
     let startTimestamp = Date.now();
+    let autoMuteTriggered = false;
     
-    // CLEAN SWITCH: 6s Track1 → 3s crossfade → 6s Track2
+    // Calculate when Track 2 vocals start relative to the preview timeline
+    // Track 2 starts playing at 6s into the preview, so vocals start at 6 + (first_vocal - startTime2)
+    const track2VocalOffset = vocalData2?.first_vocal_timestamp 
+      ? Math.max(0, vocalData2.first_vocal_timestamp - startTime2) 
+      : null;
+    
+    // CLEAN SWITCH: 6s Track1 → 3s crossfade → 6s Track2 with AUTO-MUTE
     fadeIntervalRef.current = setInterval(() => {
       const elapsed = (Date.now() - startTimestamp) / 1000;
+      const track2PlayTime = elapsed - 6; // How long Track 2 has been playing
+      
+      // AUTO-MUTE: When Track 2 vocals are detected, duck Track 1 early
+      if (autoMuteEnabled && track2VocalOffset !== null && !autoMuteTriggered && 
+          track2PlayTime > 0 && track2PlayTime >= track2VocalOffset) {
+        autoMuteTriggered = true;
+        // Quick duck of Track 1 when vocals hit
+        toast("🎤 Auto-mute: Vocals detected!", { duration: 1500 });
+      }
       
       if (elapsed < 6) {
         // Phase 1: Track 1 plays alone (0-6s)
@@ -468,9 +487,15 @@ const Home = () => {
         audio2Ref.current.volume = 0;
       } else if (elapsed < 9) {
         // Phase 2: Crossfade (6-9s) - Track 1 fades OUT, Track 2 fades IN
-        const fadeProgress = (elapsed - 6) / 3; // 0 to 1 over 3 seconds
-        audio1Ref.current.volume = 1 - fadeProgress; // 1 → 0
-        audio2Ref.current.volume = fadeProgress; // 0 → 1
+        let fadeProgress = (elapsed - 6) / 3; // 0 to 1 over 3 seconds
+        
+        // AUTO-MUTE: If vocals detected, accelerate the fade-out of Track 1
+        if (autoMuteEnabled && autoMuteTriggered) {
+          fadeProgress = Math.min(1, fadeProgress * 1.5); // 1.5x faster fade
+        }
+        
+        audio1Ref.current.volume = Math.max(0, 1 - fadeProgress); // 1 → 0
+        audio2Ref.current.volume = Math.min(1, fadeProgress); // 0 → 1
         
         // Start Track 2 at beginning of crossfade
         if (elapsed < 6.1 && !isPlaying2) {
