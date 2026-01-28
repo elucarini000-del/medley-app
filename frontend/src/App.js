@@ -788,13 +788,13 @@ const AppRouter = () => {
     return stored ? JSON.parse(stored) : null;
   });
   
-  // Check for session_id in URL fragment SYNCHRONOUSLY during render
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
+  // Check if we're in auth callback mode
+  const isAuthCallback = location.hash?.includes('session_id=');
   
-  // Check existing session on mount
+  // Check existing session on mount (only when not in auth callback)
   useEffect(() => {
+    if (isAuthCallback) return; // Skip session check during auth callback
+    
     const checkSession = async () => {
       try {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
@@ -808,7 +808,7 @@ const AppRouter = () => {
     };
     
     checkSession();
-  }, []);
+  }, [isAuthCallback]);
   
   const handleLogout = async () => {
     try {
@@ -820,6 +820,11 @@ const AppRouter = () => {
     setUser(null);
     toast.success("Logged out successfully");
   };
+  
+  // Render auth callback if session_id is in URL
+  if (isAuthCallback) {
+    return <AuthCallback />;
+  }
   
   return (
     <>
