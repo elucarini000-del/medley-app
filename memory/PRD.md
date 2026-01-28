@@ -144,23 +144,29 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 
 ### Phase 10: Export/Preview Alignment (Jan 2026)
 - **CRITICAL FIX**: Export now matches Preview 15s EXACTLY
-- **BPM Scaling Corrected**: 
-  - Content extraction: `content_needed = wall_time * playback_speed`
-  - Extract from ORIGINAL timestamps first
-  - Apply time-stretch AFTER extraction (not before)
+- **Pitch-Preserving Time-Stretch**: 
+  - Replaced pydub frame-rate trick with pyrubberband
+  - Uses same DSP algorithm as browser's playbackRate
+  - Verified: 440Hz stays 440Hz at any speed (not pitch-shifted)
+- **Linear Volume Fades**:
+  - Custom `apply_linear_fade()` function
+  - Matches browser's `audio.volume` behavior exactly
+  - Not logarithmic dB fades (pydub default)
+- **Debug Mode**:
+  - Set `debug=true` in export request for JSON timing report
+  - Returns exact extraction points, content durations, output structure
+  - Use to verify timing matches frontend preview
 - **Sync Alignment Fixed**:
   - track1_start = END marker (exact vinyl position)
   - track2_start = START marker (exact vinyl position)
-  - No offset adjustments - uses raw timestamps
+  - Content extraction: `wall_time × speed = content_needed`
 - **Crossfade Precision**:
   - Phase 1 (0-6s): Track 1 solo at full volume
-  - Phase 2 (6-9s): 3s crossfade with linear fade out/in
+  - Phase 2 (6-9s): 3s linear crossfade
   - Phase 3 (9-15s): Track 2 solo at full volume
-  - Verified via RMS analysis: -2.4dB dip at crossfade center
-- **Output Verification**:
-  - Social: exactly 15000ms (6+3+6)
-  - Standard: exactly 30000ms (12+6+12)
-  - Tested with varying BPM speeds (0.8x to 1.2x)
+- **Dependencies Added**:
+  - pyrubberband (pitch-preserving time-stretch)
+  - librubberband-dev, rubberband-cli (system libraries)
 
 ## Prioritized Backlog
 
