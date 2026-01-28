@@ -1,13 +1,15 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music, Play, Pause, Save, Target } from "lucide-react";
+import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music, Play, Pause, Save, Target, LogIn, LogOut, User } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 
 // Shadow Waveform Component - shows other track's position
 const ShadowWaveform = ({ beats, duration, rotation, otherRotation, otherDuration, isActive, trackNumber }) => {
