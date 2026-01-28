@@ -175,6 +175,60 @@ def calculate_sync_score(beats1: List[float], beats2: List[float], threshold_ms:
     return round(sync_score, 2), aligned_beats, total_compared
 
 
+def detect_vocal_segments(file_path: str, segment_duration: float = 0.5) -> List[dict]:
+    """
+    Detect vocal energy in audio segments using harmonic-percussive separation.
+    Returns list of segments with their vocal energy levels.
+    """
+    try:
+        y, sr = librosa.load(file_path, sr=22050, duration=300)
+        duration = librosa.get_duration(y=y, sr=sr)
+        
+        # Harmonic-percussive source separation (harmonic = vocals/melody)
+        y_harmonic, y_percussive = librosa.effects.hpss(y)
+        
+        # Calculate RMS energy for harmonic component (vocal proxy)
+        hop_length = int(sr * segment_duration)
+        harmonic_rms = librosa.feature.rms(y=y_harmonic, hop_length=hop_length)[0]
+        
+        # Normalize to 0-1 range
+        if harmonic_rms.max() > 0:
+            harmonic_rms = harmonic_rms / harmonic_rms.max()
+        
+        # Create segments with timestamps and vocal energy
+        segments = []
+        for i, energy in enumerate(harmonic_rms):
+            timestamp = i * segment_duration
+            if timestamp < duration:
+                # Classify vocal intensity
+                vocal_intensity = "high" if energy > 0.6 else "medium" if energy > 0.3 else "low"
+                segments.append({
+                    "timestamp": round(timestamp, 2),
+                    "vocal_energy": round(float(energy), 3),
+                    "intensity": vocal_intensity
+                })
+        
+        return segments
+    except Exception as e:
+        logger.error(f"Error detecting vocals: {str(e)}")
+        return []
+
+
+class VocalSegment(BaseModel):
+    timestamp: float
+    vocal_energy: float
+    intensity: str
+
+
+class VocalAnalysis(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    filename: str
+    duration: float
+    segments: List[VocalSegment]
+    first_vocal_timestamp: Optional[float] = None  # When significant vocals start
+
+
 # Routes
 @api_router.get("/")
 async def root():
