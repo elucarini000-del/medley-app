@@ -194,6 +194,28 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Frontend console.log shows export calculation
   - Debug mode returns JSON with exact extraction points
 
+### Phase 13: Robust Audio Analysis (Jan 2026)
+- **FFmpeg Pre-conversion**: Falls back to WAV conversion for problematic formats
+  - Handles VBR MP3, M4A (AAC), OGG, FLAC automatically
+  - Converts to 22050Hz mono PCM WAV for consistent librosa processing
+- **Detailed Error Messages**:
+  - "Uploaded file is empty (0 bytes)"
+  - "File too small (X bytes) - may be corrupted"
+  - "Unsupported or corrupted audio format. Try re-encoding as MP3 320kbps"
+  - "BPM detection failed - audio may be too quiet or have no clear rhythm"
+  - "Audio file is too short (X.Xs). Minimum 1 second required"
+- **Comprehensive Logging**:
+  - File size and path logged on receipt
+  - Sample count and duration after load
+  - Beat detection results with tempo and beat count
+  - Fallback to onset detection if beat detection fails
+- **Tested Formats**:
+  - MP3 (CBR 320k, VBR) ✅
+  - WAV (PCM) ✅
+  - M4A (AAC) ✅
+  - OGG (Vorbis) ✅
+  - FLAC ✅
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
