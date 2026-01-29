@@ -505,18 +505,19 @@ async def export_medley(
     """
     Export medley matching EXACTLY what frontend preview plays.
     
-    KEY FIXES for audio engine parity:
-    1. Uses pyrubberband for pitch-preserving time-stretch (matches browser playbackRate)
-    2. Uses linear amplitude fades (matches browser audio.volume)
-    3. Exact timing: phase1_wall * speed = content extracted
+    CRITICAL PARAMETERS:
+    - track1_start: The END marker position (where Track 1 section ENDS in the original file)
+    - track2_start: The START marker position (where Track 2 section BEGINS)
     
-    CLEAN SWITCH (Social 15s):
-    - 0-6s: Track 1 solo
-    - 6-9s: Linear crossfade (Track 1 fades OUT, Track 2 fades IN)
-    - 9-15s: Track 2 solo
-    
-    Set debug=true to get JSON with exact timing parameters instead of MP3.
+    The export extracts Track 1 from (track1_start - 9*speed) to track1_start
     """
+    
+    # LOG RECEIVED PARAMETERS IMMEDIATELY
+    logger.info(f"=== EXPORT REQUEST RECEIVED ===")
+    logger.info(f"track1_start (END marker): {track1_start}")
+    logger.info(f"track2_start (START marker): {track2_start}")
+    logger.info(f"track1_speed: {track1_speed}, track2_speed: {track2_speed}")
+    logger.info(f"format_type: {format_type}")
     
     for f in [file1, file2]:
         if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
