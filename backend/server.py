@@ -601,11 +601,9 @@ async def export_medley(
             "t1_extract_start_sec": t1_extract_start,
             "t1_extract_end_sec": t1_extract_end,
             "t2_extract_start_sec": t2_extract_start,
-            "t2_extract_end_sec": t2_extract_end
+            "t2_extract_end_sec": t2_extract_end,
+            "t1_preview_start_calc": f"max(0, {mix_point1} - 6) = {t1_preview_start}"
         }
-        
-        logger.info(f"Track1: {t1_extract_start:.3f}s to {t1_extract_end:.3f}s (speed={track1_speed})")
-        logger.info(f"Track2: {t2_extract_start:.3f}s to {t2_extract_end:.3f}s (speed={track2_speed})")
         
         # Extract segments at ORIGINAL timestamps
         segment1 = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
