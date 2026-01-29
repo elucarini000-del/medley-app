@@ -167,6 +167,15 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Dependencies Added**:
   - pyrubberband (pitch-preserving time-stretch)
   - librubberband-dev, rubberband-cli (system libraries)
+  - Note: ffmpeg must be installed for pydub to work
+
+### Phase 11: Export Stability Fix (Jan 2026)
+- **Script Error Fix**: Replaced axios with native fetch for blob handling
+  - axios blob response handling was causing "Script error" crashes
+  - fetch API provides more reliable blob download
+- **System Dependencies**: 
+  - Ensured ffmpeg, ffprobe, rubberband-cli are installed
+  - These can disappear after server restart - now verified on each deploy
 
 ## Prioritized Backlog
 
