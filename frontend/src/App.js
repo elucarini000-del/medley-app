@@ -664,8 +664,19 @@ const Home = ({ user }) => {
     toast.loading(isSocial ? "Creating clean 15s switch..." : "Creating your medley...", { id: 'export' });
 
     // Calculate exact parameters matching preview logic
-    const mixPoint1 = (rotation1 / 360) * analysis1.duration;  // END marker
-    const mixPoint2 = (rotation2 / 360) * analysis2.duration;  // START marker
+    // mixPoint1 = END marker (where Track 1 section ENDS)
+    // mixPoint2 = START marker (where Track 2 section BEGINS)
+    const mixPoint1 = (rotation1 / 360) * analysis1.duration;
+    const mixPoint2 = (rotation2 / 360) * analysis2.duration;
+    
+    // DEBUG: Log export parameters
+    console.log("=== EXPORT PARAMETERS ===");
+    console.log(`rotation1: ${rotation1}°, rotation2: ${rotation2}°`);
+    console.log(`analysis1.duration: ${analysis1.duration}s, analysis2.duration: ${analysis2.duration}s`);
+    console.log(`mixPoint1 (Track1 END): ${mixPoint1.toFixed(3)}s`);
+    console.log(`mixPoint2 (Track2 START): ${mixPoint2.toFixed(3)}s`);
+    console.log(`BPM adjustments: ${bpm1Adjustment}, ${bpm2Adjustment}`);
+    console.log(`Track1 will extract from: ${Math.max(0, mixPoint1 - 9 * bpm1Adjustment).toFixed(3)}s to ${mixPoint1.toFixed(3)}s`);
 
     const formData = new FormData();
     formData.append('file1', file1);
