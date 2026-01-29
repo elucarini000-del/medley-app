@@ -81,38 +81,117 @@ class AnalysisRecord(BaseModel):
     status: str
 
 
-def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
-    """Analyze audio file for BPM and beat grid."""
+def convert_to_wav(input_path: str, output_path: str) -> bool:
+    """
+    Convert audio file to WAV using ffmpeg for better librosa compatibility.
+    Returns True if conversion successful, False otherwise.
+    """
+    import subprocess
     try:
-        # Load audio file with a standard sample rate for consistency
-        y, sr = librosa.load(file_path, sr=22050, duration=300)  # Limit to 5 minutes
+        result = subprocess.run(
+            ['ffmpeg', '-y', '-i', input_path, '-ar', '22050', '-ac', '1', '-acodec', 'pcm_s16le', output_path],
+            capture_output=True,
+            timeout=60
+        )
+        return result.returncode == 0 and os.path.exists(output_path)
+    except Exception as e:
+        logger.warning(f"FFmpeg conversion failed: {e}")
+        return False
+
+
+def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
+    """
+    Analyze audio file for BPM and beat grid.
+    Uses ffmpeg pre-conversion for problematic formats (VBR MP3, M4A, etc.)
+    """
+    wav_path = None
+    analysis_path = file_path
+    
+    try:
+        # Check if file exists and has content
+        if not os.path.exists(file_path):
+            raise HTTPException(status_code=400, detail="File not found or failed to upload")
+        
+        file_size = os.path.getsize(file_path)
+        if file_size == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes)")
+        
+        if file_size < 1000:  # Less than 1KB is suspicious
+            raise HTTPException(status_code=400, detail=f"File too small ({file_size} bytes) - may be corrupted")
+        
+        logger.info(f"Analyzing: {filename}, size: {file_size} bytes, path: {file_path}")
+        
+        # Try loading directly with librosa first
+        try:
+            y, sr = librosa.load(file_path, sr=22050, duration=300)
+            if len(y) == 0:
+                raise ValueError("Librosa returned empty array")
+        except Exception as load_error:
+            logger.warning(f"Direct librosa load failed for {filename}: {load_error}")
+            
+            # Try ffmpeg conversion as fallback
+            wav_path = file_path + ".converted.wav"
+            logger.info(f"Attempting ffmpeg conversion to: {wav_path}")
+            
+            if not convert_to_wav(file_path, wav_path):
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Unsupported or corrupted audio format. FFmpeg could not process '{filename}'. "
+                           f"Try re-encoding as MP3 320kbps or WAV."
+                )
+            
+            # Try loading the converted file
+            try:
+                y, sr = librosa.load(wav_path, sr=22050, duration=300)
+                analysis_path = wav_path
+                logger.info(f"Successfully loaded converted file: {len(y)} samples")
+            except Exception as conv_load_error:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Audio file could not be decoded even after conversion. "
+                           f"Error: {str(conv_load_error)[:100]}"
+                )
         
         if len(y) == 0:
-            raise HTTPException(status_code=400, detail="Audio file appears to be empty or corrupted")
+            raise HTTPException(status_code=400, detail="Audio file appears to be empty or contains no audio data")
         
         duration = librosa.get_duration(y=y, sr=sr)
+        logger.info(f"Audio loaded: {len(y)} samples, {duration:.2f}s duration")
         
         if duration < 1.0:
-            raise HTTPException(status_code=400, detail="Audio file is too short (minimum 1 second)")
+            raise HTTPException(status_code=400, detail=f"Audio file is too short ({duration:.1f}s). Minimum 1 second required.")
+        
+        if duration > 600:  # More than 10 minutes
+            logger.warning(f"Long audio file: {duration:.0f}s, truncating to 5 minutes")
         
         # Detect tempo (BPM) and beats with error handling
         try:
             tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+            logger.info(f"Beat detection successful: tempo={tempo}, {len(beat_frames)} beats")
         except Exception as beat_error:
-            logger.warning(f"Beat detection failed, using onset detection: {beat_error}")
+            logger.warning(f"Beat detection failed for {filename}: {beat_error}")
             # Fallback: use onset detection
-            onset_frames = librosa.onset.onset_detect(y=y, sr=sr)
-            beat_frames = onset_frames
-            # Estimate tempo from onsets
-            if len(onset_frames) > 1:
-                onset_times = librosa.frames_to_time(onset_frames, sr=sr)
-                intervals = np.diff(onset_times)
-                if len(intervals) > 0 and np.mean(intervals) > 0:
-                    tempo = 60.0 / np.mean(intervals)
+            try:
+                onset_frames = librosa.onset.onset_detect(y=y, sr=sr)
+                beat_frames = onset_frames
+                # Estimate tempo from onsets
+                if len(onset_frames) > 1:
+                    onset_times = librosa.frames_to_time(onset_frames, sr=sr)
+                    intervals = np.diff(onset_times)
+                    if len(intervals) > 0 and np.mean(intervals) > 0:
+                        tempo = 60.0 / np.mean(intervals)
+                    else:
+                        tempo = 120.0
                 else:
-                    tempo = 120.0  # Default BPM
-            else:
-                tempo = 120.0
+                    tempo = 120.0
+                logger.info(f"Fallback onset detection: tempo={tempo}, {len(beat_frames)} onsets")
+            except Exception as onset_error:
+                logger.error(f"Both beat and onset detection failed: {onset_error}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"BPM detection failed for '{filename}'. The audio may be too quiet, "
+                           f"have no clear rhythm, or be corrupted. Try a different file."
+                )
         
         # Handle numpy array tempo (librosa can return array)
         if isinstance(tempo, np.ndarray):
@@ -120,14 +199,22 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
         else:
             bpm = float(tempo) if tempo and tempo > 0 else 120.0
         
-        # Ensure BPM is in reasonable range
+        # Ensure BPM is in reasonable range (60-200 typical for music)
+        original_bpm = bpm
         if bpm < 20:
-            bpm = bpm * 2  # Double if too slow
+            bpm = bpm * 4
+        elif bpm < 40:
+            bpm = bpm * 2
         elif bpm > 300:
-            bpm = bpm / 2  # Halve if too fast
+            bpm = bpm / 2
+        
+        if bpm != original_bpm:
+            logger.info(f"BPM adjusted: {original_bpm:.1f} -> {bpm:.1f}")
         
         # Convert beat frames to timestamps (in seconds)
         beat_timestamps = librosa.frames_to_time(beat_frames, sr=sr).tolist()
+        
+        logger.info(f"Analysis complete: {filename}, BPM={bpm:.1f}, beats={len(beat_timestamps)}, duration={duration:.1f}s")
         
         return AudioAnalysis(
             filename=filename,
@@ -139,8 +226,18 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error analyzing audio: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Error analyzing audio: {str(e)}")
+        logger.error(f"Unexpected error analyzing {filename}: {type(e).__name__}: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Analysis failed for '{filename}': {type(e).__name__} - {str(e)[:150]}"
+        )
+    finally:
+        # Clean up converted file if created
+        if wav_path and os.path.exists(wav_path):
+            try:
+                os.remove(wav_path)
+            except:
+                pass
 
 
 def calculate_sync_score(beats1: List[float], beats2: List[float], threshold_ms: int = SYNC_THRESHOLD_MS) -> tuple:
