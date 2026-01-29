@@ -177,6 +177,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Ensured ffmpeg, ffprobe, rubberband-cli are installed
   - These can disappear after server restart - now verified on each deploy
 
+### Phase 12: Critical Sync Alignment Fix (Jan 2026)
+- **ROOT CAUSE FOUND**: Export was extracting Track 1 from wrong position
+  - OLD (WRONG): `t1_start = mixPoint1 - 9` (ended AT vinyl marker)
+  - NEW (CORRECT): `t1_start = mixPoint1 - 6` (starts 6s before, MATCHES PREVIEW)
+- **Preview Logic Analysis**:
+  - Frontend: `startTime1 = max(0, mixPoint1 - 6)` → seeks to this position
+  - Frontend: plays for 9 wall-clock seconds at playbackRate
+  - So Track 1 plays from `(mixPoint1 - 6)` to `(mixPoint1 + 3)`
+- **Export Now Matches**:
+  - Extracts from `(mixPoint1 - 6)` to `(mixPoint1 - 6 + 9*speed)`
+  - Verified with frequency test: 400Hz tone at correct position
+  - First second of export = first second of preview (IDENTICAL)
+- **Debug Logging Added**:
+  - Backend logs received parameters immediately
+  - Frontend console.log shows export calculation
+  - Debug mode returns JSON with exact extraction points
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
