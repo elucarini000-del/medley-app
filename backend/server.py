@@ -558,28 +558,33 @@ async def export_medley(
         total_wall = phase1_wall + fade_wall + phase3_wall
         
         # === FRONTEND PREVIEW LOGIC (EXACT REPLICATION) ===
-        # Frontend: mixPoint1 = (rotation1 / 360) * duration = END point
-        # Frontend: mixPoint2 = (rotation2 / 360) * duration = START point
-        # Frontend: startTime1 = max(0, mixPoint1 - 6) 
-        # Frontend: Track 1 plays from startTime1 at playbackRate for 9s wall-clock
-        # Frontend: Track 2 plays from mixPoint2 at playbackRate, starts at 6s elapsed
+        # Frontend preview:
+        #   startTime1 = max(0, mixPoint1 - 6)  <-- Track 1 STARTS here
+        #   audio1.currentTime = startTime1
+        #   Track 1 plays for 9 wall-clock seconds at playbackRate
+        #   So Track 1 content spans: startTime1 to (startTime1 + 9 * speed)
+        #
+        # The MIX POINT is where the CROSSFADE STARTS (at 6s wall-clock), not where Track 1 ends!
         
-        mix_point1 = track1_start  # END marker position
-        mix_point2 = track2_start  # START marker position
+        mix_point1 = track1_start  # Where crossfade starts (vinyl END marker position)
+        mix_point2 = track2_start  # Where Track 2 begins (vinyl START marker position)
         
-        # Content needed = wall_clock_duration * playback_speed
-        # If speed=1.1, 9s wall-clock plays 9.9s of content
-        t1_content_duration = (phase1_wall + fade_wall) * track1_speed
+        # Calculate Track 1 extraction to MATCH PREVIEW:
+        # Preview starts at (mixPoint1 - 6) and plays 9 * speed seconds of content
+        # So Track 1 content: from (mixPoint1 - 6) to (mixPoint1 - 6 + 9*speed) = (mixPoint1 + 3*speed)
+        t1_preview_start = max(0, mix_point1 - 6)  # EXACTLY like frontend preview
+        t1_content_duration = (phase1_wall + fade_wall) * track1_speed  # 9 * speed
+        t1_extract_start = t1_preview_start
+        t1_extract_end = t1_preview_start + t1_content_duration
+        
+        # Track 2: starts at mixPoint2 when crossfade begins
         t2_content_duration = (fade_wall + phase3_wall) * track2_speed
-        
-        # Extraction points in ORIGINAL file
-        # Track 1: ENDS at mix_point1, so we go backwards
-        t1_extract_start = max(0, mix_point1 - t1_content_duration)
-        t1_extract_end = mix_point1
-        
-        # Track 2: STARTS at mix_point2
         t2_extract_start = mix_point2
         t2_extract_end = min(len(audio2) / 1000.0, mix_point2 + t2_content_duration)
+        
+        logger.info(f"PREVIEW MATCH: Track1 starts at {t1_extract_start:.3f}s (mixPoint1={mix_point1:.3f}, -6s)")
+        logger.info(f"Track1: {t1_extract_start:.3f}s to {t1_extract_end:.3f}s (speed={track1_speed})")
+        logger.info(f"Track2: {t2_extract_start:.3f}s to {t2_extract_end:.3f}s (speed={track2_speed})")
         
         debug_info["timing"] = {
             "format": format_type,
