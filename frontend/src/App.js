@@ -654,15 +654,24 @@ const Home = ({ user }) => {
   };
 
   const handleExport = async (formatType = "standard") => {
-    if (!file1 || !file2 || !analysis1 || !analysis2) { toast.error("Please upload and analyze both tracks first"); return; }
+    if (!file1 || !file2 || !analysis1 || !analysis2) { 
+      toast.error("Please upload and analyze both tracks first"); 
+      return; 
+    }
+    
     const isSocial = formatType === "social";
     isSocial ? setIsExportingSocial(true) : setIsExporting(true);
     toast.loading(isSocial ? "Creating clean 15s switch..." : "Creating your medley...", { id: 'export' });
 
+    // Calculate exact parameters matching preview logic
+    const mixPoint1 = (rotation1 / 360) * analysis1.duration;  // END marker
+    const mixPoint2 = (rotation2 / 360) * analysis2.duration;  // START marker
+
     const formData = new FormData();
-    formData.append('file1', file1); formData.append('file2', file2);
-    formData.append('track1_start', String((rotation1 / 360) * analysis1.duration));
-    formData.append('track2_start', String((rotation2 / 360) * analysis2.duration));
+    formData.append('file1', file1);
+    formData.append('file2', file2);
+    formData.append('track1_start', String(mixPoint1));
+    formData.append('track2_start', String(mixPoint2));
     formData.append('crossfade_duration', isSocial ? '3.0' : '6.0');
     formData.append('output_duration', isSocial ? '15.0' : '30.0');
     formData.append('track1_speed', String(bpm1Adjustment));
@@ -670,39 +679,55 @@ const Home = ({ user }) => {
     formData.append('format_type', formatType);
 
     try {
-      const response = await axios.post(`${API}/export/medley`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, responseType: 'blob' });
-      
-      // Check if response is actually an error (JSON instead of blob)
-      if (response.data.type === 'application/json') {
-        const errorText = await response.data.text();
-        const errorData = JSON.parse(errorText);
-        throw new Error(errorData.detail || "Export failed");
+      // Use fetch instead of axios for more reliable blob handling
+      const response = await fetch(`${API}/export/medley`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        // Try to parse error message
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const errorData = await response.json();
+          throw new Error(errorData.detail || `Export failed: ${response.status}`);
+        }
+        throw new Error(`Export failed: ${response.status}`);
       }
+
+      // Get the blob
+      const blob = await response.blob();
       
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'audio/mpeg' }));
+      if (blob.size === 0) {
+        throw new Error("Export returned empty file");
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.download = isSocial ? `medley_social_${Date.now()}.mp3` : `medley_mix_${Date.now()}.mp3`;
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success(isSocial ? "Clean 15s switch ready! 🎵" : "Medley exported!", { id: 'export', icon: <Download size={16} /> });
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Cleanup
+      setTimeout(() => window.URL.revokeObjectURL(url), 100);
+      
+      toast.success(isSocial ? "Clean 15s switch ready! 🎵" : "Medley exported!", { 
+        id: 'export', 
+        icon: <Download size={16} /> 
+      });
+      
     } catch (err) {
-      // Handle blob error responses properly
-      let errorMessage = "Export failed. Please try again.";
-      if (err.response?.data instanceof Blob) {
-        try {
-          const errorText = await err.response.data.text();
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.detail || errorMessage;
-        } catch { /* Use default error message */ }
-      } else if (err.response?.data?.detail) {
-        errorMessage = err.response.data.detail;
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
+      console.error("Export error:", err);
+      const errorMessage = err.message || "Export failed. Please try again.";
       toast.error(errorMessage, { id: 'export', duration: 5000 });
+    } finally {
+      isSocial ? setIsExportingSocial(false) : setIsExporting(false);
     }
-    finally { isSocial ? setIsExportingSocial(false) : setIsExporting(false); }
   };
 
   // Save recipe to database
