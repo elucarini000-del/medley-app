@@ -833,6 +833,8 @@ const Home = ({ user }) => {
             bpmAdjustment={bpm1Adjustment}
             trackNumber={1}
             isPlaying={isPlaying1}
+            onPlayPause={toggleTrack1}
+            onRestart={restartTrack1}
           />
         </div>
         <HorizontalWaveform
