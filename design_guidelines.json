@@ -1,144 +1,169 @@
 {
+  "identity": {
+    "name": "E1",
+    "role": "Anti-AI Creative Designer",
+    "mission": "Create a thumb-optimized, vertical mobile mixing interface that feels like a neon-lit nightclub tool, not a spreadsheet.",
+    "principles": [
+      "Fusion over Imitation: Mix DJ hardware tactility with mobile swipe ergonomics.",
+      "Emotion First: Every interaction should feel 'electric' and 'live'.",
+      "Thumb-First Ergonomics: All primary controls must be within the bottom 40% of the screen or easily reachable.",
+      "Dark & Neon: Use deep blacks to make neon accents pop. No grey soup."
+    ]
+  },
   "typography": {
-    "font_family": {
-      "heading": "Unbounded, sans-serif",
-      "body": "Manrope, sans-serif",
-      "mono": "JetBrains Mono, monospace"
+    "headings": {
+      "family": "Unbounded, sans-serif",
+      "weights": ["700", "900"],
+      "usage": "Main titles, BPM displays, Sync percentages",
+      "letterSpacing": "-0.02em"
     },
-    "weights": {
-      "heading": [400, 700, 900],
-      "body": [400, 500, 600]
+    "body": {
+      "family": "Manrope, sans-serif",
+      "weights": ["400", "500", "600"],
+      "usage": "UI labels, instructions, secondary text"
     },
-    "scale": {
-      "h1": "text-5xl md:text-7xl tracking-tighter font-black uppercase",
-      "h2": "text-3xl md:text-5xl tracking-tight font-bold",
-      "h3": "text-xl md:text-2xl tracking-tight font-bold",
-      "body": "text-base leading-relaxed text-muted-foreground",
-      "caption": "text-xs uppercase tracking-widest text-muted-foreground/60"
+    "mono": {
+      "family": "JetBrains Mono, monospace",
+      "weights": ["400"],
+      "usage": "Timers, track metadata, technical details",
+      "letterSpacing": "0.05em"
     }
   },
   "colors": {
     "palette": {
-      "background": "#050505",
-      "surface": "#0A0A0B",
+      "void": "#050505",
+      "obsidian": "#0A0A0B",
       "surface_highlight": "#121214",
-      "primary": "#39FF14",
-      "secondary": "#7000FF",
-      "accent": "#2DE2E6",
-      "error": "#FF0055",
+      "neon_green": "#39FF14",
+      "deep_purple": "#7000FF",
+      "electric_blue": "#2DE2E6",
+      "signal_red": "#FF0055",
       "text_primary": "#EDEDED",
-      "text_secondary": "#888888",
-      "border": "#1F1F22"
+      "text_secondary": "#888888"
     },
-    "gradients": {
-      "brand": "linear-gradient(135deg, #7000FF 0%, #2DE2E6 100%)",
-      "glow_green": "0 0 20px rgba(57, 255, 20, 0.5)",
-      "glow_blue": "0 0 20px rgba(45, 226, 230, 0.5)",
-      "surface_gradient": "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
-    },
-    "tailwind_config": {
-      "extend": {
-        "colors": {
-          "void": "#050505",
-          "obsidian": "#0A0A0B",
-          "neon-green": "#39FF14",
-          "electric-blue": "#2DE2E6",
-          "deep-purple": "#7000FF",
-          "signal-red": "#FF0055"
-        }
-      }
-    }
-  },
-  "visual_enhancers": {
-    "borders": "1px solid rgba(255, 255, 255, 0.08)",
-    "radius": {
-      "sm": "4px",
-      "md": "8px",
-      "lg": "16px",
-      "full": "9999px"
-    },
-    "shadows": {
-      "neon": "0 0 10px rgba(57, 255, 20, 0.3), 0 0 20px rgba(57, 255, 20, 0.1)",
-      "card": "0 4px 24px -12px rgba(0, 0, 0, 0.5)"
-    },
-    "textures": {
-      "noise": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
-      "grid": "linear-gradient(to right, #1f1f22 1px, transparent 1px), linear-gradient(to bottom, #1f1f22 1px, transparent 1px)"
+    "usage": {
+      "background": "var(--void)",
+      "primary_action": "var(--neon-green)",
+      "secondary_action": "var(--electric-blue)",
+      "accent": "var(--deep-purple)",
+      "error": "var(--signal-red)",
+      "borders": "rgba(255, 255, 255, 0.1)"
     }
   },
   "layout": {
-    "grid_system": "Bento Grid (CSS Grid)",
-    "container_width": "max-w-7xl mx-auto px-6 md:px-12",
+    "structure": "Vertical Stack (Mobile First)",
+    "sections": [
+      {
+        "name": "Header",
+        "height": "auto",
+        "content": "Minimal Logo + User Profile (Top Right)"
+      },
+      {
+        "name": "Deck 1 (Top)",
+        "height": "35vh",
+        "content": "Vinyl (Reduced Size) + Horizontal Waveform + BPM/Timer (Side)"
+      },
+      {
+        "name": "Sync Bridge (Center)",
+        "height": "auto",
+        "content": "Central Sync % Indicator + Visual Connection Line"
+      },
+      {
+        "name": "Deck 2 (Bottom)",
+        "height": "35vh",
+        "content": "Vinyl (Reduced Size) + Horizontal Waveform + BPM/Timer (Side)"
+      },
+      {
+        "name": "Control Deck (Footer)",
+        "height": "auto",
+        "content": "Play/Pause, Crossfader, Magic Mix, Export (Thumb Reachable)"
+      },
+      {
+        "name": "Library (Scroll)",
+        "height": "auto",
+        "content": "My Mixes + Community Recipes"
+      }
+    ],
     "spacing": {
-      "section": "py-24 md:py-32",
-      "component": "p-6 md:p-8"
+      "container_padding": "p-4",
+      "element_gap": "gap-4",
+      "thumb_zone_padding": "pb-8"
     }
   },
   "components": {
-    "UploadZone": {
-      "description": "A large, interactive drop zone for MP3 files. Uses the 'Tracing Beam' effect on hover.",
-      "style": "border-2 border-dashed border-white/10 bg-white/5 hover:border-neon-green/50 transition-all duration-500 rounded-2xl relative overflow-hidden group",
-      "interaction": "On drag over: Glow intensifies. On drop: Pulse animation."
+    "Vinyl": {
+      "style": "Circular, Rotatable, Tactile",
+      "size": "w-48 h-48 (Mobile) / w-64 h-64 (Desktop)",
+      "interaction": "Touch to scratch/seek",
+      "visuals": "Glow on active, dim on inactive. Album art in center.",
+      "change_instruction": "Reduce radius by 15% from original design for better thumb reach."
     },
-    "AnalysisCard": {
-      "description": "Container for analysis results (BPM, Sync Score).",
-      "style": "bg-obsidian border border-white/10 rounded-xl p-6 relative overflow-hidden backdrop-blur-sm",
-      "variant": "Glassmorphism for overlay elements: bg-black/40 backdrop-blur-xl border-white/5"
+    "Waveform": {
+      "style": "Horizontal Scrollable Bar (REPLACES CIRCULAR RING)",
+      "position": "Directly below each Vinyl",
+      "height": "h-12",
+      "visuals": "Neon bars, center line indicator, scrubbable.",
+      "colors": "Gradient from Deep Purple to Electric Blue"
     },
-    "SyncIndicator": {
-      "description": "Visual status of the sync (Green vs Red).",
-      "style": "w-4 h-4 rounded-full shadow-[0_0_15px_currentColor]",
-      "states": {
-        "success": "bg-neon-green text-neon-green",
-        "failure": "bg-signal-red text-signal-red"
-      }
+    "SyncBridge": {
+      "style": "Glowing Connection Line",
+      "position": "Between Deck 1 and Deck 2",
+      "visuals": "Pulsing Neon Green when synced, Red when drifting.",
+      "content": "Sync % Display in center pill"
     },
-    "WaveformVisualizer": {
-      "description": "Abstract representation of the audio beat grid.",
-      "style": "h-24 w-full flex items-center gap-1",
-      "bar_style": "w-1 bg-white/20 rounded-full transition-all duration-300"
+    "ControlBar": {
+      "style": "Floating Glassmorphism Panel",
+      "position": "Fixed Bottom or Sticky Bottom",
+      "buttons": "Large Pill-shaped buttons for Play/Magic Mix. Slider for Crossfader."
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-black/40 border border-white/10",
+    "neon_glow": "box-shadow: 0 0 10px var(--neon-color), 0 0 20px var(--neon-color)",
+    "noise_texture": "Overlay opacity 0.03 for analog feel",
+    "animations": {
+      "spin": "Slow rotation for playing vinyls",
+      "pulse": "Beat-synced pulsing for BPM indicators",
+      "slide": "Smooth transitions for library drawer"
     }
   },
   "image_urls": {
-    "background_texture": {
-      "url": "https://images.pexels.com/photos/744323/pexels-photo-744323.jpeg",
-      "description": "Dark studio mixing console. Use as a subtle background overlay with low opacity (10-20%) and multiply blend mode.",
-      "category": "background"
-    },
-    "accent_graphic": {
-      "url": "https://images.unsplash.com/photo-1669479412055-103edfb64cc4",
-      "description": "Abstract neon lines. Use for 'Empty State' or 'Processing' visuals.",
-      "category": "illustration"
-    }
+    "album_art": [
+      "https://images.unsplash.com/photo-1769123014694-de11a58232a3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMG5lb24lMjBhbGJ1bSUyMGFydHxlbnwwfHx8fDE3Njk4Njk0OTJ8MA&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1764936510087-e113d6da4af9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwyfHxhYnN0cmFjdCUyMG5lb24lMjBhbGJ1bSUyMGFydHxlbnwwfHx8fDE3Njk4Njk0OTJ8MA&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1768936919089-857e18c38cf5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMG5lb24lMjBhbGJ1bSUyMGFydHxlbnwwfHx8fDE3Njk4Njk0OTJ8MA&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1769122489732-53a8c8aaf112?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHw0fHxhYnN0cmFjdCUyMG5lb24lMjBhbGJ1bSUyMGFydHxlbnwwfHx8fDE3Njk4Njk0OTJ8MA&ixlib=rb-4.1.0&q=85"
+    ],
+    "vinyl_texture": "https://images.unsplash.com/photo-1766353863068-ebf6caa432ff?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzZ8MHwxfHNlYXJjaHwxfHx2aW55bCUyMHJlY29yZCUyMHRvcCUyMHZpZXd8ZW58MHx8fHwxNzY5ODY5NDk0fDA&ixlib=rb-4.1.0&q=85",
+    "community_bg": "https://images.unsplash.com/photo-1744313930610-1649242d1fcd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwxfHxuaWdodCUyMGNsdWIlMjBjcm93ZCUyMHBhcnR5fGVufDB8fHx8MTc2OTg2OTQ5N3ww&ixlib=rb-4.1.0&q=85"
   },
   "instructions_to_main_agent": [
-    "1. SETUP: Install 'Unbounded' and 'Manrope' and 'JetBrains Mono' fonts via Google Fonts in index.html or CSS.",
-    "2. THEME: Force DARK MODE. The app should not have a light mode. Hardcode dark classes if necessary or set default.",
-    "3. LAYOUT: Use a 'Bento Grid' for the results page. BPM on the left, Waveform spanning full width, Sync Score prominent on the right.",
-    "4. INTERACTION: The Upload Button is the 'Hero' of the initial state. Make it massive and tactile.",
-    "5. VISUALS: Use the 'Tracing Beam' effect (animated border gradient) for the active file being analyzed.",
-    "6. FEEDBACK: When sync is 'Green', the entire UI should subtly pulse with a neon green glow. When 'Red', a glitch effect or red pulse.",
-    "7. DO NOT use standard Shadcn cards without heavy customization. Remove shadows, add 1px borders, use obsidian backgrounds."
+    "1. REFACTOR LAYOUT: Convert the main mixer view to a vertical flex column. Track 1 Top, Track 2 Bottom.",
+    "2. REPLACE WAVEFORM: Remove the circular '.waveform-ring' and implement a horizontal scrollable waveform div below each vinyl.",
+    "3. RESIZE VINYLS: Adjust vinyl size to be smaller (approx 180px-220px) to fit vertically without scrolling the mixer controls off-screen.",
+    "4. THUMB CONTROLS: Move the 'Magic Mix', 'Play', and 'Preview' buttons to a fixed or sticky bottom control bar.",
+    "5. SYNC INDICATOR: Place the Sync % and Bridge visually BETWEEN the two decks.",
+    "6. DATA DISPLAY: Move BPM and Time indicators to the SIDE of the vinyls (left/right) rather than inside or hidden, for instant readability.",
+    "7. PRESERVE NEON: Maintain the existing color variables and glow effects defined in index.css.",
+    "8. USE SHADCN: Use shadcn components for any new dialogs, dropdowns, or sliders (crossfader).",
+    "9. DATA-TESTID: Ensure all interactive elements have data-testid attributes."
   ],
   "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
-    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
     "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
     "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
     "Create depth through layered design elements with z-index hierarchy",
     "Use glass-morphism effects with backdrop filters (12-24px blur)",
-    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
-    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms.",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file.",
     "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
-    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
-    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects.",
     "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
     "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
-    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN",
+    "Main agent relies on these image URLs. Missing categories = main agent will use placeholder text which is FORBIDDEN",
     "Prioritize using pre-existing components from src/components/ui when applicable",
-    "Create new components that match the style and conventions of existing components when needed",
-    "Examine existing components to understand the project's component patterns before creating new ones",
-    "Components MUST use named exports (export const ComponentName = ...)",
-    "Pages MUST use default exports (export default function PageName() {...})",
-    "Use 'sonner' for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+    "Components MUST use named exports",
+    "Pages MUST use default exports",
+    "Use sonner for toasts"
   ]
 }
