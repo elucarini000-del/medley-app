@@ -902,11 +902,13 @@ const AppRouter = () => {
     return stored ? JSON.parse(stored) : null;
   });
 
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
+  // Check if we're handling auth callback
+  const isAuthCallback = location.hash?.includes('session_id=');
 
   useEffect(() => {
+    // Skip session check if handling auth callback
+    if (isAuthCallback) return;
+    
     const checkSession = async () => {
       try {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
@@ -918,7 +920,7 @@ const AppRouter = () => {
       }
     };
     checkSession();
-  }, []);
+  }, [isAuthCallback]);
 
   const handleLogout = async () => {
     try {
@@ -930,6 +932,11 @@ const AppRouter = () => {
     setUser(null);
     toast.success("Logged out");
   };
+
+  // Handle auth callback after all hooks
+  if (isAuthCallback) {
+    return <AuthCallback />;
+  }
 
   return (
     <>
