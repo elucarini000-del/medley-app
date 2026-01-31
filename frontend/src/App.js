@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music, Play, Pause, Save, Target, LogIn, LogOut, User, Plus, Wand2 } from "lucide-react";
+import { Upload, Loader2, Volume2, VolumeX, RotateCcw, Sparkles, Download, Settings, ChevronDown, ChevronUp, Share2, Heart, Bot, Music, Play, Pause, Save, Target, LogIn, LogOut, User, Plus, Wand2, SkipBack } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 
