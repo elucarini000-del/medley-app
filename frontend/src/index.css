@@ -266,13 +266,26 @@ html, body {
 }
 
 /* ============================================
-   TRACK INFO PANEL (BPM + Timer)
+   TRACK INFO PANEL (BPM + Timer + Controls)
    ============================================ */
 .track-info-panel {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.track-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.info-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .track-info-panel.track-1 .info-bpm .info-value {
@@ -307,6 +320,63 @@ html, body {
   font-family: 'JetBrains Mono', monospace;
   font-size: 1rem;
   font-weight: 400;
+}
+
+/* ============================================
+   TRACK CONTROLS (Play/Pause + Restart)
+   ============================================ */
+.track-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.track-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+  background: var(--surface-highlight);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.track-btn:active:not(.disabled) {
+  transform: scale(0.92);
+}
+
+.track-btn.disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.restart-btn:hover:not(.disabled) {
+  border-color: var(--electric-blue);
+  color: var(--electric-blue);
+}
+
+.play-pause-btn:hover:not(.disabled) {
+  border-color: var(--neon-green);
+  background: var(--neon-green);
+  color: var(--void);
+}
+
+.track-1 .play-pause-btn.playing {
+  border-color: var(--deep-purple);
+  background: var(--deep-purple);
+  color: white;
+  box-shadow: 0 0 15px rgba(112, 0, 255, 0.5);
+}
+
+.track-2 .play-pause-btn.playing {
+  border-color: var(--neon-green);
+  background: var(--neon-green);
+  color: var(--void);
+  box-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
 }
 
 .playing-indicator {
