@@ -256,6 +256,29 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - MAGIC MIX: Auto BPM sync + combined preview
   - TikTok/IG Export: Final export after editing
 
+### Phase 16: Play/Pause Resume & Magic Mix Enhancements (Feb 2026)
+- **Play/Pause Resume Fix**:
+  - FIXED: Play after Pause now RESUMES from paused position (not restart)
+  - Removed incorrect `audio.currentTime = rotation` line in toggleTrack functions
+  - Audio element naturally remembers paused position via HTML5 audio API
+- **Vinyl Sync During Playback**:
+  - Added `timeupdate` event listeners to sync vinyl rotation with audio
+  - Waveform playhead now updates in real-time during playback
+  - Visual feedback matches actual audio position
+- **Magic Mix BPM Sync Enhancement**:
+  - Improved algorithm: weighted average favoring higher BPM (90/10 split)
+  - Minimizes time-stretch artifacts by favoring less processing
+  - Clamped to ±20% adjustment to prevent pitch artifacts
+- **Gain Normalization**:
+  - Backend analysis now includes `rms_db` (RMS loudness in dB)
+  - Magic Mix calculates gain adjustments to balance volume between tracks
+  - Frontend applies normalized gains during preview
+  - Backend export applies gain adjustments via dB volume control
+  - Gain clamped to 0.5x-2.0x to prevent distortion
+- **Export Gains**:
+  - Added `track1_gain` and `track2_gain` parameters to export API
+  - Export applies same gain normalization as preview for perfect match
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
