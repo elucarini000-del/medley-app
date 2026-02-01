@@ -480,6 +480,37 @@ const Home = ({ user }) => {
   useEffect(() => { if (audio1Ref.current) audio1Ref.current.playbackRate = bpm1Adjustment; }, [bpm1Adjustment]);
   useEffect(() => { if (audio2Ref.current) audio2Ref.current.playbackRate = bpm2Adjustment; }, [bpm2Adjustment]);
 
+  // Sync vinyl rotation with audio playback position
+  useEffect(() => {
+    const audio1 = audio1Ref.current;
+    if (!audio1 || !analysis1) return;
+    
+    const handleTimeUpdate = () => {
+      if (isPlaying1 && analysis1.duration > 0) {
+        const newRotation = (audio1.currentTime / analysis1.duration) * 360;
+        setRotation1(newRotation);
+      }
+    };
+    
+    audio1.addEventListener('timeupdate', handleTimeUpdate);
+    return () => audio1.removeEventListener('timeupdate', handleTimeUpdate);
+  }, [analysis1, isPlaying1]);
+
+  useEffect(() => {
+    const audio2 = audio2Ref.current;
+    if (!audio2 || !analysis2) return;
+    
+    const handleTimeUpdate = () => {
+      if (isPlaying2 && analysis2.duration > 0) {
+        const newRotation = (audio2.currentTime / analysis2.duration) * 360;
+        setRotation2(newRotation);
+      }
+    };
+    
+    audio2.addEventListener('timeupdate', handleTimeUpdate);
+    return () => audio2.removeEventListener('timeupdate', handleTimeUpdate);
+  }, [analysis2, isPlaying2]);
+
   // Check alignment
   const checkAlignment = useCallback((rot1, rot2) => {
     if (!analysis1 || !analysis2) return;
