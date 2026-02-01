@@ -580,7 +580,21 @@ const Home = ({ user }) => {
       {/* Add Track Placeholder */}
       <AddTrackPlaceholder />
 
-      {/* My Mixes Section */}
+      {/* User's Saved Mixes (logged-in users) */}
+      <UserMixesSection 
+        user={user}
+        analysis1={analysis1}
+        analysis2={analysis2}
+        rotation1={rotation1}
+        rotation2={rotation2}
+        bpm1Adjustment={bpm1Adjustment}
+        bpm2Adjustment={bpm2Adjustment}
+        localSyncScore={localSyncScore}
+        file1={file1}
+        file2={file2}
+      />
+
+      {/* Community Mixes Section */}
       <MyMixesSection recipes={recipes} onLike={handleLikeRecipe} />
 
       {/* Toast Container */}
