@@ -428,6 +428,8 @@ const Home = ({ user }) => {
   const [crossfadeValue, setCrossfadeValue] = useState(50);
   const [bpm1Adjustment, setBpm1Adjustment] = useState(1.0);
   const [bpm2Adjustment, setBpm2Adjustment] = useState(1.0);
+  const [gain1, setGain1] = useState(1.0);  // Gain multiplier for Track 1
+  const [gain2, setGain2] = useState(1.0);  // Gain multiplier for Track 2
   const [recipes, setRecipes] = useState([]);
 
   // Refs
