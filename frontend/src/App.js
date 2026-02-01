@@ -712,7 +712,12 @@ const Home = ({ user }) => {
     audio2Ref.current.playbackRate = bpm2Adjustment;
     audio1Ref.current.currentTime = startTime1;
     audio2Ref.current.currentTime = startTime2;
-    audio1Ref.current.volume = 1;
+    
+    // Apply gain normalization to max volumes
+    const maxVol1 = gain1;
+    const maxVol2 = gain2;
+    
+    audio1Ref.current.volume = maxVol1;
     audio2Ref.current.volume = 0;
 
     audio1Ref.current.play();
@@ -726,20 +731,23 @@ const Home = ({ user }) => {
       const elapsed = (Date.now() - startTimestamp) / 1000;
 
       if (elapsed < 6) {
-        audio1Ref.current.volume = 1;
+        // Track 1 solo phase with normalized gain
+        audio1Ref.current.volume = maxVol1;
         audio2Ref.current.volume = 0;
       } else if (elapsed < 9) {
+        // Crossfade phase with normalized gains
         const fadeProgress = (elapsed - 6) / 3;
-        audio1Ref.current.volume = Math.max(0, 1 - fadeProgress);
-        audio2Ref.current.volume = Math.min(1, fadeProgress);
+        audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
+        audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
 
         if (elapsed < 6.1 && !isPlaying2) {
           audio2Ref.current.play();
           setIsPlaying2(true);
         }
       } else if (elapsed < 15) {
+        // Track 2 solo phase with normalized gain
         audio1Ref.current.volume = 0;
-        audio2Ref.current.volume = 1;
+        audio2Ref.current.volume = maxVol2;
       } else {
         stopPreview();
       }
