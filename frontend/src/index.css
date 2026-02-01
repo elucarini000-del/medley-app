@@ -549,6 +549,94 @@ html, body {
 }
 
 /* ============================================
+   SYNC AREA (Contains Sync Bridge + Volume Meter)
+   ============================================ */
+.sync-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+/* ============================================
+   VOLUME METER
+   ============================================ */
+.volume-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--obsidian);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  min-width: 120px;
+}
+
+.meter-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meter-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  min-width: 32px;
+}
+
+.meter-bar-container {
+  flex: 1;
+  height: 8px;
+  background: var(--surface-highlight);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.meter-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.05s ease-out;
+}
+
+.meter-bar-1 {
+  background: linear-gradient(90deg, var(--deep-purple), #9B59B6);
+  box-shadow: 0 0 8px rgba(112, 0, 255, 0.5);
+}
+
+.meter-bar-2 {
+  background: linear-gradient(90deg, var(--neon-green), #00FF88);
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+}
+
+.meter-ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.meter-tick {
+  position: absolute;
+  width: 1px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gain-indicator {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--electric-blue);
+  min-width: 28px;
+  text-align: right;
+}
+
+/* ============================================
    CONTROL BAR (Bottom Controls)
    ============================================ */
 .control-bar {
