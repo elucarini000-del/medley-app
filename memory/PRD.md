@@ -351,7 +351,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ My Mixes Section UI (save/view/delete user mixes)
 
 ### P1 (High Priority)
-- [ ] "My Mixes" Section: User-specific recipe management (only logged-in users can save/view their mixes)
+- [ ] Export to Device Gallery: Save MP3 directly to phone's media library
+- [ ] Loop section selection (mark in/out points)
+- [ ] Cue point markers
 - [ ] Export to Device Gallery: Save MP3 directly to phone's media library
 - [ ] Loop section selection (mark in/out points)
 - [ ] Cue point markers
