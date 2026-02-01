@@ -882,6 +882,324 @@ html, body {
 }
 
 /* ============================================
+   USER MIXES SECTION (My Mixes)
+   ============================================ */
+.user-mixes-section {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.save-mix-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: linear-gradient(135deg, var(--deep-purple), #9B59B6);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(112, 0, 255, 0.3);
+}
+
+.save-mix-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(112, 0, 255, 0.5);
+}
+
+.my-mixes-header {
+  padding: 0.75rem;
+  background: var(--obsidian);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.my-mixes-header .section-title {
+  margin-bottom: 0;
+}
+
+.empty-state {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+.my-mixes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.my-mix-card {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  gap: 0.75rem;
+}
+
+.mix-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-mix-card .mix-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.mix-tracks {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.mix-arrow {
+  color: var(--deep-purple);
+}
+
+.mix-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+
+.mix-bpm {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+}
+
+.mix-stats .mix-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+}
+
+.mix-score.high {
+  background: rgba(57, 255, 20, 0.15);
+  color: var(--neon-green);
+}
+
+.mix-score.medium {
+  background: rgba(45, 226, 230, 0.15);
+  color: var(--electric-blue);
+}
+
+.mix-score.low {
+  background: rgba(255, 0, 85, 0.15);
+  color: var(--signal-red);
+}
+
+.mix-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mix-action-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mix-action-btn.delete-btn:hover {
+  border-color: var(--signal-red);
+  color: var(--signal-red);
+  background: rgba(255, 0, 85, 0.1);
+}
+
+/* Save Modal */
+.save-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.save-modal {
+  width: 100%;
+  max-width: 400px;
+  background: var(--obsidian);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h4 {
+  margin: 0;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.close-btn:hover {
+  color: var(--text-primary);
+}
+
+.modal-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-body label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mix-name-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.mix-name-input:focus {
+  border-color: var(--deep-purple);
+}
+
+.mix-preview {
+  background: var(--surface-highlight);
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.preview-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.preview-label {
+  color: var(--text-secondary);
+  min-width: 50px;
+}
+
+.preview-bpm {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--deep-purple);
+}
+
+.preview-sync {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.preview-sync .sync-value {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--neon-green);
+  font-weight: 600;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.cancel-btn {
+  flex: 1;
+  padding: 0.75rem;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancel-btn:hover {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, var(--deep-purple), #9B59B6);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.confirm-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================
    AUTH CALLBACK
    ============================================ */
 .auth-callback {
