@@ -748,20 +748,61 @@ const Home = ({ user }) => {
     previewTimeoutRef.current = setTimeout(() => stopPreview(), 15500);
   };
 
-  // Magic Mix - Auto BPM sync + prepare export
+  // Magic Mix - Auto BPM sync + Gain normalization
   const handleMagicMix = () => {
     if (!analysis1 || !analysis2) return;
     
-    // Auto-match BPM
-    const targetBpm = (analysis1.bpm + analysis2.bpm) / 2;
-    const newBpm1 = Math.max(0.8, Math.min(1.2, targetBpm / analysis1.bpm));
-    const newBpm2 = Math.max(0.8, Math.min(1.2, targetBpm / analysis2.bpm));
+    // === BPM SYNC ===
+    // Match both tracks to the average BPM, but prefer the higher BPM track
+    // to avoid too much time-stretching which degrades quality
+    const bpm1 = analysis1.bpm;
+    const bpm2 = analysis2.bpm;
+    
+    // Calculate optimal target BPM (weighted toward the higher one to minimize stretch)
+    const targetBpm = Math.max(bpm1, bpm2) * 0.9 + Math.min(bpm1, bpm2) * 0.1;
+    
+    // Calculate adjustment ratios (clamped to ±20% to prevent pitch artifacts)
+    const newBpm1 = Math.max(0.8, Math.min(1.2, targetBpm / bpm1));
+    const newBpm2 = Math.max(0.8, Math.min(1.2, targetBpm / bpm2));
     setBpm1Adjustment(newBpm1);
     setBpm2Adjustment(newBpm2);
     
-    toast.success(`Magic Mix! BPM matched to ${targetBpm.toFixed(0)}`, { 
+    // === GAIN NORMALIZATION ===
+    // Use RMS dB values to balance volume levels between tracks
+    const rms1 = analysis1.rms_db || -20; // Default if not available
+    const rms2 = analysis2.rms_db || -20;
+    
+    // Target loudness: average of both tracks
+    const targetRms = (rms1 + rms2) / 2;
+    
+    // Calculate gain adjustments (convert dB difference to linear gain)
+    // Formula: gain = 10^((targetRms - trackRms) / 20)
+    const gainAdjust1 = Math.pow(10, (targetRms - rms1) / 20);
+    const gainAdjust2 = Math.pow(10, (targetRms - rms2) / 20);
+    
+    // Clamp to reasonable range (0.5x to 2.0x) to prevent distortion
+    const clampedGain1 = Math.max(0.5, Math.min(2.0, gainAdjust1));
+    const clampedGain2 = Math.max(0.5, Math.min(2.0, gainAdjust2));
+    setGain1(clampedGain1);
+    setGain2(clampedGain2);
+    
+    // Apply gains to audio elements
+    if (audio1Ref.current) audio1Ref.current.volume = clampedGain1;
+    if (audio2Ref.current) audio2Ref.current.volume = clampedGain2;
+    
+    // Show detailed feedback
+    const bpmDiff = Math.abs(bpm1 - bpm2);
+    const rmsDiff = Math.abs(rms1 - rms2);
+    
+    let description = `BPM: ${bpm1.toFixed(0)} & ${bpm2.toFixed(0)} → ${targetBpm.toFixed(0)}`;
+    if (rmsDiff > 3) {
+      description += ` | Volume balanced`;
+    }
+    
+    toast.success(`Magic Mix applied!`, { 
       icon: <Wand2 size={16} />,
-      description: "Now click 'TikTok/IG Export' to download!"
+      description: description,
+      duration: 4000
     });
   };
 
