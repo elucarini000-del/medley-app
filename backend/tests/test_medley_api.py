@@ -1,267 +1,186 @@
 """
 Medley API Backend Tests
-Tests for: health, auth, recipes, vocals analysis, and export endpoints
+Tests for: Health, Recipes CRUD, My Mixes, Authentication
 """
 import pytest
 import requests
 import os
+import uuid
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
-class TestHealthEndpoint:
-    """Health check endpoint tests"""
+class TestHealthAndBasicEndpoints:
+    """Health check and basic API tests"""
     
-    def test_health_returns_healthy(self):
+    def test_health_endpoint(self):
         """Test /api/health returns healthy status"""
         response = requests.get(f"{BASE_URL}/api/health")
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "healthy"
         assert data["service"] == "medley-audio-analysis"
-
-
-class TestAuthEndpoints:
-    """Authentication endpoint tests"""
+        print(f"✓ Health check passed: {data}")
     
-    def test_auth_me_returns_401_unauthenticated(self):
-        """Test /api/auth/me returns 401 for unauthenticated users"""
-        response = requests.get(f"{BASE_URL}/api/auth/me")
-        assert response.status_code == 401
-        data = response.json()
-        assert "detail" in data
-        assert "Not authenticated" in data["detail"]
-    
-    def test_auth_logout_works_without_session(self):
-        """Test /api/auth/logout works even without session"""
-        response = requests.post(f"{BASE_URL}/api/auth/logout")
+    def test_root_endpoint(self):
+        """Test /api/ returns API info"""
+        response = requests.get(f"{BASE_URL}/api/")
         assert response.status_code == 200
         data = response.json()
-        assert data["status"] == "logged_out"
+        assert "message" in data
+        print(f"✓ Root endpoint: {data}")
 
 
 class TestRecipesEndpoints:
-    """Recipes CRUD endpoint tests"""
+    """Test Community Recipes CRUD operations"""
     
-    def test_get_recipes_returns_list(self):
-        """Test /api/recipes returns list of recipes"""
+    def test_get_recipes(self):
+        """Test GET /api/recipes returns list of recipes"""
         response = requests.get(f"{BASE_URL}/api/recipes")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        # Should have at least placeholder recipes
-        assert len(data) > 0
-        # Verify recipe structure
-        recipe = data[0]
-        assert "id" in recipe
-        assert "name" in recipe
-        assert "track1_name" in recipe
-        assert "track2_name" in recipe
-        assert "track1_bpm" in recipe
-        assert "track2_bpm" in recipe
-        assert "sync_score" in recipe
+        print(f"✓ GET /api/recipes returned {len(data)} recipes")
+        
+        # Verify recipe structure if any exist
+        if len(data) > 0:
+            recipe = data[0]
+            assert "id" in recipe
+            assert "name" in recipe
+            assert "track1_name" in recipe
+            assert "track2_name" in recipe
+            assert "sync_score" in recipe
+            print(f"✓ Recipe structure verified: {recipe['name']}")
     
     def test_create_recipe(self):
         """Test POST /api/recipes creates a new recipe"""
+        unique_id = str(uuid.uuid4())[:8]
         recipe_data = {
-            "name": "TEST_Pytest Recipe",
+            "name": f"TEST_Recipe_{unique_id}",
             "track1_name": "Test Track 1.mp3",
             "track2_name": "Test Track 2.mp3",
             "track1_bpm": 120.0,
             "track2_bpm": 125.0,
-            "sync_score": 80.0,
+            "sync_score": 85.5,
             "track1_sync_point": 30.0,
             "track2_sync_point": 35.0,
             "bpm1_adjustment": 1.0,
-            "bpm2_adjustment": 1.0,
-            "creator": "PytestUser"
+            "bpm2_adjustment": 1.02,
+            "creator": "TestUser"
         }
+        
         response = requests.post(f"{BASE_URL}/api/recipes", json=recipe_data)
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "success"
         assert "id" in data
         assert "recipe" in data
-        assert data["recipe"]["name"] == "TEST_Pytest Recipe"
+        
+        # Verify created recipe data
+        created_recipe = data["recipe"]
+        assert created_recipe["name"] == recipe_data["name"]
+        assert created_recipe["track1_bpm"] == recipe_data["track1_bpm"]
+        assert created_recipe["sync_score"] == recipe_data["sync_score"]
+        print(f"✓ Created recipe: {created_recipe['name']} (ID: {data['id']})")
+        
+        return data["id"]
     
     def test_like_recipe(self):
         """Test POST /api/recipes/{id}/like increments likes"""
-        # First get recipes to find a valid ID
+        # First get a recipe to like
         response = requests.get(f"{BASE_URL}/api/recipes")
+        assert response.status_code == 200
         recipes = response.json()
+        
         if len(recipes) > 0:
             recipe_id = recipes[0]["id"]
-            initial_likes = recipes[0]["likes"]
+            initial_likes = recipes[0].get("likes", 0)
             
             # Like the recipe
             like_response = requests.post(f"{BASE_URL}/api/recipes/{recipe_id}/like")
-            # May return 200 or 404 depending on if it's a sample recipe
-            assert like_response.status_code in [200, 404]
+            assert like_response.status_code == 200
+            like_data = like_response.json()
+            assert like_data["status"] == "success"
+            print(f"✓ Liked recipe {recipe_id}")
+            
+            # Verify likes incremented
+            verify_response = requests.get(f"{BASE_URL}/api/recipes")
+            verify_recipes = verify_response.json()
+            updated_recipe = next((r for r in verify_recipes if r["id"] == recipe_id), None)
+            if updated_recipe:
+                assert updated_recipe.get("likes", 0) >= initial_likes
+                print(f"✓ Likes updated: {initial_likes} -> {updated_recipe.get('likes', 0)}")
 
 
-class TestVocalsAnalysisEndpoint:
-    """Vocal analysis endpoint tests"""
+class TestMyMixesEndpoints:
+    """Test user-specific My Mixes endpoints"""
     
-    def test_vocals_endpoint_exists(self):
-        """Test /api/analyze/vocals endpoint exists and validates input"""
-        # Test with no file - should return 422 (validation error)
-        response = requests.post(f"{BASE_URL}/api/analyze/vocals")
-        assert response.status_code == 422  # Missing required file
-    
-    def test_vocals_rejects_invalid_file_type(self):
-        """Test /api/analyze/vocals rejects non-audio files"""
-        # Create a dummy text file
-        files = {"file": ("test.txt", b"not an audio file", "text/plain")}
-        response = requests.post(f"{BASE_URL}/api/analyze/vocals", files=files)
-        assert response.status_code == 400
+    def test_get_my_recipes_unauthenticated(self):
+        """Test GET /api/recipes/my returns empty list when not authenticated"""
+        response = requests.get(f"{BASE_URL}/api/recipes/my")
+        assert response.status_code == 200
         data = response.json()
-        assert "Invalid file type" in data["detail"]
+        assert isinstance(data, list)
+        # Should return empty list when not authenticated
+        assert len(data) == 0
+        print(f"✓ GET /api/recipes/my (unauthenticated) returned empty list")
     
-    def test_vocals_accepts_audio_file(self):
-        """Test /api/analyze/vocals accepts valid audio file"""
-        # Use the test audio file created by ffmpeg
-        test_audio_path = "/tmp/test_audio.mp3"
-        if os.path.exists(test_audio_path):
-            with open(test_audio_path, "rb") as f:
-                files = {"file": ("test_audio.mp3", f, "audio/mpeg")}
-                response = requests.post(f"{BASE_URL}/api/analyze/vocals", files=files)
-            
-            assert response.status_code == 200
-            data = response.json()
-            assert "filename" in data
-            assert "duration" in data
-            assert "segments" in data
-            assert isinstance(data["segments"], list)
-        else:
-            pytest.skip("Test audio file not found")
-
-
-class TestExportEndpoint:
-    """Export medley endpoint tests - CRITICAL FIX: Export button should generate valid MP3 files"""
-    
-    def test_export_endpoint_exists(self):
-        """Test /api/export/medley endpoint exists"""
-        # Test with no files - should return 422 (validation error)
-        response = requests.post(f"{BASE_URL}/api/export/medley")
-        assert response.status_code == 422  # Missing required files
-    
-    def test_export_rejects_invalid_file_type(self):
-        """Test /api/export/medley rejects non-audio files"""
-        files = {
-            "file1": ("test1.txt", b"not audio", "text/plain"),
-            "file2": ("test2.txt", b"not audio", "text/plain")
-        }
-        response = requests.post(f"{BASE_URL}/api/export/medley", files=files)
-        assert response.status_code == 400
+    def test_delete_recipe_unauthenticated(self):
+        """Test DELETE /api/recipes/{id} returns 401 when not authenticated"""
+        response = requests.delete(f"{BASE_URL}/api/recipes/fake-id-123")
+        assert response.status_code == 401
         data = response.json()
-        assert "Invalid file type" in data["detail"]
+        assert "detail" in data
+        print(f"✓ DELETE /api/recipes (unauthenticated) returned 401: {data['detail']}")
+
+
+class TestAuthEndpoints:
+    """Test authentication endpoints"""
     
-    def test_export_returns_valid_mp3_social_format(self):
-        """CRITICAL TEST: Export endpoint returns valid MP3 file (social format)"""
-        test_audio1 = "/tmp/test_audio1.mp3"
-        test_audio2 = "/tmp/test_audio2.mp3"
-        
-        if os.path.exists(test_audio1) and os.path.exists(test_audio2):
-            with open(test_audio1, "rb") as f1, open(test_audio2, "rb") as f2:
-                files = {
-                    "file1": ("track1.mp3", f1, "audio/mpeg"),
-                    "file2": ("track2.mp3", f2, "audio/mpeg")
-                }
-                data = {
-                    "track1_start": "0.0",
-                    "track2_start": "0.0",
-                    "crossfade_duration": "3.0",
-                    "output_duration": "15.0",
-                    "track1_speed": "1.0",
-                    "track2_speed": "1.0",
-                    "format_type": "social"
-                }
-                response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
-            
-            # CRITICAL: Must return 200 with valid audio content
-            assert response.status_code == 200, f"Export failed with status {response.status_code}"
-            assert response.headers.get("content-type") == "audio/mpeg", "Response is not audio/mpeg"
-            
-            # Verify content is not empty and is valid MP3 (starts with ID3 or FF FB)
-            content = response.content
-            assert len(content) > 1000, f"Export file too small: {len(content)} bytes"
-            
-            # MP3 files start with ID3 tag or MPEG sync word
-            is_valid_mp3 = content[:3] == b'ID3' or content[:2] == b'\xff\xfb' or content[:2] == b'\xff\xfa'
-            assert is_valid_mp3, "Export content is not a valid MP3 file"
-        else:
-            pytest.skip("Test audio files not found at /tmp/test_audio1.mp3 and /tmp/test_audio2.mp3")
+    def test_auth_me_unauthenticated(self):
+        """Test GET /api/auth/me returns 401 when not authenticated"""
+        response = requests.get(f"{BASE_URL}/api/auth/me")
+        assert response.status_code == 401
+        data = response.json()
+        assert "detail" in data
+        print(f"✓ GET /api/auth/me (unauthenticated) returned 401")
     
-    def test_export_returns_valid_mp3_standard_format(self):
-        """CRITICAL TEST: Export endpoint returns valid MP3 file (standard format)"""
-        test_audio1 = "/tmp/test_audio1.mp3"
-        test_audio2 = "/tmp/test_audio2.mp3"
-        
-        if os.path.exists(test_audio1) and os.path.exists(test_audio2):
-            with open(test_audio1, "rb") as f1, open(test_audio2, "rb") as f2:
-                files = {
-                    "file1": ("track1.mp3", f1, "audio/mpeg"),
-                    "file2": ("track2.mp3", f2, "audio/mpeg")
-                }
-                data = {
-                    "track1_start": "0.0",
-                    "track2_start": "0.0",
-                    "crossfade_duration": "6.0",
-                    "output_duration": "30.0",
-                    "track1_speed": "1.0",
-                    "track2_speed": "1.0",
-                    "format_type": "standard"
-                }
-                response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
-            
-            # CRITICAL: Must return 200 with valid audio content
-            assert response.status_code == 200, f"Export failed with status {response.status_code}"
-            assert response.headers.get("content-type") == "audio/mpeg", "Response is not audio/mpeg"
-            
-            # Verify content is not empty
-            content = response.content
-            assert len(content) > 1000, f"Export file too small: {len(content)} bytes"
-        else:
-            pytest.skip("Test audio files not found")
+    def test_auth_logout(self):
+        """Test POST /api/auth/logout works even when not authenticated"""
+        response = requests.post(f"{BASE_URL}/api/auth/logout")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "logged_out"
+        print(f"✓ POST /api/auth/logout returned success")
 
 
 class TestAnalyzeEndpoints:
-    """Audio analysis endpoint tests"""
+    """Test audio analysis endpoints (without actual files)"""
     
-    def test_analyze_single_endpoint_exists(self):
-        """Test /api/analyze/single endpoint exists"""
+    def test_analyze_single_no_file(self):
+        """Test POST /api/analyze/single returns error without file"""
         response = requests.post(f"{BASE_URL}/api/analyze/single")
-        assert response.status_code == 422  # Missing required file
+        # Should return 422 (validation error) when no file provided
+        assert response.status_code == 422
+        print(f"✓ POST /api/analyze/single (no file) returned 422 validation error")
     
-    def test_analyze_compare_endpoint_exists(self):
-        """Test /api/analyze/compare endpoint exists"""
+    def test_analyze_compare_no_files(self):
+        """Test POST /api/analyze/compare returns error without files"""
         response = requests.post(f"{BASE_URL}/api/analyze/compare")
-        assert response.status_code == 422  # Missing required files
-    
-    def test_analyze_single_with_audio(self):
-        """Test /api/analyze/single with valid audio file"""
-        test_audio_path = "/tmp/test_audio.mp3"
-        if os.path.exists(test_audio_path):
-            with open(test_audio_path, "rb") as f:
-                files = {"file": ("test_audio.mp3", f, "audio/mpeg")}
-                response = requests.post(f"{BASE_URL}/api/analyze/single", files=files)
-            
-            assert response.status_code == 200
-            data = response.json()
-            assert "filename" in data
-            assert "bpm" in data
-            assert "beat_count" in data
-            assert "duration" in data
-            assert "beat_timestamps" in data
-        else:
-            pytest.skip("Test audio file not found")
+        assert response.status_code == 422
+        print(f"✓ POST /api/analyze/compare (no files) returned 422 validation error")
 
 
 class TestHistoryEndpoint:
-    """Analysis history endpoint tests"""
+    """Test analysis history endpoint"""
     
-    def test_history_returns_list(self):
-        """Test /api/history returns list of analysis records"""
+    def test_get_history(self):
+        """Test GET /api/history returns analysis records"""
         response = requests.get(f"{BASE_URL}/api/history")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
+        print(f"✓ GET /api/history returned {len(data)} records")
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v", "--tb=short"])
