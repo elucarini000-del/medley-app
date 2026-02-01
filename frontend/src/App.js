@@ -604,12 +604,12 @@ const Home = ({ user }) => {
   const toggleTrack1 = () => {
     if (!audio1Ref.current || !analysis1) return;
     if (isPlaying1) {
+      // Pause: Just pause the audio, don't change anything
       audio1Ref.current.pause();
       setIsPlaying1(false);
     } else {
-      // Set current position from vinyl rotation
-      const currentTime = (rotation1 / 360) * analysis1.duration;
-      audio1Ref.current.currentTime = currentTime;
+      // Resume: Just play from current audio position (don't seek)
+      // The audio element remembers where it was paused
       audio1Ref.current.playbackRate = bpm1Adjustment;
       audio1Ref.current.play();
       setIsPlaying1(true);
@@ -630,12 +630,12 @@ const Home = ({ user }) => {
   const toggleTrack2 = () => {
     if (!audio2Ref.current || !analysis2) return;
     if (isPlaying2) {
+      // Pause: Just pause the audio, don't change anything
       audio2Ref.current.pause();
       setIsPlaying2(false);
     } else {
-      // Set current position from vinyl rotation
-      const currentTime = (rotation2 / 360) * analysis2.duration;
-      audio2Ref.current.currentTime = currentTime;
+      // Resume: Just play from current audio position (don't seek)
+      // The audio element remembers where it was paused
       audio2Ref.current.playbackRate = bpm2Adjustment;
       audio2Ref.current.play();
       setIsPlaying2(true);
