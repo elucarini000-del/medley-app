@@ -55,7 +55,7 @@ const UserMixesSection = ({ user, analysis1, analysis2, rotation1, rotation2, bp
         bpm1_adjustment: bpm1Adjustment,
         bpm2_adjustment: bpm2Adjustment,
         creator: user?.name || "Anonymous",
-        user_id: user?.id
+        user_id: user?.user_id
       };
 
       const response = await axios.post(`${API}/recipes`, recipeData, { withCredentials: true });
