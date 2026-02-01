@@ -10,6 +10,7 @@ import SyncBridge from "./SyncBridge";
 import ControlBar from "./ControlBar";
 import AddTrackPlaceholder from "./AddTrackPlaceholder";
 import MyMixesSection from "./MyMixesSection";
+import UserMixesSection from "./UserMixesSection";
 import VolumeMeter from "./VolumeMeter";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
