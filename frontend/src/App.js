@@ -836,6 +836,8 @@ const Home = ({ user }) => {
     formData.append('output_duration', '15.0');
     formData.append('track1_speed', String(bpm1Adjustment));
     formData.append('track2_speed', String(bpm2Adjustment));
+    formData.append('track1_gain', String(gain1));  // Add gain normalization
+    formData.append('track2_gain', String(gain2));  // Add gain normalization
     formData.append('format_type', 'social');
 
     try {
