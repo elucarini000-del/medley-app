@@ -54,6 +54,7 @@ class AudioAnalysis(BaseModel):
     beat_count: int
     duration: float
     beat_timestamps: List[float]
+    rms_db: Optional[float] = None  # RMS loudness in dB for gain normalization
 
 
 class SyncResult(BaseModel):
