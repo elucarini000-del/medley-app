@@ -1,41 +1,126 @@
-<analysis>**original_problem_statement:** 
-The user wants to create a new project called Medley. The goal is to create an app for dancers and creators to mix songs.
+<analysis>**original_problem_statement:**
+The user wants to create a new project called Medley, an app for dancers and creators to mix songs. The project has evolved through several phases of feedback.
 
-PRODUCT REQUIREMENTS:
-1.  **Audio Analysis Engine**:
-    *   A Python backend with  and .
-    *   An API endpoint that accepts two uploaded MP3 files (up to 25MB each).
-    *   The engine must detect BPM, map the beat grid, and calculate a 'Sync Score' with a medium (50ms) threshold.
-    *   The API should return a status of green for sync and red for out-of-sync.
-2.  **UI/UX**:
-    *   Dark theme, music production style, with Neon Green, Deep Purple, and Electric Blue gradients.
-    *   Represent tracks as circular 'Vinyl Discs' where users can select song portions.
-    *   A 'Sync Bridge' (a vertical line) between the discs turns Neon Green on sync and snaps into place. It remains Red when not aligned.
-    *   Implement Snap-to-beat, waveform visualization, and a PERFECT SYNC badge.
-    *   Add advanced controls: a crossfader slider, a BPM matcher slider, and an export button.
-    *   Implement Centered Export for 15-second social media snippets (7.5s before/after the sync point).
-    *   Implement a Clean Switch transition logic (6s Track 1 -> 3s crossfade -> 6s Track 2).
-    *   Add a Saved Recipes section connected to a MongoDB database.
+**Initial PRODUCT REQUIREMENTS:**
+1.  **Audio Analysis Engine**: A Python backend using  and  to analyze two MP3 files, detect BPM, map beats, and calculate a 'Sync Score'.
+2.  **UI/UX**: A dark-themed UI with circular 'Vinyl Discs', a 'Sync Bridge' to show alignment, snap-to-beat, waveform visualization, and advanced controls (crossfader, BPM matcher).
+3.  **Core Functionality**: A Clean Switch transition logic (6s Track 1 -> 3s crossfade -> 6s Track 2) and a Centered Export for 15-second social media snippets.
+4.  **Data Persistence**: A Saved Recipes section connected to a MongoDB database.
+
+**Evolved PRODUCT REQUIREMENTS (from user feedback):**
+5.  **Mobile-First Vertical Layout**: The UI must be redesigned for mobile, with tracks arranged vertically, smaller vinyls (140px), horizontal scrolling waveforms, and a central control area for Magic Mix and preview buttons.
+6.  **Independent Track Controls**: Each track must have its own dedicated Play/Pause and Restart buttons to allow for independent cueing before mixing.
+7.  **Robust File Handling**: The analysis engine must support various audio formats (MP3, WAV, M4A, VBR) by pre-converting them with . Error messages must be specific.
+8.  **User Authentication**: Implement Continue with Google login. Access to the core app (uploading files) must be blocked for unauthenticated users.
+9.  **Export Perfection**: The exported audio must be *identical* to the 15s preview, including pitch-preserving time-stretching, precise start/end points, and crossfade timing.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a FastAPI backend and a React frontend. The backend handles audio analysis (BPM, beat grid), song exporting, and communicates with a MongoDB database to save/retrieve recipes (mixes). The frontend features an interactive UI with two vinyl discs for song manipulation, sliders for crossfading and BPM matching, and buttons for previewing and exporting mixes. The application is styled with a dark, neon theme as requested.
+A full-stack application with a FastAPI backend and a React frontend, built according to the user's mobile-first design.
+-   **Frontend**: A single-file () but component-structured React app featuring a vertical layout. It includes two track decks, each with its own vinyl, waveform display, BPM/timer, and independent Play/Pause/Restart controls. It has a central Sync Bridge, a master control bar, and Google authentication via Emergent's managed service.
+-   **Backend**: A FastAPI server that provides endpoints for:
+    -   Robust audio analysis of multiple formats (MP3, WAV, M4A) via an  pre-conversion step.
+    -   Vocal detection using .
+    -   A highly-refined export function that uses  for pitch-preserving time-stretching, ensuring the exported audio perfectly matches the frontend preview logic.
+    -   Saving and retrieving recipes from a MongoDB database.
+    -   Google Auth callback and session management.
 
-**Last working item**: 
-    - Last item agent was working: The agent was debugging a critical failure in the song export functionality. The user reported a Script error on the frontend when trying to export a mix with a high (98%) sync score. The agent investigated the backend logs and identified the root cause: the  library could not find the  executable, which is essential for its audio processing tasks.
-    - Status: IN PROGRESS
-    - Agent Testing Done: N
-    - Which testing method agent to use? both. The next agent should first verify the backend fix by restarting the server and attempting an export. Then, it should add robust error handling to the frontend to prevent generic script crashes and provide clear feedback to the user if the backend fails. Finally, the testing agent should be used to confirm the end-to-end flow.
+**Last working item**:
+    - Last item agent was working: Restoring independent playback controls. The agent added dedicated Play/Pause and Restart from beginning buttons for each track, ensuring users can cue up each track individually before using the master Preview Mix button.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? frontend testing agent
     - User Testing Done: N
 
-**All Pending/In progress Issue list**: 
-  - Issue 1:  Export function crashes on high-precision sync files (P0)
-  
-  Issues Detail:
-  - Issue 1: 
-     - **Description**: Exporting a mix results in a Script error on the frontend. Backend logs confirm the error , which crashes the export process.
-     - **Attempted fixes**: The agent re-installed  using Reading package lists...
+**All Pending/In progress Issue list**:
+- None. The previous critical bugs related to export crashes, sync mismatches, and flickering errors have been resolved and verified by the testing agent.
+
+**In progress Task List**:
+- None.
+
+**Upcoming and Future Tasks**
+- **Upcoming Tasks**:
+    - **P0: Implement Magic Mix Logic**:
+        - **Smart Sync**: Implement the function for the MAGIC MIX button that automatically matches the BPM of both tracks.
+        - **Gain Normalization**: Ensure consistent volume levels between Track 1 and Track 2 during the mix to avoid audio spikes.
+    - **P1: Implement My Mixes Section**:
+        - **UI**: Create a new section or view where a logged-in user can see their saved recipes.
+        - **Backend**: Modify the  endpoints to be user-specific, linking recipes to the logged-in user's ID.
+    - **P2: Implement Export to Device Gallery**: Add functionality to the export button to save the generated MP3 directly to the user's device photo/media gallery.
+
+- **Future Tasks**:
+    - **Multi-Track Concatenation**: Implement the Add another track to this Mix feature.
+    - **Smart Transition Suggestions**: Develop a feature that suggests the best timestamp to transition between tracks based on audio analysis (e.g., detecting hooks or drops).
+    - **Loop Markers**: Add draggable markers on the waveform for precise loop selection.
+    - **Audio Effects**: Add effects like reverb, echo, and filters.
+
+**Completed work in this session**
+- **Critical Bug Fixes**:
+    - **Export Stability**: Resolved recurring crashes caused by missing / dependencies and improved frontend error handling for failed API calls. (Multiple iterations)
+    - **Export/Preview Sync**: Rewrote the backend export logic multiple times to perfectly match the frontend preview, addressing issues with:
+        - Incorrect start/end timestamps.
+        - Mismatched time-stretching algorithms (now uses pitch-preserving ).
+    - **Vinyl Seek Logic**: Fixed flickering errors and crashes by adding  checks before audio seeking.
+- **Feature Implementation**:
+    - **Mobile-First Redesign**: Completely refactored the UI to a vertical, mobile-optimized layout with component-based architecture inside .
+    - **Independent Track Controls**: Restored individual Play/Pause and Restart buttons for each track deck.
+    - **Google Authentication**: Integrated Continue with Google login and enforced it, blocking file uploads for non-logged-in users.
+    - **Robust Audio Analysis**: Enhanced the backend to support MP3, WAV, M4A, and VBR files using an  pre-conversion step and providing detailed error messages.
+    - **Auto-Mute Feature**: Implemented backend vocal detection and a frontend toggle to automatically lower Track 1's volume when Track 2's vocals begin.
+- **Code Maintenance**:
+    - Updated  with all completed features.
+    - The monolithic  was internally refactored into a component-based structure (e.g., , ).
+
+**Earlier issues found/mentioned but not fixed**
+   - **Issue 1: Toast Notification Flakiness**:
+     - **Debug checklist**: The testing agent has repeatedly reported that it cannot find the toast notification component (), even though it seems to be correctly implemented. This might be a subtle rendering or timing issue. The next agent should investigate timing in tests, possibly wrapping toast-triggering actions in  or adding a small delay before assertions.
+     - **Why to solve this issue and what will be achieved with this?**: Ensures all user feedback mechanisms are reliable and that the test suite is 100% stable, preventing false negatives.
+     - **Should Test frontend/backend/both after fix**: frontend
+     - **Is recurring issue?**: Y
+
+**Known issue recurrence from previous fork**
+  - Not applicable.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Frontend**: React (, , ), , TailwindCSS, Axios for API calls. UI is structured into logical components within .
+- **Backend**: FastAPI, Librosa, Pydub, **** (for pitch-preserving time-stretch), Motor (async MongoDB),  for Google Auth.
+- **Database**: MongoDB for storing recipes.
+- **Authentication**: Emergent-managed Google OAuth 2.0 flow with JWT sessions.
+
+**key DB schema**
+  - : 
+  - : 
+  - : 
+
+**changes in tech stack**
+  - ****: Added to the backend for high-quality, pitch-preserving time-stretching, replacing the previous pitch-shifting method.
+  - ****: Added to the frontend to handle the auth callback route.
+
+**All files of reference**
+- : Heavily modified to improve analysis, perfect the export logic, and add authentication.
+- : Completely rewritten to implement the new mobile-first vertical UI. Contains all frontend components and logic.
+- : Completely rewritten to style the new mobile layout.
+- : Updated to reflect the latest state of the project.
+- : Contains the design specs for the vertical UI redesign.
+
+**Areas that need refactoring**:
+- **Split  into multiple files**: While the code inside  is now structured into React components (, , , etc.), they all live in a single 1000+ line file. The next refactoring step should be to extract these components into their own files under a  directory to improve maintainability.
+
+**key api endpoints**
+- : Analyzes a single audio file (MP3, WAV, M4A, etc.) and returns its properties.
+- : Takes two tracks and mix parameters, and returns a perfectly synced 15s MP3. Includes a  mode.
+- : Analyzes a track to find vocal segments.
+- : CRUD operations for saved mixes.
+- : Initiates the Google login flow.
+- : Handles the callback from Google to create a session.
+- : Verifies the current user's session.
+
+**Critical Info for New Agent**
+- ** Dependency is Fragile**: The application is critically dependent on  and . These have repeatedly disappeared from the system  after server restarts, causing analysis and export to fail. If you see audio processing errors, the first step is always to verify  is installed and accessible ( and Reading package lists...
 Building dependency tree...
 Reading state information...
 The following additional packages will be installed:
@@ -211,7 +296,7 @@ Get:116 http://deb.debian.org/debian bookworm/main arm64 mesa-vulkan-drivers arm
 Get:117 http://deb.debian.org/debian bookworm/main arm64 pocketsphinx-en-us all 0.8+5prealpha+1-15 [24.3 MB]
 Get:118 http://deb.debian.org/debian bookworm/main arm64 va-driver-all arm64 2.17.0-1 [12.8 kB]
 Get:119 http://deb.debian.org/debian bookworm/main arm64 vdpau-driver-all arm64 1.5-2 [4320 B]
-Fetched 88.4 MB in 2s (45.9 MB/s)
+Fetched 88.4 MB in 2s (36.7 MB/s)
 Selecting previously unselected package libva2:arm64.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 38194 files and directories currently installed.)
 Preparing to unpack .../000-libva2_2.17.0-1_arm64.deb ...
@@ -692,87 +777,9 @@ Setting up libavfilter8:arm64 (7:5.1.8-0+deb12u1) ...
 Setting up libavdevice59:arm64 (7:5.1.8-0+deb12u1) ...
 Setting up ffmpeg (7:5.1.8-0+deb12u1) ...
 Processing triggers for libc-bin (2.36-9+deb12u13) ...
-Processing triggers for libgdk-pixbuf-2.0-0:arm64 (2.42.10+dfsg-1+deb12u3) ... to ensure  is present and available in the system's PATH.
-     - **Next debug checklist**: 
-        1. Restart the backend service to apply the environment changes: backend: stopped
-backend: started.
-        2. Verify that  is now accessible from the command line by running /usr/bin/ffprobe.
-        3. Modify the  function in  to include a  block. On failure, it should display a user-friendly error message using the  component instead of crashing.
-        4. After implementing the frontend error handling, trigger an export from the UI again to confirm the fix. If it works, the file should download. If it fails, a toast message should appear.
-        5. Run the testing agent to perform a full regression test on the export functionality.
-     - **Why fix this issue and what will be achieved with the fix?**: The export functionality is a core feature of the application. Fixing this will allow users to download their created song mixes, which is the primary goal of the app.
-     - **Status**: IN PROGRESS
-     - **Is recurring issue?**: Y (Dependencies like  have caused issues previously).
-     - **Should Test frontend/backend/both after fix?**: both
-     - **Blocked on other issue**: None
-
-**In progress Task List**: 
-- None
-
-**Upcoming and Future Tasks**
-- **Upcoming Tasks**:
-  - **P1: Implement Auto-Mute Feature**: Add a feature that automatically lowers the volume of Track 1 as soon as Track 2's vocals begin, to ensure cleaner transitions. This was requested in message 158 but not yet implemented.
-- **Future Tasks**:
-  - **User Accounts**: Implement a user authentication system to allow users to save their own recipes and share them with the community.
-  - **Smart Transition Suggestions**: Develop a feature that suggests the best timestamp to transition between tracks based on audio analysis (e.g., detecting hooks or drops).
-
-**Completed work in this session**
-- List of all completed tasks with file and method name:
-  - Audio Analysis Engine (): Implemented BPM detection, beat grid mapping, and sync score calculation.
-  - Interactive Vinyl Disc UI (): Created the circular UI for track manipulation.
-  - Snap-to-Beat & Waveform Visualization (): Added core usability features for DJs.
-  - Advanced Controls (): Integrated Crossfader, BPM Matcher, and Export controls.
-  - MongoDB Integration for Recipes (): Replaced mock data with a persistent MongoDB connection for saving mixes.
-  - Centered & Clean Switch Export (): Refined the export logic to create clean, centered 15-second audio snippets.
-
-- **Recently completed**:
-  - Centered Export & Database Integration (DONE)
-  - Clean Switch Transition Logic (DONE)
-
-**Earlier issues found/mentioned but not fixed**
-   - **Issue 1: Toast Notification Flakiness**:
-     - **Debug checklist**: The testing agent has repeatedly reported that it cannot find the toast notification component (), even though the main agent has verified its presence in the code. This might be a subtle rendering or timing issue. The next agent should wrap toast-triggering actions in  if using React Testing Library or add a small delay before checking for the toast in an e2e test scenario.
-     - **Why to solve this issue and what will be achieved with this?**: While low priority, fixing this would ensure that all user feedback mechanisms are reliable and that the test suite is 100% stable, preventing false negatives.
-     - **Should Test frontend/backend/both after fix**: frontend
-     - **Is recurring issue?**: Y
-
-**Known issue recurrence from previous fork**
-  - Not applicable.
-
-**Code Architecture**
-
-
-**Key Technical Concepts**
-- **Frontend**: React, , , , TailwindCSS, DOM manipulation for audio playback and visualization.
-- **Backend**: FastAPI, Librosa (for audio analysis), Pydub (for audio manipulation like slicing and crossfading), Motor (for async MongoDB access).
-- **Database**: MongoDB for storing user-generated mixes (recipes).
-
-**key DB schema**
-  - : 
-
-**changes in tech stack**
-  - None
-
-**All files of reference**
-- : Contains all backend logic for audio analysis, file export, and database operations for recipes. It's the core of the application's functionality.
-- : A large, monolithic React component that manages the entire UI, state, and user interactions. It is the single source of truth for the frontend.
-- : Contains extensive custom CSS for the vinyl discs, animations, and overall dark theme.
-- : The project requirements document, updated after each major feature implementation.
-
-**Areas that need refactoring**:
-- ****: This file has grown to over 1000 lines and handles all state management, UI rendering, and API logic. It urgently needs to be broken down into smaller, manageable components (e.g., , , ).
-- **State Management**: The complex state is managed with numerous  hooks, leading to potential dependency issues. Refactoring to use  or a lightweight state management library would improve maintainability.
-- **CSS**: The CSS in  is entirely global. Migrating styles to CSS Modules or a CSS-in-JS solution alongside component refactoring would improve encapsulation.
-
-**key api endpoints**
-- : Uploads two audio files and returns their analysis data (BPM, beat grid, duration).
-- : Receives track data and sync parameters, processes the audio, and returns a final mixed MP3 file.
-- : Returns a list of all saved mixes from the MongoDB database.
-- : Saves a new mix to the database.
-
-**Critical Info for New Agent**
-- The application's audio processing is critically dependent on the  and  command-line tools. These tools have been a recurring source of file not found errors. Always ensure they are installed and accessible in the system's PATH before debugging audio-related issues.
-- The frontend in  is extremely large and complex. Be cautious when making changes to avoid introducing new bugs. A major refactor is recommended but should be treated as a separate, planned task.
+Processing triggers for libgdk-pixbuf-2.0-0:arm64 (2.42.10+dfsg-1+deb12u3) ...).
+- **Export Logic is Sacred**: The backend export logic in  has been meticulously crafted over several iterations to *exactly* match the frontend preview's behavior, including its specific timing offsets and pitch preservation. Do not alter it without fully understanding the history and the user's explicit requirement for a 1:1 match.
+- **Frontend is a Single File**: All UI components, state, and logic for the entire application are in . Be cautious when editing, and consider the recommendation to split it into smaller files.
 
 **documents and test reports created in this job**
 - 
@@ -785,24 +792,34 @@ backend: started.
 - 
 
 **Last 10 User Messages and any pending HUMAN messages**
-- **User Message**: I reached a 98% sync score, but when I clicked export, I got a Script error in bundle.js. Please fix the Export Function to handle high-precision sync files without crashing. Ensure that the 98% sync state is preserved so I dont lose this perfect alignment. After the fix, let me download the 15s TikTok/IG version of this specific mix." (Status: IN PROGRESS)
+1.  **Redesign Request:** User requested a complete mobile-first vertical UI redesign. (Status: COMPLETED)
+2.  **Restore Controls:** User asked to restore independent Play/Pause and add Restart buttons for each track. (Status: USER VERIFICATION PENDING)
+3.  **Restore Controls (Clarification):** User re-iterated the need for individual controls, confirming the vertical layout was good but the simplified controls were a regression. (Status: USER VERIFICATION PENDING)
+4.  **Analysis Errors:** User reported Error analyzing file for many uploads. (Status: COMPLETED)
+5.  **Critical Sync Bug:** User reported that Track 1 in the export started from 0:00, ignoring the vinyl position. (Status: COMPLETED)
+6.  **Export Crash:** User reported a Script error when clicking export, even after previous fixes. (Status: COMPLETED)
+7.  **Pitch Mismatch:** User noticed a texture and pitch difference between the preview and the export. (Status: COMPLETED)
+8.  **BPM Mismatch:** User reported the export was not applying the BPM time-stretching correctly. (Status: COMPLETED)
+9.  **Export Content Mismatch:** User reported the exported audio content did not match the 15s preview. (Status: COMPLETED)
+10. **Multiple Critical Bugs:** User reported flickering errors, a broken export, and a lack of login enforcement. (Status: COMPLETED)
 
 **Project Health Check:**
-- **Broken**: The core "Export" functionality is currently broken, preventing users from getting their final mixed audio file.
-- **Mocked**: None.
+- **Broken**: None. All core features are now stable after extensive bug fixing.
+- **Mocked**: The Add another track to this Mix button is a UI placeholder.
 
 **3rd Party Integrations**
-- None.
+- Emergent-managed Google Auth
 
 **Testing status**
   - Testing agent used after significant changes: YES
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
-  - Known regressions: 
-    - The export functionality worked previously but is now failing under specific conditions, making it a regression.
+  - Known regressions:
+    - The export functionality has been a recurring source of bugs (dependency issues, logic mismatches) but is currently stable.
+    - Individual track playback controls were removed during a redesign and subsequently restored at the user's request.
 
 **Credentials to test flow:**
-- None required.
+- Continue with Google button uses the platform's managed authentication. No credentials needed.
 
 **What agent forgot to execute**
-- The agent did not implement the **"Auto-Mute"** feature requested by the user in message 158. The request was to "automatically lower the volume of Track 1 as soon as Track 2s vocals start. The agent implemented the crossfade but missed this specific vocal-detection-based muting logic.</analysis>
+- **Gain Normalization**: As part of the Magic Mix request (Chat 443), the user asked for gain normalization to ensure consistent volume levels. This has not been implemented in the backend.</analysis>
