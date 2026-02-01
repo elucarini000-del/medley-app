@@ -239,6 +239,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Desktop: Centered with max-width 480px
 - **Dark Neon Theme**: Preserved purple/green accents with glow effects
 
+### Phase 15: Individual Track Controls (Jan 2026)
+- **Independent Playback**: Each track has its own Play/Pause button
+  - `toggleTrack1()` / `toggleTrack2()`: Play/pause individual track
+  - Playing Track 1 does NOT affect Track 2 (independent)
+- **Restart Buttons**: Each track has a "Restart from beginning" button
+  - `restartTrack1()` / `restartTrack2()`: Jump to 0:00 and reset vinyl rotation
+  - Uses SkipBack icon for intuitive "rewind to start" action
+- **TrackControls Component**: 44px circular buttons next to BPM/Timer
+  - Restart button (SkipBack icon) + Play/Pause button
+  - Disabled state when no track loaded
+  - Track 1: Purple glow when playing
+  - Track 2: Green glow when playing
+- **Master Controls Preserved**:
+  - Preview 15s: Play both tracks together for transition testing
+  - MAGIC MIX: Auto BPM sync + combined preview
+  - TikTok/IG Export: Final export after editing
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
