@@ -215,14 +215,20 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
         # Convert beat frames to timestamps (in seconds)
         beat_timestamps = librosa.frames_to_time(beat_frames, sr=sr).tolist()
         
-        logger.info(f"Analysis complete: {filename}, BPM={bpm:.1f}, beats={len(beat_timestamps)}, duration={duration:.1f}s")
+        # Calculate RMS loudness in dB for gain normalization
+        rms = librosa.feature.rms(y=y)[0]
+        rms_mean = np.mean(rms)
+        rms_db = float(20 * np.log10(rms_mean + 1e-10))  # Add small value to avoid log(0)
+        
+        logger.info(f"Analysis complete: {filename}, BPM={bpm:.1f}, beats={len(beat_timestamps)}, duration={duration:.1f}s, rms={rms_db:.1f}dB")
         
         return AudioAnalysis(
             filename=filename,
             bpm=round(bpm, 2),
             beat_count=len(beat_timestamps),
             duration=round(duration, 2),
-            beat_timestamps=beat_timestamps
+            beat_timestamps=beat_timestamps,
+            rms_db=round(rms_db, 2)
         )
     except HTTPException:
         raise
