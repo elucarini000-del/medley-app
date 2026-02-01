@@ -841,6 +841,7 @@ class Recipe(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     likes: int = 0
     creator: str = "Anonymous"
+    user_id: Optional[str] = None  # User ID for "My Mixes"
 
 
 class RecipeCreate(BaseModel):
@@ -855,6 +856,7 @@ class RecipeCreate(BaseModel):
     bpm1_adjustment: float = 1.0
     bpm2_adjustment: float = 1.0
     creator: str = "Anonymous"
+    user_id: Optional[str] = None  # User ID for "My Mixes"
 
 
 @api_router.get("/recipes")
