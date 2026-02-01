@@ -540,80 +540,62 @@ html, body {
 }
 
 /* ============================================
-   VOLUME METER
+   VOLUME METER (Slim Vertical Bars)
    ============================================ */
-.volume-meter {
+.volume-meter-slim {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--obsidian);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  min-width: 120px;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 6px;
+  height: 40px;
 }
 
-.meter-track {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.meter-label {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.6rem;
-  color: var(--text-secondary);
-  min-width: 32px;
-}
-
-.meter-bar-container {
-  flex: 1;
-  height: 8px;
-  background: var(--surface-highlight);
-  border-radius: 4px;
-  overflow: hidden;
-  position: relative;
-}
-
-.meter-bar {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.05s ease-out;
-}
-
-.meter-bar-1 {
-  background: linear-gradient(90deg, var(--deep-purple), #9B59B6);
-  box-shadow: 0 0 8px rgba(112, 0, 255, 0.5);
-}
-
-.meter-bar-2 {
-  background: linear-gradient(90deg, var(--neon-green), #00FF88);
-  box-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
-}
-
-.meter-ticks {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  pointer-events: none;
-}
-
-.meter-tick {
-  position: absolute;
-  width: 1px;
+.meter-column {
+  width: 6px;
   height: 100%;
   background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
 }
 
-.gain-indicator {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.55rem;
-  color: var(--electric-blue);
-  min-width: 28px;
-  text-align: right;
+.meter-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-radius: 3px;
+  transition: height 0.05s ease-out;
+}
+
+.meter-1 .meter-fill {
+  background: linear-gradient(to top, var(--deep-purple), #9B59B6);
+  box-shadow: 0 0 8px rgba(112, 0, 255, 0.6);
+}
+
+.meter-2 .meter-fill {
+  background: linear-gradient(to top, var(--neon-green), #00FF88);
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.6);
+}
+
+.meter-peak {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  transition: bottom 0.1s ease-out;
+}
+
+.meter-1 .meter-peak {
+  background: var(--deep-purple);
+  box-shadow: 0 0 4px var(--deep-purple);
+}
+
+.meter-2 .meter-peak {
+  background: var(--neon-green);
+  box-shadow: 0 0 4px var(--neon-green);
 }
 
 /* ============================================
