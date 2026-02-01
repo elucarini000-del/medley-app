@@ -313,22 +313,27 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Export rendering fix (ffmpeg)
 - ✅ Mandatory login enforcement
 - ✅ Export matches preview exactly (BPM + sync aligned)
+- ✅ Play/Pause Resume Fix
+- ✅ Magic Mix BPM Sync + Gain Normalization
 
 ### P1 (High Priority)
+- [ ] "My Mixes" Section: User-specific recipe management (only logged-in users can save/view their mixes)
+- [ ] Export to Device Gallery: Save MP3 directly to phone's media library
 - [ ] Loop section selection (mark in/out points)
 - [ ] Cue point markers
-- [ ] Save/load mix projects
 
 ### P2 (Nice to Have)
-- [ ] Multiple track support (3+ vinyls)
+- [ ] Multiple track support (3+ vinyls - "Add another track" button placeholder exists)
+- [ ] Smart Transition Suggestions (detect hooks/drops for optimal mix points)
 - [ ] Effects (reverb, echo, filter)
 - [ ] Share medley to social media
 
 ## Next Tasks
-1. User-specific recipe management (only logged-in users can save)
-2. Loop section markers for precise selection
-3. Cue point system for quick navigation
-4. Project save/load functionality
+1. "My Mixes" Section - Make `/api/recipes` user-specific, add UI to view saved mixes
+2. Export to Device Gallery - Save exported MP3 to phone gallery
+3. Loop section markers for precise selection
+4. Cue point system for quick navigation
+5. Refactor App.js - Split into separate component files under /components/
 
 ## API Endpoints Summary
 - `GET /api/health` - Service health check
