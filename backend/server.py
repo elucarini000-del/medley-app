@@ -721,6 +721,17 @@ async def export_medley(
         debug_info["processing"]["segment1_original_ms"] = len(segment1)
         debug_info["processing"]["segment2_original_ms"] = len(segment2)
         
+        # Apply gain normalization (convert linear gain to dB)
+        if track1_gain != 1.0:
+            gain_db1 = 20 * np.log10(track1_gain)
+            segment1 = segment1 + gain_db1  # pydub uses dB for volume adjustment
+            logger.info(f"Applied gain to Track 1: {gain_db1:.2f}dB (linear={track1_gain:.3f})")
+        
+        if track2_gain != 1.0:
+            gain_db2 = 20 * np.log10(track2_gain)
+            segment2 = segment2 + gain_db2  # pydub uses dB for volume adjustment
+            logger.info(f"Applied gain to Track 2: {gain_db2:.2f}dB (linear={track2_gain:.3f})")
+        
         # Apply PITCH-PRESERVING time stretch (matches browser playbackRate)
         if track1_speed != 1.0:
             segment1 = time_stretch_preserve_pitch(segment1, track1_speed)
