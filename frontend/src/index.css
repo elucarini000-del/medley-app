@@ -398,16 +398,20 @@ html, body {
 }
 
 /* ============================================
-   HORIZONTAL WAVEFORM (Touch Scrubbing)
+   HORIZONTAL WAVEFORM (Professional Neon Waves)
    ============================================ */
 .horizontal-waveform {
-  height: 48px;
-  background: var(--surface-highlight);
-  border-radius: 8px;
+  height: 56px;
+  background: linear-gradient(180deg, 
+    rgba(0, 0, 0, 0.3) 0%, 
+    var(--surface-highlight) 50%, 
+    rgba(0, 0, 0, 0.3) 100%);
+  border-radius: 10px;
   position: relative;
   overflow: hidden;
   cursor: pointer;
   touch-action: none;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .horizontal-waveform.active {
@@ -415,51 +419,25 @@ html, body {
 }
 
 .horizontal-waveform.purple {
-  border: 1px solid rgba(112, 0, 255, 0.3);
+  border: 1px solid rgba(112, 0, 255, 0.4);
+  box-shadow: 
+    inset 0 2px 8px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(112, 0, 255, 0.1);
 }
 
 .horizontal-waveform.green {
-  border: 1px solid rgba(57, 255, 20, 0.3);
+  border: 1px solid rgba(57, 255, 20, 0.4);
+  box-shadow: 
+    inset 0 2px 8px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(57, 255, 20, 0.1);
 }
 
-.waveform-bars {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 100%;
-  padding: 4px;
-  gap: 1px;
-}
-
-.waveform-bar-h {
-  flex: 1;
-  min-width: 2px;
-  background: rgba(112, 0, 255, 0.4);
-  border-radius: 1px;
-  transition: background 0.1s ease;
-}
-
-.horizontal-waveform.green .waveform-bar-h {
-  background: rgba(57, 255, 20, 0.4);
-}
-
-.waveform-bar-h.played {
-  background: var(--deep-purple);
-}
-
-.horizontal-waveform.green .waveform-bar-h.played {
-  background: var(--neon-green);
-}
-
-.waveform-playhead {
+.waveform-canvas {
   position: absolute;
   top: 0;
-  bottom: 0;
-  width: 2px;
-  background: white;
-  box-shadow: 0 0 10px white;
-  z-index: 2;
-  pointer-events: none;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .waveform-time-marker {
@@ -467,11 +445,13 @@ html, body {
   bottom: 4px;
   right: 8px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   color: var(--text-secondary);
-  background: var(--obsidian);
-  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 2px 8px;
   border-radius: 4px;
+  backdrop-filter: blur(4px);
+  z-index: 3;
 }
 
 /* ============================================
