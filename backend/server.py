@@ -603,6 +603,8 @@ async def export_medley(
     output_duration: float = Form(30.0),
     track1_speed: float = Form(1.0),
     track2_speed: float = Form(1.0),
+    track1_gain: float = Form(1.0),   # Gain normalization for Track 1
+    track2_gain: float = Form(1.0),   # Gain normalization for Track 2
     format_type: str = Form("standard"),
     debug: bool = Form(False)
 ):
@@ -612,6 +614,8 @@ async def export_medley(
     CRITICAL PARAMETERS:
     - track1_start: The END marker position (where Track 1 section ENDS in the original file)
     - track2_start: The START marker position (where Track 2 section BEGINS)
+    - track1_gain: Volume multiplier for Track 1 (for gain normalization)
+    - track2_gain: Volume multiplier for Track 2 (for gain normalization)
     
     The export extracts Track 1 from (track1_start - 9*speed) to track1_start
     """
@@ -621,6 +625,7 @@ async def export_medley(
     logger.info(f"track1_start (END marker): {track1_start}")
     logger.info(f"track2_start (START marker): {track2_start}")
     logger.info(f"track1_speed: {track1_speed}, track2_speed: {track2_speed}")
+    logger.info(f"track1_gain: {track1_gain}, track2_gain: {track2_gain}")
     logger.info(f"format_type: {format_type}")
     
     for f in [file1, file2]:
