@@ -961,12 +961,65 @@ async def save_recipe(recipe: RecipeCreate):
         track2_sync_point=recipe.track2_sync_point,
         bpm1_adjustment=recipe.bpm1_adjustment,
         bpm2_adjustment=recipe.bpm2_adjustment,
-        creator=recipe.creator
+        creator=recipe.creator,
+        user_id=recipe.user_id
     )
     doc = new_recipe.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     await db.recipes.insert_one(doc)
     return {"status": "success", "id": new_recipe.id, "recipe": new_recipe}
+
+
+@api_router.get("/recipes/my")
+async def get_my_recipes(request: Request):
+    """Get recipes saved by the current logged-in user."""
+    # Get session from cookie
+    session_token = request.cookies.get('session_token')
+    if not session_token:
+        return []
+    
+    # Look up session
+    session = await db.sessions.find_one({"session_id": session_token})
+    if not session:
+        return []
+    
+    # Get user's recipes
+    user_recipes = await db.recipes.find(
+        {"user_id": session.get("user_id")}, 
+        {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
+    
+    # Parse datetime strings
+    for recipe in user_recipes:
+        if isinstance(recipe.get('created_at'), str):
+            recipe['created_at'] = datetime.fromisoformat(recipe['created_at'].replace('Z', '+00:00'))
+    
+    return user_recipes
+
+
+@api_router.delete("/recipes/{recipe_id}")
+async def delete_recipe(recipe_id: str, request: Request):
+    """Delete a recipe (only if user owns it)."""
+    # Get session from cookie
+    session_token = request.cookies.get('session_token')
+    if not session_token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Look up session
+    session = await db.sessions.find_one({"session_id": session_token})
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    
+    # Delete only if user owns the recipe
+    result = await db.recipes.delete_one({
+        "id": recipe_id,
+        "user_id": session.get("user_id")
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Recipe not found or not owned by user")
+    
+    return {"status": "success", "deleted_id": recipe_id}
 
 
 @api_router.post("/recipes/{recipe_id}/like")
