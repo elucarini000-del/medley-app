@@ -285,12 +285,12 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Component structure now under `/app/frontend/src/components/`:
     - `Home.jsx` - Main application logic and state management
     - `CompactVinyl.jsx` - Vinyl disc with drag-to-seek
-    - `HorizontalWaveform.jsx` - Touch-scrollable waveform
+    - `HorizontalWaveform.jsx` - Professional neon canvas waveform with gradient fills
     - `TrackInfoPanel.jsx` - BPM and timer display
     - `TrackControls.jsx` - Play/Pause/Restart buttons
     - `SyncBridge.jsx` - Sync percentage indicator
     - `ControlBar.jsx` - Main controls (Play, Preview, Magic Mix)
-    - `VolumeMeter.jsx` - Real-time volume visualization
+    - `VolumeMeter.jsx` - Slim vertical volume bars
     - `MyMixesSection.jsx` - Community mixes display
     - `UserMixesSection.jsx` - User's saved mixes with save/delete
     - `AddTrackPlaceholder.jsx` - Future multi-track button
@@ -298,10 +298,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
     - `LoginButton.jsx` - Sign in/out button
   - Main `App.js` now only handles routing and auth state
 - **Volume Meter Visualization**:
-  - Added real-time volume meter near SYNC area
-  - Shows T1/T2 levels with purple/green bars
-  - Displays gain adjustment percentage when Magic Mix applied
-  - Subtle design that doesn't clutter vinyl space
+  - Slim vertical bars design (6px wide) next to sync area
+  - Purple gradient for T1, green gradient for T2 with glow effects
+  - Minimal footprint, doesn't clutter UI
 - **My Mixes Section UI**:
   - "Save This Mix" button appears when logged in and tracks loaded
   - Save modal with mix name input and preview
@@ -309,6 +308,25 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Delete functionality for user's own mixes
   - API endpoints: GET `/api/recipes/my`, DELETE `/api/recipes/{id}`
   - Recipes now have optional `user_id` field for ownership
+
+### Phase 18: Waveform Redesign & Bug Fixes (Feb 2026)
+- **Professional Neon Waveforms**:
+  - Completely rewrote HorizontalWaveform using HTML5 Canvas
+  - Smooth, fluid waveform curves (not bar charts)
+  - Mirrored waveform design (top/bottom reflection)
+  - Gradient fills: purple (#7000FF → #9B59B6) for T1, green (#39FF14 → #00FF88) for T2
+  - Neon glow effects on played sections
+  - White playhead with glow that moves during playback
+  - Played section brighter than unplayed (dimmed)
+- **Magic Mix Crash Fix**:
+  - Root cause: Missing ffmpeg and rubberband-cli after server restart
+  - Fix: Reinstalled system dependencies
+  - Verified Magic Mix button works without crashing
+- **Simplified Volume Meter**:
+  - Redesigned from horizontal bars to slim vertical columns
+  - Two 6px wide bars with gradient fills
+  - Peak indicators for visual feedback
+  - Minimal design that doesn't clutter the UI
 
 ## Prioritized Backlog
 
