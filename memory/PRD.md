@@ -279,6 +279,37 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Added `track1_gain` and `track2_gain` parameters to export API
   - Export applies same gain normalization as preview for perfect match
 
+### Phase 17: Codebase Refactoring & My Mixes UI (Feb 2026)
+- **Complete Codebase Refactoring**:
+  - Split monolithic `App.js` (1000+ lines) into 14 separate component files
+  - Component structure now under `/app/frontend/src/components/`:
+    - `Home.jsx` - Main application logic and state management
+    - `CompactVinyl.jsx` - Vinyl disc with drag-to-seek
+    - `HorizontalWaveform.jsx` - Touch-scrollable waveform
+    - `TrackInfoPanel.jsx` - BPM and timer display
+    - `TrackControls.jsx` - Play/Pause/Restart buttons
+    - `SyncBridge.jsx` - Sync percentage indicator
+    - `ControlBar.jsx` - Main controls (Play, Preview, Magic Mix)
+    - `VolumeMeter.jsx` - Real-time volume visualization
+    - `MyMixesSection.jsx` - Community mixes display
+    - `UserMixesSection.jsx` - User's saved mixes with save/delete
+    - `AddTrackPlaceholder.jsx` - Future multi-track button
+    - `AuthCallback.jsx` - Google OAuth callback handler
+    - `LoginButton.jsx` - Sign in/out button
+  - Main `App.js` now only handles routing and auth state
+- **Volume Meter Visualization**:
+  - Added real-time volume meter near SYNC area
+  - Shows T1/T2 levels with purple/green bars
+  - Displays gain adjustment percentage when Magic Mix applied
+  - Subtle design that doesn't clutter vinyl space
+- **My Mixes Section UI**:
+  - "Save This Mix" button appears when logged in and tracks loaded
+  - Save modal with mix name input and preview
+  - User's saved mixes list with track names, BPM, sync score
+  - Delete functionality for user's own mixes
+  - API endpoints: GET `/api/recipes/my`, DELETE `/api/recipes/{id}`
+  - Recipes now have optional `user_id` field for ownership
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
@@ -315,6 +346,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Export matches preview exactly (BPM + sync aligned)
 - ✅ Play/Pause Resume Fix
 - ✅ Magic Mix BPM Sync + Gain Normalization
+- ✅ Volume Meter Visualization
+- ✅ Codebase Refactoring (App.js split into components)
+- ✅ My Mixes Section UI (save/view/delete user mixes)
 
 ### P1 (High Priority)
 - [ ] "My Mixes" Section: User-specific recipe management (only logged-in users can save/view their mixes)
