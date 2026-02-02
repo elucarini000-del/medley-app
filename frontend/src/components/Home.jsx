@@ -716,6 +716,11 @@ const Home = ({ user }) => {
           trackNumber={1}
           isActive={audioReady1}
           color="purple"
+          inMarker={inMarker1}
+          outMarker={outMarker1}
+          onInMarkerChange={setInMarker1}
+          onOutMarkerChange={setOutMarker1}
+          showMarkers={showMarkers && !!analysis1}
         />
         {file1 && !audioReady1 && (
           <div className="loading-indicator">Loading audio...</div>
@@ -771,6 +776,11 @@ const Home = ({ user }) => {
           trackNumber={2}
           isActive={audioReady2}
           color="green"
+          inMarker={inMarker2}
+          outMarker={outMarker2}
+          onInMarkerChange={setInMarker2}
+          onOutMarkerChange={setOutMarker2}
+          showMarkers={showMarkers && !!analysis2}
         />
         {file2 && !audioReady2 && (
           <div className="loading-indicator">Loading audio...</div>
