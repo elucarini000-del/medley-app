@@ -1,126 +1,96 @@
 <analysis>**original_problem_statement:**
-The user wants to create a new project called Medley, an app for dancers and creators to mix songs. The project has evolved through several phases of feedback.
+The user wants to create a new project called Medley, an app for dancers and creators to mix songs.
 
-**Initial PRODUCT REQUIREMENTS:**
-1.  **Audio Analysis Engine**: A Python backend using  and  to analyze two MP3 files, detect BPM, map beats, and calculate a 'Sync Score'.
-2.  **UI/UX**: A dark-themed UI with circular 'Vinyl Discs', a 'Sync Bridge' to show alignment, snap-to-beat, waveform visualization, and advanced controls (crossfader, BPM matcher).
-3.  **Core Functionality**: A Clean Switch transition logic (6s Track 1 -> 3s crossfade -> 6s Track 2) and a Centered Export for 15-second social media snippets.
-4.  **Data Persistence**: A Saved Recipes section connected to a MongoDB database.
+**PRODUCT REQUIREMENTS:**
+1.  **Audio Analysis Engine**: A Python backend using  and  to analyze audio files, detect BPM, and map beats.
+2.  **UI/UX**: A dark-themed, mobile-first vertical UI with vinyl-style controls, draggable loop markers, and professional waveform visualizations.
+3.  **Core Functionality**:
+    -   A Magic Mix button that automatically syncs BPM and normalizes volume.
+    -   A Dynamic Speed Ramp where BPM sync only occurs during the crossfade transition, with tracks playing at their original speed otherwise.
+    -   A Clean Switch transition logic for a 15-second preview and export.
+    -   Draggable In/Out loop markers that snap to the nearest beat.
+4.  **Data Persistence**: A My Mixes section for users to save and view their creations, linked to a MongoDB database.
+5.  **User Authentication**: Continue with Google login to restrict access to core features.
+6.  **Robust File Handling**: Support for various audio formats (MP3, WAV, M4A) with  pre-conversion and specific error handling.
 
-**Evolved PRODUCT REQUIREMENTS (from user feedback):**
-5.  **Mobile-First Vertical Layout**: The UI must be redesigned for mobile, with tracks arranged vertically, smaller vinyls (140px), horizontal scrolling waveforms, and a central control area for Magic Mix and preview buttons.
-6.  **Independent Track Controls**: Each track must have its own dedicated Play/Pause and Restart buttons to allow for independent cueing before mixing.
-7.  **Robust File Handling**: The analysis engine must support various audio formats (MP3, WAV, M4A, VBR) by pre-converting them with . Error messages must be specific.
-8.  **User Authentication**: Implement Continue with Google login. Access to the core app (uploading files) must be blocked for unauthenticated users.
-9.  **Export Perfection**: The exported audio must be *identical* to the 15s preview, including pitch-preserving time-stretching, precise start/end points, and crossfade timing.
-
-**User's preferred language**: English
+**User's preferred language**: The user's recent messages are in Italian. The next agent MUST respond in Italian, while keeping technical terms in English as the user does (e.g., Magic Mix, BPM, waveform).
 
 **what currently exists?**
-A full-stack application with a FastAPI backend and a React frontend, built according to the user's mobile-first design.
--   **Frontend**: A single-file () but component-structured React app featuring a vertical layout. It includes two track decks, each with its own vinyl, waveform display, BPM/timer, and independent Play/Pause/Restart controls. It has a central Sync Bridge, a master control bar, and Google authentication via Emergent's managed service.
--   **Backend**: A FastAPI server that provides endpoints for:
-    -   Robust audio analysis of multiple formats (MP3, WAV, M4A) via an  pre-conversion step.
-    -   Vocal detection using .
-    -   A highly-refined export function that uses  for pitch-preserving time-stretching, ensuring the exported audio perfectly matches the frontend preview logic.
-    -   Saving and retrieving recipes from a MongoDB database.
-    -   Google Auth callback and session management.
+A full-stack application with a FastAPI backend and a React frontend. The codebase has been significantly refactored from a single  file into a component-based architecture with the main logic now in .
+
+-   **Frontend**: A mobile-first vertical UI. It features two track decks, each with a vinyl control, and a professional, ocean wave style waveform rendered on a canvas with Bezier curves. It includes independent track controls, a central control bar, and Google authentication. Robust state management () has been implemented to prevent crashes and ensure audio plays only when fully loaded.
+-   **Backend**: A FastAPI server providing endpoints for audio analysis (BPM, RMS for gain), vocal detection, and a highly refined export function using  for pitch-preserving time-stretching. It also handles user-specific recipe storage in MongoDB and Google Auth callbacks.
 
 **Last working item**:
-    - Last item agent was working: Restoring independent playback controls. The agent added dedicated Play/Pause and Restart from beginning buttons for each track, ensuring users can cue up each track individually before using the master Preview Mix button.
-    - Status: USER VERIFICATION PENDING
-    - Agent Testing Done: Y
-    - Which testing method agent to use? frontend testing agent
-    - User Testing Done: N
+- Last item agent was working: Implementing Dynamic Speed Ramp and Loop Markers with Smart Snap. The user wants the BPM sync to happen *only* during the crossfade transition, defined by draggable In/Out markers on the waveform. The agent started this by overwriting  to include marker logic and began adding the necessary state (, ) and a new preview function () to .
+- Status: IN PROGRESS
+- Agent Testing Done: N
+- Which testing method agent to use? frontend testing agent
+- User Testing Done: N
 
 **All Pending/In progress Issue list**:
-- None. The previous critical bugs related to export crashes, sync mismatches, and flickering errors have been resolved and verified by the testing agent.
+-   **Issue 1: Incomplete Dynamic Speed Ramp and Loop Markers Implementation (P0)**
+    -   **Description**: The user's latest request is to implement draggable In/Out loop markers that snap to the nearest beat. The Magic Mix and Preview features must use these markers to define the mix segment. Crucially, the BPM adjustment (speed ramp) should only be applied during the crossfade transition between the  point of Track 1 and the  point of Track 2, allowing the tracks to play at their original speed outside this zone.
+    -   **Attempted fixes**: The agent created a new version of  to handle marker rendering and dragging. It also started adding state and a new preview function () to  but did not complete the implementation or remove the old logic.
+    -   **Next debug checklist**:
+        1.  Resume work in .
+        2.  Fully implement the  function, ensuring it correctly calculates playback segments based on the  state.
+        3.  Implement the Dynamic Speed Ramp: The  of each audio element should only be adjusted to the target BPM during the crossfade period. Before and after, it should be .
+        4.  Implement the Smart Snap logic within . When a user drags a marker, its position should be snapped to the nearest timestamp in the  array provided by the backend analysis.
+        5.  Update the  function to pass the marker positions to the backend, so the exported audio matches the new dynamic preview.
+        6.  Update the backend  endpoint to accept and use the marker timestamps.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is the user's highest priority feature. It will give users precise creative control over their mixes and make the transitions sound more natural and professional.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Is recurring issue?**: N
 
 **In progress Task List**:
-- None.
+-   **Task 1: Complete the refactoring of audio playback logic in  (P0)**
+    -   **Where to resume**: The agent started replacing the old  function with  but left duplicate code. The last message () indicates this.
+    -   **What will be achieved with this?**: A clean, single, and robust function for handling all mix previews, which will prevent confusion and bugs.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: frontend
+    -   **Blocked on something**: Blocked on the completion of Issue 1.
 
 **Upcoming and Future Tasks**
-- **Upcoming Tasks**:
-    - **P0: Implement Magic Mix Logic**:
-        - **Smart Sync**: Implement the function for the MAGIC MIX button that automatically matches the BPM of both tracks.
-        - **Gain Normalization**: Ensure consistent volume levels between Track 1 and Track 2 during the mix to avoid audio spikes.
-    - **P1: Implement My Mixes Section**:
-        - **UI**: Create a new section or view where a logged-in user can see their saved recipes.
-        - **Backend**: Modify the  endpoints to be user-specific, linking recipes to the logged-in user's ID.
-    - **P2: Implement Export to Device Gallery**: Add functionality to the export button to save the generated MP3 directly to the user's device photo/media gallery.
-
-- **Future Tasks**:
-    - **Multi-Track Concatenation**: Implement the Add another track to this Mix feature.
-    - **Smart Transition Suggestions**: Develop a feature that suggests the best timestamp to transition between tracks based on audio analysis (e.g., detecting hooks or drops).
-    - **Loop Markers**: Add draggable markers on the waveform for precise loop selection.
-    - **Audio Effects**: Add effects like reverb, echo, and filters.
+-   **Upcoming Tasks**:
+    -   **P1: Implement My Mixes Section**: The backend API () and basic UI component () exist. This needs to be fully integrated and tested to ensure users can view their saved mixes.
+    -   **P2: Implement Export to Device Gallery**: Add functionality to the export button to save the generated MP3 directly to the user's device media gallery.
+-   **Future Tasks**:
+    -   Multi-Track Concatenation (Add another track).
+    -   Smart Transition Suggestions.
+    -   Audio Effects (Reverb, Echo).
 
 **Completed work in this session**
-- **Critical Bug Fixes**:
-    - **Export Stability**: Resolved recurring crashes caused by missing / dependencies and improved frontend error handling for failed API calls. (Multiple iterations)
-    - **Export/Preview Sync**: Rewrote the backend export logic multiple times to perfectly match the frontend preview, addressing issues with:
-        - Incorrect start/end timestamps.
-        - Mismatched time-stretching algorithms (now uses pitch-preserving ).
-    - **Vinyl Seek Logic**: Fixed flickering errors and crashes by adding  checks before audio seeking.
-- **Feature Implementation**:
-    - **Mobile-First Redesign**: Completely refactored the UI to a vertical, mobile-optimized layout with component-based architecture inside .
-    - **Independent Track Controls**: Restored individual Play/Pause and Restart buttons for each track deck.
-    - **Google Authentication**: Integrated Continue with Google login and enforced it, blocking file uploads for non-logged-in users.
-    - **Robust Audio Analysis**: Enhanced the backend to support MP3, WAV, M4A, and VBR files using an  pre-conversion step and providing detailed error messages.
-    - **Auto-Mute Feature**: Implemented backend vocal detection and a frontend toggle to automatically lower Track 1's volume when Track 2's vocals begin.
-- **Code Maintenance**:
-    - Updated  with all completed features.
-    - The monolithic  was internally refactored into a component-based structure (e.g., , ).
+-   **Critical Stability Fixes**:
+    -   Resolved fatal crashes during Magic Mix and 15s Preview by implementing robust state management (), error boundaries, and safe audio source handling ().
+    -   Fixed  and  dependency issues that repeatedly caused backend failures after server restarts.
+-   **Core Feature Implementation**:
+    -   **Play/Pause Resume**: Fixed the toggle buttons to correctly resume playback from the paused position.
+    -   **Gain Normalization**: Implemented RMS dB analysis on the backend and applied volume balancing during Magic Mix and export.
+-   **Major UI/UX Overhaul**:
+    -   **Code Refactoring**: Successfully refactored the monolithic  into a clean, component-based architecture (, , , etc.).
+    -   **Professional Waveform Rendering**: Iteratively redesigned the waveforms from simple bars to a professional ocean wave (moto ondoso) style using canvas and Bezier curves, with fluid neon glows and a semi-transparent fill, based on detailed user feedback.
+-   **Backend Enhancements**:
+    -   Added a user-specific  endpoint and updated the  schema to associate mixes with a .
 
 **Earlier issues found/mentioned but not fixed**
-   - **Issue 1: Toast Notification Flakiness**:
-     - **Debug checklist**: The testing agent has repeatedly reported that it cannot find the toast notification component (), even though it seems to be correctly implemented. This might be a subtle rendering or timing issue. The next agent should investigate timing in tests, possibly wrapping toast-triggering actions in  or adding a small delay before assertions.
-     - **Why to solve this issue and what will be achieved with this?**: Ensures all user feedback mechanisms are reliable and that the test suite is 100% stable, preventing false negatives.
-     - **Should Test frontend/backend/both after fix**: frontend
-     - **Is recurring issue?**: Y
+-   **Issue 1: Toast Notification Flakiness**
+    -   **Debug checklist**: The original handoff noted that the testing agent sometimes fails to find the  toast component. This might be a timing issue in tests. Investigate wrapping toast-triggering actions in  or adding a small delay before assertions in the test suite.
+    -   **Why to solve this issue and what will be achieved with this?**: Ensures all user feedback mechanisms are reliable and that the test suite is 100% stable.
+    -   **Should Test frontend/backend/both after fix**: frontend
+    -   **Is recurring issue?**: Y
 
 **Known issue recurrence from previous fork**
-  - Not applicable.
-
-**Code Architecture**
-
-
-**Key Technical Concepts**
-- **Frontend**: React (, , ), , TailwindCSS, Axios for API calls. UI is structured into logical components within .
-- **Backend**: FastAPI, Librosa, Pydub, **** (for pitch-preserving time-stretch), Motor (async MongoDB),  for Google Auth.
-- **Database**: MongoDB for storing recipes.
-- **Authentication**: Emergent-managed Google OAuth 2.0 flow with JWT sessions.
-
-**key DB schema**
-  - : 
-  - : 
-  - : 
-
-**changes in tech stack**
-  - ****: Added to the backend for high-quality, pitch-preserving time-stretching, replacing the previous pitch-shifting method.
-  - ****: Added to the frontend to handle the auth callback route.
-
-**All files of reference**
-- : Heavily modified to improve analysis, perfect the export logic, and add authentication.
-- : Completely rewritten to implement the new mobile-first vertical UI. Contains all frontend components and logic.
-- : Completely rewritten to style the new mobile layout.
-- : Updated to reflect the latest state of the project.
-- : Contains the design specs for the vertical UI redesign.
-
-**Areas that need refactoring**:
-- **Split  into multiple files**: While the code inside  is now structured into React components (, , , etc.), they all live in a single 1000+ line file. The next refactoring step should be to extract these components into their own files under a  directory to improve maintainability.
-
-**key api endpoints**
-- : Analyzes a single audio file (MP3, WAV, M4A, etc.) and returns its properties.
-- : Takes two tracks and mix parameters, and returns a perfectly synced 15s MP3. Includes a  mode.
-- : Analyzes a track to find vocal segments.
-- : CRUD operations for saved mixes.
-- : Initiates the Google login flow.
-- : Handles the callback from Google to create a session.
-- : Verifies the current user's session.
-
-**Critical Info for New Agent**
-- ** Dependency is Fragile**: The application is critically dependent on  and . These have repeatedly disappeared from the system  after server restarts, causing analysis and export to fail. If you see audio processing errors, the first step is always to verify  is installed and accessible ( and Reading package lists...
+-   **Issue recurrence in previous fork**: System dependencies for audio processing (, , ) have repeatedly disappeared from the environment's  after server restarts.
+-   **Recurrence count**: At least 3 times in this session.
+-   **Status**: RESOLVED (by re-installing each time), but the underlying cause of them disappearing is unknown. The next agent must be prepared to run Hit:1 http://deb.debian.org/debian bookworm InRelease
+Hit:2 http://deb.debian.org/debian bookworm-updates InRelease
+Hit:3 http://deb.debian.org/debian-security bookworm-security InRelease
+Hit:4 https://deb.nodesource.com/node_20.x nodistro InRelease
+Hit:5 https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 InRelease
+Reading package lists...
+Reading package lists...
 Building dependency tree...
 Reading state information...
 The following additional packages will be installed:
@@ -172,11 +142,11 @@ The following NEW packages will be installed:
   libvulkan1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libwebpmux3
   libx264-164 libxcb-shape0 libxcursor1 libxss1 libxv1 libxvidcore4 libzimg2
   libzmq5 libzvbi-common libzvbi0 mesa-va-drivers mesa-vdpau-drivers
-  mesa-vulkan-drivers ocl-icd-libopencl1 pocketsphinx-en-us shared-mime-info
-  va-driver-all vdpau-driver-all
-0 upgraded, 119 newly installed, 0 to remove and 0 not upgraded.
-Need to get 88.4 MB of archives.
-After this operation, 240 MB of additional disk space will be used.
+  mesa-vulkan-drivers ocl-icd-libopencl1 pocketsphinx-en-us rubberband-cli
+  shared-mime-info va-driver-all vdpau-driver-all
+0 upgraded, 120 newly installed, 0 to remove and 11 not upgraded.
+Need to get 88.5 MB of archives.
+After this operation, 241 MB of additional disk space will be used.
 Get:1 http://deb.debian.org/debian bookworm/main arm64 libva2 arm64 2.17.0-1 [65.2 kB]
 Get:2 http://deb.debian.org/debian bookworm/main arm64 libva-drm2 arm64 2.17.0-1 [16.3 kB]
 Get:3 http://deb.debian.org/debian bookworm/main arm64 libva-x11-2 arm64 2.17.0-1 [20.8 kB]
@@ -294,11 +264,12 @@ Get:114 http://deb.debian.org/debian bookworm/main arm64 mesa-va-drivers arm64 2
 Get:115 http://deb.debian.org/debian bookworm/main arm64 mesa-vdpau-drivers arm64 22.3.6-1+deb12u1 [2853 kB]
 Get:116 http://deb.debian.org/debian bookworm/main arm64 mesa-vulkan-drivers arm64 22.3.6-1+deb12u1 [3826 kB]
 Get:117 http://deb.debian.org/debian bookworm/main arm64 pocketsphinx-en-us all 0.8+5prealpha+1-15 [24.3 MB]
-Get:118 http://deb.debian.org/debian bookworm/main arm64 va-driver-all arm64 2.17.0-1 [12.8 kB]
-Get:119 http://deb.debian.org/debian bookworm/main arm64 vdpau-driver-all arm64 1.5-2 [4320 B]
-Fetched 88.4 MB in 2s (36.7 MB/s)
+Get:118 http://deb.debian.org/debian bookworm/main arm64 rubberband-cli arm64 3.1.2+dfsg0-1 [117 kB]
+Get:119 http://deb.debian.org/debian bookworm/main arm64 va-driver-all arm64 2.17.0-1 [12.8 kB]
+Get:120 http://deb.debian.org/debian bookworm/main arm64 vdpau-driver-all arm64 1.5-2 [4320 B]
+Fetched 88.5 MB in 2s (55.6 MB/s)
 Selecting previously unselected package libva2:arm64.
-(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 38194 files and directories currently installed.)
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 37768 files and directories currently installed.)
 Preparing to unpack .../000-libva2_2.17.0-1_arm64.deb ...
 Unpacking libva2:arm64 (2.17.0-1) ...
 Selecting previously unselected package libva-drm2:arm64.
@@ -649,11 +620,14 @@ Unpacking mesa-vulkan-drivers:arm64 (22.3.6-1+deb12u1) ...
 Selecting previously unselected package pocketsphinx-en-us.
 Preparing to unpack .../116-pocketsphinx-en-us_0.8+5prealpha+1-15_all.deb ...
 Unpacking pocketsphinx-en-us (0.8+5prealpha+1-15) ...
+Selecting previously unselected package rubberband-cli.
+Preparing to unpack .../117-rubberband-cli_3.1.2+dfsg0-1_arm64.deb ...
+Unpacking rubberband-cli (3.1.2+dfsg0-1) ...
 Selecting previously unselected package va-driver-all:arm64.
-Preparing to unpack .../117-va-driver-all_2.17.0-1_arm64.deb ...
+Preparing to unpack .../118-va-driver-all_2.17.0-1_arm64.deb ...
 Unpacking va-driver-all:arm64 (2.17.0-1) ...
 Selecting previously unselected package vdpau-driver-all:arm64.
-Preparing to unpack .../118-vdpau-driver-all_1.5-2_arm64.deb ...
+Preparing to unpack .../119-vdpau-driver-all_1.5-2_arm64.deb ...
 Unpacking vdpau-driver-all:arm64 (1.5-2) ...
 Setting up libgme0:arm64 (0.6.3-6) ...
 Setting up libssh-gcrypt-4:arm64 (0.10.6-0+deb12u2) ...
@@ -770,6 +744,7 @@ Setting up libchromaprint1:arm64 (1.5.1-2+b1) ...
 Setting up libavformat59:arm64 (7:5.1.8-0+deb12u1) ...
 Setting up libpulse0:arm64 (16.1+dfsg1-2+b1) ...
 Setting up libdecor-0-plugin-1-cairo:arm64 (0.1.1-2) ...
+Setting up rubberband-cli (3.1.2+dfsg0-1) ...
 Setting up libsdl2-2.0-0:arm64 (2.26.5+dfsg-1) ...
 Setting up libsphinxbase3:arm64 (0.8+5prealpha+1-16) ...
 Setting up libpocketsphinx3:arm64 (0.8+5prealpha+1-15) ...
@@ -777,49 +752,100 @@ Setting up libavfilter8:arm64 (7:5.1.8-0+deb12u1) ...
 Setting up libavdevice59:arm64 (7:5.1.8-0+deb12u1) ...
 Setting up ffmpeg (7:5.1.8-0+deb12u1) ...
 Processing triggers for libc-bin (2.36-9+deb12u13) ...
-Processing triggers for libgdk-pixbuf-2.0-0:arm64 (2.42.10+dfsg-1+deb12u3) ...).
-- **Export Logic is Sacred**: The backend export logic in  has been meticulously crafted over several iterations to *exactly* match the frontend preview's behavior, including its specific timing offsets and pitch preservation. Do not alter it without fully understanding the history and the user's explicit requirement for a 1:1 match.
-- **Frontend is a Single File**: All UI components, state, and logic for the entire application are in . Be cautious when editing, and consider the recommendation to split it into smaller files.
+Processing triggers for libgdk-pixbuf-2.0-0:arm64 (2.42.10+dfsg-1+deb12u3) ... if audio processing fails.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Frontend**: React (Hooks), , TailwindCSS, Axios. State is managed heavily within the  component. **Canvas API with Bezier curves** is used for the ocean wave waveform rendering.
+- **Backend**: FastAPI, Librosa, Pydub,  (for pitch-preserving time-stretch), Motor (async MongoDB).
+- **Authentication**: Emergent-managed Google OAuth 2.0 with JWT sessions.
+- **Audio State Management**: A key concept is using  events to set  state flags, ensuring UI controls are enabled only when audio is fully loaded and preventing race conditions/crashes.
+
+**key DB schema**
+-   : 
+-   : 
+-   : 
+
+**changes in tech stack**
+-   No new technologies were added, but the **Canvas API** is now used heavily in the frontend for custom rendering, replacing a simpler DOM-based approach for waveforms.
+
+**All files of reference**
+-   **/app/frontend/src/components/Home.jsx**: The new heart of the application, containing all primary state, audio logic, and effect handlers. Overwritten multiple times to enhance stability.
+-   **/app/frontend/src/components/HorizontalWaveform.jsx**: Completely rewritten multiple times to achieve the ocean wave aesthetic using canvas and Bezier curves. Contains logic for rendering waves, playhead, and now markers.
+-   **/app/frontend/src/App.js**: Refactored to be a simple router that wraps the  component in an .
+-   **/app/frontend/src/index.css**: Heavily modified to style the new components, waveforms, and layout spacing.
+-   **/app/backend/server.py**: Updated to add gain (RMS) to analysis, accept gain values in the export endpoint, and add the user-specific  endpoint.
+-   **/app/frontend/src/components/**: All newly created component files (11 total).
+
+**Areas that need refactoring**:
+-    is becoming a large God component again. The logic for the preview/mix could be extracted into a custom hook (e.g., ) to clean up the component.
+-   The preview logic in  is partially duplicated after the agent started implementing . This needs to be cleaned up by removing the old  logic.
+
+**key api endpoints**
+-   : Analyzes an audio file.
+-   : Exports a mixed 15s MP3.
+-   : Gets community recipes.
+-   : Saves a new recipe (now includes ).
+-   : **(New)** Gets recipes for the currently logged-in user.
+-   , , 
+
+**Critical Info for New Agent**
+-   **Italian Language**: You must communicate with the user in Italian.
+-   **Dependency Fragility**:  and  may disappear after a server restart. If audio analysis or export fails, your first debugging step is to run /usr/bin/ffmpeg and /usr/bin/rubberband. If they are missing, reinstall with Hit:1 http://deb.debian.org/debian bookworm InRelease
+Hit:2 http://deb.debian.org/debian bookworm-updates InRelease
+Hit:3 http://deb.debian.org/debian-security bookworm-security InRelease
+Hit:4 https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 InRelease
+Hit:5 https://deb.nodesource.com/node_20.x nodistro InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+ffmpeg is already the newest version (7:5.1.8-0+deb12u1).
+rubberband-cli is already the newest version (3.1.2+dfsg0-1).
+0 upgraded, 0 newly installed, 0 to remove and 11 not upgraded..
+-   **Waveform Aesthetics are Paramount**: The user is extremely specific about the ocean wave (moto ondoso) visual style. Do not regress this feature. The current implementation uses canvas with Bezier curves and is considered the correct approach.
+-   **Audio Stability is Key**: The previous agent implemented an  state flag system. This pattern is crucial to prevent crashes and should be maintained and extended. Never attempt to play audio without checking if its source is valid and it has fired the  event.
 
 **documents and test reports created in this job**
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
+-   /app/test_reports/iteration_14.json
+-   /app/test_reports/iteration_15.json
+-   /app/test_reports/iteration_16.json
+-   /app/test_reports/iteration_17.json
+-   /app/test_reports/iteration_18.json
+-   /app/test_reports/iteration_19.json
+-   /app/test_reports/iteration_20.json
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Redesign Request:** User requested a complete mobile-first vertical UI redesign. (Status: COMPLETED)
-2.  **Restore Controls:** User asked to restore independent Play/Pause and add Restart buttons for each track. (Status: USER VERIFICATION PENDING)
-3.  **Restore Controls (Clarification):** User re-iterated the need for individual controls, confirming the vertical layout was good but the simplified controls were a regression. (Status: USER VERIFICATION PENDING)
-4.  **Analysis Errors:** User reported Error analyzing file for many uploads. (Status: COMPLETED)
-5.  **Critical Sync Bug:** User reported that Track 1 in the export started from 0:00, ignoring the vinyl position. (Status: COMPLETED)
-6.  **Export Crash:** User reported a Script error when clicking export, even after previous fixes. (Status: COMPLETED)
-7.  **Pitch Mismatch:** User noticed a texture and pitch difference between the preview and the export. (Status: COMPLETED)
-8.  **BPM Mismatch:** User reported the export was not applying the BPM time-stretching correctly. (Status: COMPLETED)
-9.  **Export Content Mismatch:** User reported the exported audio content did not match the 15s preview. (Status: COMPLETED)
-10. **Multiple Critical Bugs:** User reported flickering errors, a broken export, and a lack of login enforcement. (Status: COMPLETED)
+1.  **User**: Magic Mix shows Applied but no audio plays. Preview crashes. **(Status: ADDRESSED)**
+2.  **User**: Fix stability, debug the backend  function, and add audio object safety checks. **(Status: ADDRESSED)**
+3.  **Agent**: (Finds issue is frontend audio handling, not backend). **(Status: COMPLETED)**
+4.  **Agent**: (Rewrites Home.jsx with  state and  listeners). **(Status: COMPLETED)**
+5.  **Agent**: (Tests and confirms Magic Mix and Preview now play audio without crashing). **(Status: COMPLETED)**
+6.  **Agent**: (Summarizes fix and declares success). **(Status: COMPLETED)**
+7.  **User**: Stability is perfect. Now, implement Dynamic Speed Ramp (BPM sync only during transition) and Loop Markers with smart-snapping. **(Status: IN PROGRESS)**
+8.  **Agent**: Understood. Starting implementation. **(Status: COMPLETED)**
+9.  **Agent**: (Overwrites  to add marker logic). **(Status: COMPLETED)**
+10. **Agent**: (Starts modifying  to add marker state and new dynamic preview logic). **(Status: IN PROGRESS)**
 
 **Project Health Check:**
-- **Broken**: None. All core features are now stable after extensive bug fixing.
-- **Mocked**: The Add another track to this Mix button is a UI placeholder.
+-   **Broken**: The Magic Mix and Preview features are currently broken because the implementation of Loop Markers is incomplete.
+-   **Mocked**: The Add another track to this Mix button is a UI placeholder.
 
 **3rd Party Integrations**
-- Emergent-managed Google Auth
+-   Emergent-managed Google Auth
 
 **Testing status**
-  - Testing agent used after significant changes: YES
-  - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: []
-  - Known regressions:
-    - The export functionality has been a recurring source of bugs (dependency issues, logic mismatches) but is currently stable.
-    - Individual track playback controls were removed during a redesign and subsequently restored at the user's request.
+-   Testing agent used after significant changes: YES
+-   Troubleshoot agent used after agent stuck in loop: NO
+-   Test files created: []
+-   Known regressions: None currently, but the in-progress work has temporarily broken core features.
 
 **Credentials to test flow:**
-- Continue with Google button uses the platform's managed authentication. No credentials needed.
+-   Continue with Google button uses the platform's managed authentication. No credentials needed.
 
 **What agent forgot to execute**
-- **Gain Normalization**: As part of the Magic Mix request (Chat 443), the user asked for gain normalization to ensure consistent volume levels. This has not been implemented in the backend.</analysis>
+-   The agent did not finish implementing the Dynamic Speed Ramp and Loop Markers feature.
+-   The agent left partially duplicated preview logic in  after starting the refactor to a new dynamic preview function. This needs to be cleaned up.
+-   The Toast Notification Flakiness issue from the initial handoff remains unaddressed.</analysis>
