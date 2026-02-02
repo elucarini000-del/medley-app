@@ -35,6 +35,8 @@ const Home = ({ user }) => {
   const [gain1, setGain1] = useState(1.0);
   const [gain2, setGain2] = useState(1.0);
   const [recipes, setRecipes] = useState([]);
+  const [audioUrl1, setAudioUrl1] = useState(null);
+  const [audioUrl2, setAudioUrl2] = useState(null);
 
   // Refs
   const audio1Ref = useRef(null);
