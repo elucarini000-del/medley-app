@@ -35,14 +35,16 @@ const Home = ({ user }) => {
   const [gain1, setGain1] = useState(1.0);
   const [gain2, setGain2] = useState(1.0);
   const [recipes, setRecipes] = useState([]);
-  const [audioUrl1, setAudioUrl1] = useState(null);
-  const [audioUrl2, setAudioUrl2] = useState(null);
+  const [audioReady1, setAudioReady1] = useState(false);
+  const [audioReady2, setAudioReady2] = useState(false);
 
   // Refs
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
   const previewTimeoutRef = useRef(null);
   const fadeIntervalRef = useRef(null);
+  const audioUrl1Ref = useRef(null);
+  const audioUrl2Ref = useRef(null);
 
   // Fetch recipes
   useEffect(() => {
@@ -57,93 +59,119 @@ const Home = ({ user }) => {
     fetchRecipes();
   }, []);
 
-  // Initialize audio elements with error handling
+  // Initialize audio elements
   useEffect(() => {
-    audio1Ref.current = new Audio();
-    audio2Ref.current = new Audio();
+    const a1 = new Audio();
+    const a2 = new Audio();
     
-    // Error handlers to prevent crashes
-    const handleError1 = (e) => {
+    a1.preload = 'auto';
+    a2.preload = 'auto';
+    
+    // Set up event listeners
+    a1.addEventListener('canplaythrough', () => setAudioReady1(true));
+    a2.addEventListener('canplaythrough', () => setAudioReady2(true));
+    a1.addEventListener('error', (e) => {
       console.error('Audio 1 error:', e);
+      setAudioReady1(false);
       setIsPlaying1(false);
-    };
-    const handleError2 = (e) => {
+    });
+    a2.addEventListener('error', (e) => {
       console.error('Audio 2 error:', e);
+      setAudioReady2(false);
       setIsPlaying2(false);
-    };
+    });
     
-    audio1Ref.current.addEventListener('error', handleError1);
-    audio2Ref.current.addEventListener('error', handleError2);
+    audio1Ref.current = a1;
+    audio2Ref.current = a2;
     
     return () => {
-      audio1Ref.current?.removeEventListener('error', handleError1);
-      audio2Ref.current?.removeEventListener('error', handleError2);
-      audio1Ref.current?.pause();
-      audio2Ref.current?.pause();
+      a1.pause();
+      a2.pause();
+      a1.src = '';
+      a2.src = '';
+      if (audioUrl1Ref.current) URL.revokeObjectURL(audioUrl1Ref.current);
+      if (audioUrl2Ref.current) URL.revokeObjectURL(audioUrl2Ref.current);
       if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
       if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
-      // Revoke blob URLs to prevent memory leaks
-      if (audioUrl1) URL.revokeObjectURL(audioUrl1);
-      if (audioUrl2) URL.revokeObjectURL(audioUrl2);
     };
   }, []);
 
-  // Update audio sources with proper URL management
+  // Update audio source for Track 1
   useEffect(() => {
-    if (file1 && audio1Ref.current) {
-      // Revoke old URL if exists
-      if (audioUrl1) URL.revokeObjectURL(audioUrl1);
-      const newUrl = URL.createObjectURL(file1);
-      setAudioUrl1(newUrl);
-      audio1Ref.current.src = newUrl;
-      audio1Ref.current.load();
+    if (!file1 || !audio1Ref.current) return;
+    
+    setAudioReady1(false);
+    
+    // Revoke old URL
+    if (audioUrl1Ref.current) {
+      URL.revokeObjectURL(audioUrl1Ref.current);
     }
+    
+    // Create new URL
+    const newUrl = URL.createObjectURL(file1);
+    audioUrl1Ref.current = newUrl;
+    audio1Ref.current.src = newUrl;
+    audio1Ref.current.load();
   }, [file1]);
 
+  // Update audio source for Track 2
   useEffect(() => {
-    if (file2 && audio2Ref.current) {
-      // Revoke old URL if exists
-      if (audioUrl2) URL.revokeObjectURL(audioUrl2);
-      const newUrl = URL.createObjectURL(file2);
-      setAudioUrl2(newUrl);
-      audio2Ref.current.src = newUrl;
-      audio2Ref.current.load();
+    if (!file2 || !audio2Ref.current) return;
+    
+    setAudioReady2(false);
+    
+    // Revoke old URL
+    if (audioUrl2Ref.current) {
+      URL.revokeObjectURL(audioUrl2Ref.current);
     }
+    
+    // Create new URL
+    const newUrl = URL.createObjectURL(file2);
+    audioUrl2Ref.current = newUrl;
+    audio2Ref.current.src = newUrl;
+    audio2Ref.current.load();
   }, [file2]);
 
-  // Update playback rates
-  useEffect(() => { if (audio1Ref.current) audio1Ref.current.playbackRate = bpm1Adjustment; }, [bpm1Adjustment]);
-  useEffect(() => { if (audio2Ref.current) audio2Ref.current.playbackRate = bpm2Adjustment; }, [bpm2Adjustment]);
-
-  // Sync vinyl rotation with audio playback position
+  // Update playback rates when BPM adjustment changes
   useEffect(() => {
-    const audio1 = audio1Ref.current;
-    if (!audio1 || !analysis1) return;
+    if (audio1Ref.current && audioReady1) {
+      audio1Ref.current.playbackRate = bpm1Adjustment;
+    }
+  }, [bpm1Adjustment, audioReady1]);
+
+  useEffect(() => {
+    if (audio2Ref.current && audioReady2) {
+      audio2Ref.current.playbackRate = bpm2Adjustment;
+    }
+  }, [bpm2Adjustment, audioReady2]);
+
+  // Sync vinyl rotation with audio playback
+  useEffect(() => {
+    if (!audio1Ref.current || !analysis1 || !isPlaying1) return;
     
     const handleTimeUpdate = () => {
-      if (isPlaying1 && analysis1.duration > 0) {
-        const newRotation = (audio1.currentTime / analysis1.duration) * 360;
+      if (analysis1.duration > 0) {
+        const newRotation = (audio1Ref.current.currentTime / analysis1.duration) * 360;
         setRotation1(newRotation);
       }
     };
     
-    audio1.addEventListener('timeupdate', handleTimeUpdate);
-    return () => audio1.removeEventListener('timeupdate', handleTimeUpdate);
+    audio1Ref.current.addEventListener('timeupdate', handleTimeUpdate);
+    return () => audio1Ref.current?.removeEventListener('timeupdate', handleTimeUpdate);
   }, [analysis1, isPlaying1]);
 
   useEffect(() => {
-    const audio2 = audio2Ref.current;
-    if (!audio2 || !analysis2) return;
+    if (!audio2Ref.current || !analysis2 || !isPlaying2) return;
     
     const handleTimeUpdate = () => {
-      if (isPlaying2 && analysis2.duration > 0) {
-        const newRotation = (audio2.currentTime / analysis2.duration) * 360;
+      if (analysis2.duration > 0) {
+        const newRotation = (audio2Ref.current.currentTime / analysis2.duration) * 360;
         setRotation2(newRotation);
       }
     };
     
-    audio2.addEventListener('timeupdate', handleTimeUpdate);
-    return () => audio2.removeEventListener('timeupdate', handleTimeUpdate);
+    audio2Ref.current.addEventListener('timeupdate', handleTimeUpdate);
+    return () => audio2Ref.current?.removeEventListener('timeupdate', handleTimeUpdate);
   }, [analysis2, isPlaying2]);
 
   // Check alignment
@@ -169,13 +197,13 @@ const Home = ({ user }) => {
 
       setLocalSyncScore(syncPercent);
       setIsAligned(syncPercent > 70);
-    } catch (e) { /* Ignore calculation errors */ }
+    } catch (e) { /* Ignore */ }
   }, [analysis1, analysis2]);
 
   // Rotation handlers
   const handleRotation1Change = useCallback((newRot, isSnap = false) => {
     setRotation1(newRot);
-    if (audio1Ref.current && analysis1 && audio1Ref.current.readyState >= 2) {
+    if (audio1Ref.current && audioReady1 && analysis1) {
       try {
         const newTime = (newRot / 360) * analysis1.duration;
         if (isFinite(newTime) && newTime >= 0 && newTime <= analysis1.duration) {
@@ -185,14 +213,14 @@ const Home = ({ user }) => {
             setTimeout(() => { if (!isPlaying1 && audio1Ref.current) audio1Ref.current.pause(); }, 500);
           }
         }
-      } catch (e) { /* Ignore seek errors */ }
+      } catch (e) { /* Ignore */ }
     }
     checkAlignment(newRot, rotation2);
-  }, [analysis1, isPlaying1, rotation2, checkAlignment]);
+  }, [analysis1, audioReady1, isPlaying1, rotation2, checkAlignment]);
 
   const handleRotation2Change = useCallback((newRot, isSnap = false) => {
     setRotation2(newRot);
-    if (audio2Ref.current && analysis2 && audio2Ref.current.readyState >= 2) {
+    if (audio2Ref.current && audioReady2 && analysis2) {
       try {
         const newTime = (newRot / 360) * analysis2.duration;
         if (isFinite(newTime) && newTime >= 0 && newTime <= analysis2.duration) {
@@ -202,10 +230,10 @@ const Home = ({ user }) => {
             setTimeout(() => { if (!isPlaying2 && audio2Ref.current) audio2Ref.current.pause(); }, 500);
           }
         }
-      } catch (e) { /* Ignore seek errors */ }
+      } catch (e) { /* Ignore */ }
     }
     checkAlignment(rotation1, newRot);
-  }, [analysis2, isPlaying2, rotation1, checkAlignment]);
+  }, [analysis2, audioReady2, isPlaying2, rotation1, checkAlignment]);
 
   const handleSnapComplete = useCallback(() => {
     checkAlignment(rotation1, rotation2);
@@ -228,6 +256,7 @@ const Home = ({ user }) => {
     if (!user) { requireLogin(); return; }
     setFile1(file);
     setAnalysis1(null);
+    setAudioReady1(false);
     await analyzeSingleTrack(file, setAnalysis1);
   };
 
@@ -235,6 +264,7 @@ const Home = ({ user }) => {
     if (!user) { requireLogin(); return; }
     setFile2(file);
     setAnalysis2(null);
+    setAudioReady2(false);
     await analyzeSingleTrack(file, setAnalysis2);
   };
 
@@ -253,14 +283,19 @@ const Home = ({ user }) => {
 
   // Playback controls
   const togglePlayback = () => {
+    if (!audioReady1 || !audioReady2) {
+      toast.error("Please wait for tracks to load");
+      return;
+    }
+    
     if (isPlaying1 || isPlaying2) {
       audio1Ref.current?.pause();
       audio2Ref.current?.pause();
       setIsPlaying1(false);
       setIsPlaying2(false);
     } else {
-      audio1Ref.current?.play();
-      audio2Ref.current?.play();
+      audio1Ref.current?.play().catch(console.error);
+      audio2Ref.current?.play().catch(console.error);
       setIsPlaying1(true);
       setIsPlaying2(true);
     }
@@ -268,53 +303,58 @@ const Home = ({ user }) => {
 
   // Individual Track 1 controls
   const toggleTrack1 = () => {
-    if (!audio1Ref.current || !analysis1) return;
+    if (!audio1Ref.current || !audioReady1) {
+      toast.error("Track 1 not ready");
+      return;
+    }
     if (isPlaying1) {
       audio1Ref.current.pause();
       setIsPlaying1(false);
     } else {
       audio1Ref.current.playbackRate = bpm1Adjustment;
-      audio1Ref.current.play();
+      audio1Ref.current.play().catch(console.error);
       setIsPlaying1(true);
     }
   };
 
   const restartTrack1 = () => {
-    if (!audio1Ref.current || !analysis1) return;
+    if (!audio1Ref.current || !audioReady1) return;
     setRotation1(0);
     audio1Ref.current.currentTime = 0;
     if (isPlaying1) {
-      audio1Ref.current.play();
+      audio1Ref.current.play().catch(console.error);
     }
     toast.success("Track 1 restarted", { icon: <SkipBack size={14} />, duration: 1500 });
   };
 
   // Individual Track 2 controls
   const toggleTrack2 = () => {
-    if (!audio2Ref.current || !analysis2) return;
+    if (!audio2Ref.current || !audioReady2) {
+      toast.error("Track 2 not ready");
+      return;
+    }
     if (isPlaying2) {
       audio2Ref.current.pause();
       setIsPlaying2(false);
     } else {
       audio2Ref.current.playbackRate = bpm2Adjustment;
-      audio2Ref.current.play();
+      audio2Ref.current.play().catch(console.error);
       setIsPlaying2(true);
     }
   };
 
   const restartTrack2 = () => {
-    if (!audio2Ref.current || !analysis2) return;
+    if (!audio2Ref.current || !audioReady2) return;
     setRotation2(0);
     audio2Ref.current.currentTime = 0;
     if (isPlaying2) {
-      audio2Ref.current.play();
+      audio2Ref.current.play().catch(console.error);
     }
     toast.success("Track 2 restarted", { icon: <SkipBack size={14} />, duration: 1500 });
   };
 
-  // Stop preview and clean up properly
+  // Stop preview and clean up
   const stopPreview = useCallback(() => {
-    // Clear all timers first
     if (fadeIntervalRef.current) {
       clearInterval(fadeIntervalRef.current);
       fadeIntervalRef.current = null;
@@ -324,7 +364,6 @@ const Home = ({ user }) => {
       previewTimeoutRef.current = null;
     }
     
-    // Stop audio playback
     if (audio1Ref.current) {
       audio1Ref.current.pause();
       audio1Ref.current.volume = 1;
@@ -339,180 +378,182 @@ const Home = ({ user }) => {
     setIsPreviewing(false);
   }, []);
 
-  // Preview 15s handler with proper cleanup
+  // Preview 15s handler - CRITICAL FIX: Check audio sources before playing
   const handlePreview15s = useCallback(() => {
-    if (!audio1Ref.current || !audio2Ref.current || !analysis1 || !analysis2) return;
+    // CRITICAL: Check all requirements before proceeding
+    if (!audio1Ref.current || !audio2Ref.current) {
+      toast.error("Audio players not initialized");
+      return;
+    }
+    
+    if (!audioReady1 || !audioReady2) {
+      toast.error("Please wait for both tracks to load completely");
+      return;
+    }
+    
+    if (!analysis1 || !analysis2) {
+      toast.error("Please upload and analyze both tracks first");
+      return;
+    }
 
-    // Clean up any existing preview first
+    // Check if audio sources are valid
+    if (!audio1Ref.current.src || audio1Ref.current.src === '') {
+      toast.error("Track 1 audio source is missing. Please re-upload the file.");
+      return;
+    }
+    
+    if (!audio2Ref.current.src || audio2Ref.current.src === '') {
+      toast.error("Track 2 audio source is missing. Please re-upload the file.");
+      return;
+    }
+
+    // Clean up any existing preview
     stopPreview();
     
-    // Small delay to ensure cleanup is complete
-    setTimeout(() => {
-      setIsPreviewing(true);
-
+    // Start preview
+    setIsPreviewing(true);
+    
+    try {
       const mixPoint1 = (rotation1 / 360) * analysis1.duration;
       const mixPoint2 = (rotation2 / 360) * analysis2.duration;
       const startTime1 = Math.max(0, mixPoint1 - 6);
       const startTime2 = mixPoint2;
 
+      // Set up audio
       audio1Ref.current.playbackRate = bpm1Adjustment;
       audio2Ref.current.playbackRate = bpm2Adjustment;
       audio1Ref.current.currentTime = startTime1;
       audio2Ref.current.currentTime = startTime2;
       
-      const maxVol1 = gain1;
-      const maxVol2 = gain2;
+      const maxVol1 = Math.min(1, gain1);
+      const maxVol2 = Math.min(1, gain2);
       
       audio1Ref.current.volume = maxVol1;
       audio2Ref.current.volume = 0;
 
-      audio1Ref.current.play().catch(console.error);
-      setIsPlaying1(true);
-
-      toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { icon: <Play size={16} />, duration: 3000 });
+      // Start Track 1
+      audio1Ref.current.play()
+        .then(() => {
+          setIsPlaying1(true);
+          toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { 
+            icon: <Play size={16} />, 
+            duration: 3000 
+          });
+        })
+        .catch((err) => {
+          console.error("Failed to play Track 1:", err);
+          toast.error("Failed to start preview. Please try again.");
+          stopPreview();
+          return;
+        });
 
       const startTimestamp = Date.now();
       let track2Started = false;
 
       fadeIntervalRef.current = setInterval(() => {
-        const elapsed = (Date.now() - startTimestamp) / 1000;
+        try {
+          const elapsed = (Date.now() - startTimestamp) / 1000;
 
-        if (elapsed < 6) {
-          if (audio1Ref.current) audio1Ref.current.volume = maxVol1;
-          if (audio2Ref.current) audio2Ref.current.volume = 0;
-        } else if (elapsed < 9) {
-          const fadeProgress = (elapsed - 6) / 3;
-          if (audio1Ref.current) audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
-          if (audio2Ref.current) audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
+          if (elapsed < 6) {
+            // Track 1 solo phase
+            if (audio1Ref.current) audio1Ref.current.volume = maxVol1;
+            if (audio2Ref.current) audio2Ref.current.volume = 0;
+          } else if (elapsed < 9) {
+            // Crossfade phase
+            const fadeProgress = (elapsed - 6) / 3;
+            if (audio1Ref.current) audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
+            if (audio2Ref.current) audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
 
-          if (!track2Started && audio2Ref.current) {
-            audio2Ref.current.play().catch(console.error);
-            setIsPlaying2(true);
-            track2Started = true;
+            // Start Track 2
+            if (!track2Started && audio2Ref.current) {
+              audio2Ref.current.play()
+                .then(() => setIsPlaying2(true))
+                .catch(console.error);
+              track2Started = true;
+            }
+          } else if (elapsed < 15) {
+            // Track 2 solo phase
+            if (audio1Ref.current) audio1Ref.current.volume = 0;
+            if (audio2Ref.current) audio2Ref.current.volume = maxVol2;
+          } else {
+            stopPreview();
           }
-        } else if (elapsed < 15) {
-          if (audio1Ref.current) audio1Ref.current.volume = 0;
-          if (audio2Ref.current) audio2Ref.current.volume = maxVol2;
-        } else {
+        } catch (err) {
+          console.error("Preview interval error:", err);
           stopPreview();
         }
       }, 50);
 
-      previewTimeoutRef.current = setTimeout(() => stopPreview(), 15500);
-    }, 50);
-  }, [analysis1, analysis2, rotation1, rotation2, bpm1Adjustment, bpm2Adjustment, gain1, gain2, stopPreview]);
+      previewTimeoutRef.current = setTimeout(() => stopPreview(), 16000);
+      
+    } catch (err) {
+      console.error("Preview error:", err);
+      toast.error("Preview failed. Please try again.");
+      stopPreview();
+    }
+  }, [analysis1, analysis2, rotation1, rotation2, bpm1Adjustment, bpm2Adjustment, gain1, gain2, audioReady1, audioReady2, stopPreview]);
 
-  // Magic Mix - Auto BPM sync + Gain normalization (bulletproof version)
+  // Magic Mix - syncs BPM and balances volume, then starts preview
   const handleMagicMix = useCallback(() => {
-    try {
-      // Validate inputs with clear error messages
-      if (!analysis1 || !analysis2) {
-        toast.error("Please upload both tracks first");
-        return;
-      }
-      
-      // Show processing state
-      toast.loading("Applying Magic Mix...", { id: 'magic-mix' });
+    if (!analysis1 || !analysis2) {
+      toast.error("Please upload both tracks first");
+      return;
+    }
+    
+    if (!audioReady1 || !audioReady2) {
+      toast.error("Please wait for both tracks to load");
+      return;
+    }
 
-      // Safely get BPM values with multiple fallbacks
-      let bpm1 = 120;
-      let bpm2 = 120;
+    toast.loading("Applying Magic Mix...", { id: 'magic-mix' });
+
+    try {
+      // Get BPM values
+      const bpm1 = Number(analysis1.bpm) || 120;
+      const bpm2 = Number(analysis2.bpm) || 120;
       
-      try {
-        bpm1 = analysis1.bpm ? Number(analysis1.bpm) : 120;
-        if (!isFinite(bpm1) || bpm1 <= 0) bpm1 = 120;
-      } catch { bpm1 = 120; }
-      
-      try {
-        bpm2 = analysis2.bpm ? Number(analysis2.bpm) : 120;
-        if (!isFinite(bpm2) || bpm2 <= 0) bpm2 = 120;
-      } catch { bpm2 = 120; }
-      
-      // Calculate optimal target BPM (weighted toward higher BPM to minimize stretch)
+      // Calculate target BPM
       const targetBpm = Math.max(bpm1, bpm2) * 0.9 + Math.min(bpm1, bpm2) * 0.1;
       
-      // Apply BPM adjustments (clamped to ±20%)
+      // Apply BPM adjustments
       const newBpm1 = Math.max(0.8, Math.min(1.2, targetBpm / bpm1));
       const newBpm2 = Math.max(0.8, Math.min(1.2, targetBpm / bpm2));
       setBpm1Adjustment(newBpm1);
       setBpm2Adjustment(newBpm2);
       
-      // Safely apply playback rates
-      try {
-        if (audio1Ref.current && typeof audio1Ref.current.playbackRate !== 'undefined') {
-          audio1Ref.current.playbackRate = newBpm1;
-        }
-      } catch (e) { console.warn('Could not set playback rate for track 1:', e); }
-      
-      try {
-        if (audio2Ref.current && typeof audio2Ref.current.playbackRate !== 'undefined') {
-          audio2Ref.current.playbackRate = newBpm2;
-        }
-      } catch (e) { console.warn('Could not set playback rate for track 2:', e); }
-      
-      // Gain normalization using RMS dB
-      let rms1 = -20;
-      let rms2 = -20;
-      
-      try {
-        rms1 = analysis1.rms_db ? Number(analysis1.rms_db) : -20;
-        if (!isFinite(rms1)) rms1 = -20;
-      } catch { rms1 = -20; }
-      
-      try {
-        rms2 = analysis2.rms_db ? Number(analysis2.rms_db) : -20;
-        if (!isFinite(rms2)) rms2 = -20;
-      } catch { rms2 = -20; }
-      
+      // Gain normalization
+      const rms1 = Number(analysis1.rms_db) || -20;
+      const rms2 = Number(analysis2.rms_db) || -20;
       const targetRms = (rms1 + rms2) / 2;
       
-      let clampedGain1 = 1;
-      let clampedGain2 = 1;
+      const gainAdjust1 = Math.pow(10, (targetRms - rms1) / 20);
+      const gainAdjust2 = Math.pow(10, (targetRms - rms2) / 20);
       
-      try {
-        const gainAdjust1 = Math.pow(10, (targetRms - rms1) / 20);
-        clampedGain1 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust1) ? gainAdjust1 : 1));
-      } catch { clampedGain1 = 1; }
+      const newGain1 = Math.max(0.5, Math.min(1.5, isFinite(gainAdjust1) ? gainAdjust1 : 1));
+      const newGain2 = Math.max(0.5, Math.min(1.5, isFinite(gainAdjust2) ? gainAdjust2 : 1));
+      setGain1(newGain1);
+      setGain2(newGain2);
       
-      try {
-        const gainAdjust2 = Math.pow(10, (targetRms - rms2) / 20);
-        clampedGain2 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust2) ? gainAdjust2 : 1));
-      } catch { clampedGain2 = 1; }
+      // Show success and auto-start preview
+      const description = `BPM: ${Math.round(bpm1)} & ${Math.round(bpm2)} → ${Math.round(targetBpm)}`;
       
-      setGain1(clampedGain1);
-      setGain2(clampedGain2);
-      
-      // Safely apply volumes
-      try {
-        if (audio1Ref.current && typeof audio1Ref.current.volume !== 'undefined') {
-          audio1Ref.current.volume = Math.min(1, clampedGain1);
-        }
-      } catch (e) { console.warn('Could not set volume for track 1:', e); }
-      
-      try {
-        if (audio2Ref.current && typeof audio2Ref.current.volume !== 'undefined') {
-          audio2Ref.current.volume = Math.min(1, clampedGain2);
-        }
-      } catch (e) { console.warn('Could not set volume for track 2:', e); }
-      
-      // Build description safely
-      const rmsDiff = Math.abs(rms1 - rms2);
-      let description = `BPM: ${Math.round(bpm1)} & ${Math.round(bpm2)} → ${Math.round(targetBpm)}`;
-      if (rmsDiff > 3) {
-        description += ` | Volume balanced`;
-      }
-        
-      toast.success(`Magic Mix applied!`, { 
+      toast.success("Magic Mix applied! Starting preview...", { 
         id: 'magic-mix',
         icon: <Wand2 size={16} />,
         description: description,
-        duration: 4000
+        duration: 3000
       });
+      
+      // Auto-start preview after a short delay
+      setTimeout(() => {
+        handlePreview15s();
+      }, 500);
+      
     } catch (error) {
       console.error("Magic Mix error:", error);
-      toast.error("Could not apply Magic Mix. Please try again.", { id: 'magic-mix' });
+      toast.error("Could not apply Magic Mix", { id: 'magic-mix' });
     }
-  }, [analysis1, analysis2]);
+  }, [analysis1, analysis2, audioReady1, audioReady2, handlePreview15s]);
 
   // Export handler
   const handleExport = async () => {
@@ -585,7 +626,7 @@ const Home = ({ user }) => {
     }
   };
 
-  const canMix = !!analysis1 && !!analysis2;
+  const canMix = audioReady1 && audioReady2 && !!analysis1 && !!analysis2;
 
   return (
     <div className="mobile-app" data-testid="mobile-app">
@@ -626,15 +667,18 @@ const Home = ({ user }) => {
           rotation={rotation1}
           onSeek={handleRotation1Change}
           trackNumber={1}
-          isActive={!!analysis1}
+          isActive={audioReady1}
           color="purple"
         />
+        {file1 && !audioReady1 && (
+          <div className="loading-indicator">Loading audio...</div>
+        )}
       </section>
 
       {/* Sync Bridge with Volume Meter */}
       <div className="sync-area">
         <SyncBridge syncScore={localSyncScore} isAligned={isAligned} />
-        {(analysis1 || analysis2) && (
+        {(audioReady1 || audioReady2) && (
           <VolumeMeter 
             audio1Ref={audio1Ref}
             audio2Ref={audio2Ref}
@@ -678,9 +722,12 @@ const Home = ({ user }) => {
           rotation={rotation2}
           onSeek={handleRotation2Change}
           trackNumber={2}
-          isActive={!!analysis2}
+          isActive={audioReady2}
           color="green"
         />
+        {file2 && !audioReady2 && (
+          <div className="loading-indicator">Loading audio...</div>
+        )}
       </section>
 
       {/* Control Bar */}
@@ -700,7 +747,7 @@ const Home = ({ user }) => {
       {/* Add Track Placeholder */}
       <AddTrackPlaceholder />
 
-      {/* User's Saved Mixes (logged-in users) */}
+      {/* User's Saved Mixes */}
       <UserMixesSection 
         user={user}
         analysis1={analysis1}
@@ -714,7 +761,7 @@ const Home = ({ user }) => {
         file2={file2}
       />
 
-      {/* Community Mixes Section */}
+      {/* Community Mixes */}
       <MyMixesSection recipes={recipes} onLike={handleLikeRecipe} />
 
       {/* Toast Container */}
