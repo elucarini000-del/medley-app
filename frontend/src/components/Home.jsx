@@ -374,10 +374,12 @@ const Home = ({ user }) => {
     if (audio1Ref.current) {
       audio1Ref.current.pause();
       audio1Ref.current.volume = 1;
+      audio1Ref.current.playbackRate = 1.0; // Reset to original speed
     }
     if (audio2Ref.current) {
       audio2Ref.current.pause();
       audio2Ref.current.volume = 1;
+      audio2Ref.current.playbackRate = 1.0; // Reset to original speed
     }
     
     setIsPlaying1(false);
@@ -385,9 +387,14 @@ const Home = ({ user }) => {
     setIsPreviewing(false);
   }, []);
 
-  // Preview 15s handler - CRITICAL FIX: Check audio sources before playing
+  /**
+   * Dynamic Speed Ramp Preview
+   * - Plays Track 1 at ORIGINAL speed from IN to OUT marker
+   * - During crossfade: gradually ramps BPM to match
+   * - Plays Track 2 at ORIGINAL speed after transition
+   * - BPM sync ONLY during crossfade zone
+   */
   const handlePreview15s = useCallback(() => {
-    // CRITICAL: Check all requirements before proceeding
     if (!audio1Ref.current || !audio2Ref.current) {
       toast.error("Audio players not initialized");
       return;
@@ -403,34 +410,47 @@ const Home = ({ user }) => {
       return;
     }
 
-    // Check if audio sources are valid
     if (!audio1Ref.current.src || audio1Ref.current.src === '') {
-      toast.error("Track 1 audio source is missing. Please re-upload the file.");
+      toast.error("Track 1 audio source is missing");
       return;
     }
     
     if (!audio2Ref.current.src || audio2Ref.current.src === '') {
-      toast.error("Track 2 audio source is missing. Please re-upload the file.");
+      toast.error("Track 2 audio source is missing");
       return;
     }
 
-    // Clean up any existing preview
     stopPreview();
-    
-    // Start preview
     setIsPreviewing(true);
     
     try {
-      const mixPoint1 = (rotation1 / 360) * analysis1.duration;
-      const mixPoint2 = (rotation2 / 360) * analysis2.duration;
-      const startTime1 = Math.max(0, mixPoint1 - 6);
-      const startTime2 = mixPoint2;
-
-      // Set up audio
-      audio1Ref.current.playbackRate = bpm1Adjustment;
-      audio2Ref.current.playbackRate = bpm2Adjustment;
-      audio1Ref.current.currentTime = startTime1;
-      audio2Ref.current.currentTime = startTime2;
+      // Calculate marker positions in seconds
+      const t1InTime = inMarker1 * analysis1.duration;
+      const t1OutTime = outMarker1 * analysis1.duration;
+      const t2InTime = inMarker2 * analysis2.duration;
+      const t2OutTime = outMarker2 * analysis2.duration;
+      
+      // Duration calculations
+      const t1Duration = t1OutTime - t1InTime;
+      const crossfadeDuration = 3; // 3 second crossfade
+      const t2Duration = Math.min(6, t2OutTime - t2InTime);
+      
+      // BPM values
+      const bpm1 = Number(analysis1.bpm) || 120;
+      const bpm2 = Number(analysis2.bpm) || 120;
+      const targetBpm = (bpm1 + bpm2) / 2;
+      
+      // Speed ratios for BPM sync
+      const t1SyncSpeed = targetBpm / bpm1;
+      const t2SyncSpeed = targetBpm / bpm2;
+      
+      // Set initial positions
+      audio1Ref.current.currentTime = t1InTime;
+      audio2Ref.current.currentTime = t2InTime;
+      
+      // Start at ORIGINAL speed (1.0)
+      audio1Ref.current.playbackRate = 1.0;
+      audio2Ref.current.playbackRate = 1.0;
       
       const maxVol1 = Math.min(1, gain1);
       const maxVol2 = Math.min(1, gain2);
@@ -442,42 +462,83 @@ const Home = ({ user }) => {
       audio1Ref.current.play()
         .then(() => {
           setIsPlaying1(true);
-          toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { 
+          toast.success(`Preview: T1 (original BPM) → Sync (${Math.round(targetBpm)} BPM) → T2 (original BPM)`, { 
             icon: <Play size={16} />, 
-            duration: 3000 
+            duration: 4000 
           });
         })
         .catch((err) => {
           console.error("Failed to play Track 1:", err);
-          toast.error("Failed to start preview. Please try again.");
+          toast.error("Failed to start preview");
           stopPreview();
           return;
         });
 
       const startTimestamp = Date.now();
       let track2Started = false;
+      const preCrossfadeDuration = Math.max(3, t1Duration - crossfadeDuration);
+      const totalDuration = preCrossfadeDuration + crossfadeDuration + t2Duration;
 
       fadeIntervalRef.current = setInterval(() => {
         try {
           const elapsed = (Date.now() - startTimestamp) / 1000;
 
-          if (elapsed < 6) {
-            // Track 1 solo phase
-            if (audio1Ref.current) audio1Ref.current.volume = maxVol1;
-            if (audio2Ref.current) audio2Ref.current.volume = 0;
-          } else if (elapsed < 9) {
-            // Crossfade phase
-            const fadeProgress = (elapsed - 6) / 3;
-            if (audio1Ref.current) audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
-            if (audio2Ref.current) audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
+          // Phase 1: Track 1 at ORIGINAL speed (before crossfade)
+          if (elapsed < preCrossfadeDuration) {
+            audio1Ref.current.playbackRate = 1.0; // Original speed
+            audio1Ref.current.volume = maxVol1;
+            audio2Ref.current.volume = 0;
+          }
+          // Phase 2: CROSSFADE with Dynamic BPM Ramp
+          else if (elapsed < preCrossfadeDuration + crossfadeDuration) {
+            const fadeProgress = (elapsed - preCrossfadeDuration) / crossfadeDuration;
+            
+            // DYNAMIC SPEED RAMP: Gradually change speed during crossfade
+            // Track 1: ramp from 1.0 to sync speed
+            const t1Speed = 1.0 + (t1SyncSpeed - 1.0) * fadeProgress;
+            // Track 2: ramp from sync speed to 1.0
+            const t2Speed = t2SyncSpeed + (1.0 - t2SyncSpeed) * fadeProgress;
+            
+            audio1Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t1Speed));
+            audio2Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t2Speed));
+            
+            // Volume crossfade
+            audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
+            audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
 
-            // Start Track 2
-            if (!track2Started && audio2Ref.current) {
+            // Start Track 2 at beginning of crossfade
+            if (!track2Started) {
+              audio2Ref.current.currentTime = t2InTime;
               audio2Ref.current.play()
                 .then(() => setIsPlaying2(true))
                 .catch(console.error);
               track2Started = true;
             }
+          }
+          // Phase 3: Track 2 at ORIGINAL speed (after crossfade)
+          else if (elapsed < totalDuration) {
+            audio1Ref.current.volume = 0;
+            audio2Ref.current.volume = maxVol2;
+            audio2Ref.current.playbackRate = 1.0; // Original speed
+          }
+          // End
+          else {
+            stopPreview();
+          }
+        } catch (err) {
+          console.error("Preview interval error:", err);
+          stopPreview();
+        }
+      }, 50);
+
+      previewTimeoutRef.current = setTimeout(() => stopPreview(), (totalDuration + 1) * 1000);
+      
+    } catch (err) {
+      console.error("Preview error:", err);
+      toast.error("Preview failed");
+      stopPreview();
+    }
+  }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, gain1, gain2]);
           } else if (elapsed < 15) {
             // Track 2 solo phase
             if (audio1Ref.current) audio1Ref.current.volume = 0;
