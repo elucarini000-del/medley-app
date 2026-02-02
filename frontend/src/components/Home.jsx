@@ -539,27 +539,6 @@ const Home = ({ user }) => {
       stopPreview();
     }
   }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, gain1, gain2]);
-          } else if (elapsed < 15) {
-            // Track 2 solo phase
-            if (audio1Ref.current) audio1Ref.current.volume = 0;
-            if (audio2Ref.current) audio2Ref.current.volume = maxVol2;
-          } else {
-            stopPreview();
-          }
-        } catch (err) {
-          console.error("Preview interval error:", err);
-          stopPreview();
-        }
-      }, 50);
-
-      previewTimeoutRef.current = setTimeout(() => stopPreview(), 16000);
-      
-    } catch (err) {
-      console.error("Preview error:", err);
-      toast.error("Preview failed. Please try again.");
-      stopPreview();
-    }
-  }, [analysis1, analysis2, rotation1, rotation2, bpm1Adjustment, bpm2Adjustment, gain1, gain2, audioReady1, audioReady2, stopPreview]);
 
   // Magic Mix - syncs BPM and balances volume, then starts preview
   const handleMagicMix = useCallback(() => {
