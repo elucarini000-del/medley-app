@@ -320,23 +320,36 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Unplayed section: dimmed (25% opacity)
   - White playhead with strong glow that moves during playback
   - Uses ResizeObserver and devicePixelRatio for crisp rendering
-- **Magic Mix Stability Fix**:
-  - Root cause: Missing ffmpeg/rubberband-cli after server restart
-  - Added proper error handling with try/catch
-  - Uses useCallback for optimized re-renders
-  - Shows clear error toast if tracks not loaded
-- **Preview 15s Stability Fix**:
-  - Rewrote with useCallback and proper cleanup
-  - Clears all timers (interval + timeout) before starting new preview
-  - Audio cleanup between plays prevents memory leaks
-  - Small delay (50ms) between cleanup and start for stability
-  - Local variable tracking for Track 2 start prevents race conditions
-- **UI Layout Spacing**:
-  - Increased deck padding to 1.25rem
-  - Increased deck-content gap to 1.25rem
-  - Sync area padding increased to 0.75rem with margin
-  - Waveform height increased to 64px with 8px top margin
-  - Premium "air" between all elements
+
+### Phase 19: Ocean Wave Waveforms & Error Boundary (Feb 2026)
+- **Ocean Wave Waveforms (Moto Ondoso)**:
+  - Rewrote HorizontalWaveform with **Quadratic Bezier Curves** for smooth continuous waves
+  - **128 points** connected with `quadraticCurveTo()` - NO blocky bars or gaps
+  - Professional oscilloscope aesthetic
+  - Gradient fill under the wave curves (semi-transparent)
+  - Played section: bright stroke (#D8B4FE purple / #86EFAC green) with intense glow
+  - Unplayed section: dimmed stroke (40% opacity)
+  - White playhead with 15px blur glow
+  - Height increased to 72px for better visibility
+- **Error Boundary Component**:
+  - New `ErrorBoundary.jsx` wraps entire Home component
+  - Catches React errors and prevents full app crash
+  - Shows friendly error UI with "Try Again" button
+  - Logs error details to console for debugging
+- **Magic Mix Stability**:
+  - Fixed "Failed to apply Magic Mix" error
+  - Root cause: Accessing `audio.readyState` on uninitialized audio
+  - Now validates `readyState >= 1` before accessing playbackRate/volume
+  - Validates BPM values with `Number()` and fallback to 120
+  - Validates gain values with `isFinite()` check
+- **Preview Stability**:
+  - Proper cleanup with `useCallback` and cleared refs
+  - Audio error handlers attached on initialization
+  - Prevents crashes from null/expired blob URLs
+- **Audio URL Management**:
+  - State tracking for blob URLs (`audioUrl1`, `audioUrl2`)
+  - Proper `URL.revokeObjectURL()` cleanup to prevent memory leaks
+  - Error event listeners on audio elements
 
 ## Prioritized Backlog
 
