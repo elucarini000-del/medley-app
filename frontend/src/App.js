@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Home from "./components/Home";
 import AuthCallback from "./components/AuthCallback";
 import LoginButton from "./components/LoginButton";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -59,7 +60,11 @@ const AppRouter = () => {
         <LoginButton user={user} onLogout={handleLogout} />
       </div>
       <Routes>
-        <Route path="/" element={<Home user={user} />} />
+        <Route path="/" element={
+          <ErrorBoundary onRetry={() => window.location.reload()}>
+            <Home user={user} />
+          </ErrorBoundary>
+        } />
       </Routes>
     </>
   );
