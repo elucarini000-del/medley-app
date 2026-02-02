@@ -434,11 +434,10 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - [ ] Share medley to social media
 
 ## Next Tasks
-1. "My Mixes" Section - Make `/api/recipes` user-specific, add UI to view saved mixes
-2. Export to Device Gallery - Save exported MP3 to phone gallery
-3. Loop section markers for precise selection
-4. Cue point system for quick navigation
-5. Refactor App.js - Split into separate component files under /components/
+1. Export to Device Gallery - Save exported MP3 to phone gallery
+2. Cue point system for quick navigation
+3. Multiple track support (3+ vinyls)
+4. Smart Transition Suggestions
 
 ## API Endpoints Summary
 - `GET /api/health` - Service health check
