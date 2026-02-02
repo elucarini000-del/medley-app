@@ -597,36 +597,55 @@ def apply_linear_fade(audio_segment: AudioSegment, fade_in: bool = False, fade_o
 async def export_medley(
     file1: UploadFile = File(...),
     file2: UploadFile = File(...),
-    track1_start: float = Form(0.0),
-    track2_start: float = Form(0.0),
-    crossfade_duration: float = Form(4.0),
-    output_duration: float = Form(30.0),
+    # Legacy parameters (kept for backwards compatibility)
+    track1_start: float = Form(None),
+    track2_start: float = Form(None),
     track1_speed: float = Form(1.0),
     track2_speed: float = Form(1.0),
-    track1_gain: float = Form(1.0),   # Gain normalization for Track 1
-    track2_gain: float = Form(1.0),   # Gain normalization for Track 2
-    format_type: str = Form("standard"),
+    # New Dynamic Speed Ramp parameters
+    track1_in: float = Form(None),
+    track1_out: float = Form(None),
+    track2_in: float = Form(None),
+    track2_out: float = Form(None),
+    track1_bpm: float = Form(None),
+    track2_bpm: float = Form(None),
+    target_bpm: float = Form(None),
+    use_dynamic_ramp: bool = Form(False),
+    # Common parameters
+    crossfade_duration: float = Form(3.0),
+    output_duration: float = Form(15.0),
+    track1_gain: float = Form(1.0),
+    track2_gain: float = Form(1.0),
+    format_type: str = Form("social"),
     debug: bool = Form(False)
 ):
     """
-    Export medley matching EXACTLY what frontend preview plays.
+    Export medley with Dynamic Speed Ramp.
     
-    CRITICAL PARAMETERS:
-    - track1_start: The END marker position (where Track 1 section ENDS in the original file)
-    - track2_start: The START marker position (where Track 2 section BEGINS)
-    - track1_gain: Volume multiplier for Track 1 (for gain normalization)
-    - track2_gain: Volume multiplier for Track 2 (for gain normalization)
+    NEW BEHAVIOR (use_dynamic_ramp=true):
+    - Tracks play at ORIGINAL speed during solo sections
+    - BPM sync (speed adjustment) happens ONLY during crossfade transition
+    - Uses pyrubberband for pitch-preserving time-stretch
     
-    The export extracts Track 1 from (track1_start - 9*speed) to track1_start
+    PARAMETERS:
+    - track1_in/out: Loop marker positions for Track 1 (seconds)
+    - track2_in/out: Loop marker positions for Track 2 (seconds)  
+    - track1_bpm/track2_bpm: Original BPM values
+    - target_bpm: Target BPM for sync during crossfade
     """
     
-    # LOG RECEIVED PARAMETERS IMMEDIATELY
-    logger.info(f"=== EXPORT REQUEST RECEIVED ===")
-    logger.info(f"track1_start (END marker): {track1_start}")
-    logger.info(f"track2_start (START marker): {track2_start}")
-    logger.info(f"track1_speed: {track1_speed}, track2_speed: {track2_speed}")
-    logger.info(f"track1_gain: {track1_gain}, track2_gain: {track2_gain}")
-    logger.info(f"format_type: {format_type}")
+    logger.info(f"=== EXPORT REQUEST (Dynamic Ramp: {use_dynamic_ramp}) ===")
+    
+    # Handle backwards compatibility
+    if use_dynamic_ramp and track1_in is not None:
+        logger.info(f"Dynamic Ramp Mode - Markers: T1[{track1_in:.2f}s-{track1_out:.2f}s], T2[{track2_in:.2f}s-{track2_out:.2f}s]")
+        logger.info(f"BPM: T1={track1_bpm}, T2={track2_bpm}, Target={target_bpm}")
+    else:
+        # Legacy mode
+        logger.info(f"Legacy Mode - track1_start: {track1_start}, track2_start: {track2_start}")
+        logger.info(f"Speed: T1={track1_speed}, T2={track2_speed}")
+    
+    logger.info(f"Gain: T1={track1_gain}, T2={track2_gain}, Format: {format_type}")
     
     for f in [file1, file2]:
         if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
@@ -640,7 +659,7 @@ async def export_medley(
             raise HTTPException(status_code=400, detail=f"File {fname} exceeds size limit")
     
     tmp_paths = []
-    debug_info = {"timing": {}, "processing": {}, "output": {}}
+    debug_info = {"mode": "dynamic_ramp" if use_dynamic_ramp else "legacy", "timing": {}, "processing": {}, "output": {}}
     
     try:
         with tempfile.NamedTemporaryFile(suffix=Path(file1.filename).suffix, delete=False) as tmp1:
@@ -654,11 +673,11 @@ async def export_medley(
         audio1 = AudioSegment.from_file(tmp_paths[0])
         audio2 = AudioSegment.from_file(tmp_paths[1])
         
-        # Wall-clock durations (what user hears)
+        # Wall-clock durations
         if format_type == "social":
-            phase1_wall = 6.0   # Track 1 solo
-            fade_wall = 3.0    # Crossfade
-            phase3_wall = 6.0  # Track 2 solo
+            phase1_wall = 6.0   # Track 1 solo (original speed)
+            fade_wall = 3.0    # Crossfade (BPM synced)
+            phase3_wall = 6.0  # Track 2 solo (original speed)
         else:
             phase1_wall = 12.0
             fade_wall = 6.0
@@ -666,132 +685,208 @@ async def export_medley(
         
         total_wall = phase1_wall + fade_wall + phase3_wall
         
-        # === FRONTEND PREVIEW LOGIC (EXACT REPLICATION) ===
-        # Frontend preview:
-        #   startTime1 = max(0, mixPoint1 - 6)  <-- Track 1 STARTS here
-        #   audio1.currentTime = startTime1
-        #   Track 1 plays for 9 wall-clock seconds at playbackRate
-        #   So Track 1 content spans: startTime1 to (startTime1 + 9 * speed)
-        #
-        # The MIX POINT is where the CROSSFADE STARTS (at 6s wall-clock), not where Track 1 ends!
+        if use_dynamic_ramp and track1_in is not None:
+            # === DYNAMIC SPEED RAMP MODE ===
+            # Phase 1: Track 1 plays at ORIGINAL speed (1.0x)
+            # Crossfade: Both tracks sync to target BPM
+            # Phase 3: Track 2 plays at ORIGINAL speed (1.0x)
+            
+            # Calculate speed ratios for BPM sync during crossfade
+            bpm1 = track1_bpm or 120
+            bpm2 = track2_bpm or 120
+            target = target_bpm or ((bpm1 + bpm2) / 2)
+            
+            t1_sync_speed = target / bpm1  # Speed to match target BPM
+            t2_sync_speed = target / bpm2
+            
+            # Clamp speeds to reasonable range
+            t1_sync_speed = max(0.5, min(2.0, t1_sync_speed))
+            t2_sync_speed = max(0.5, min(2.0, t2_sync_speed))
+            
+            logger.info(f"Dynamic Ramp - Sync speeds: T1={t1_sync_speed:.3f}, T2={t2_sync_speed:.3f}")
+            
+            # Extract segments based on markers
+            # Track 1: from inMarker to outMarker (but we want from near OUT marker)
+            # We need enough content for phase1 + crossfade at original speed
+            t1_content_needed = phase1_wall + fade_wall  # 9 seconds at 1.0x
+            t1_extract_start = max(0, track1_out - t1_content_needed)
+            t1_extract_end = track1_out
+            
+            # Track 2: from inMarker onwards
+            t2_content_needed = fade_wall + phase3_wall  # 9 seconds at 1.0x
+            t2_extract_start = track2_in
+            t2_extract_end = min(len(audio2) / 1000.0, track2_in + t2_content_needed)
+            
+            logger.info(f"Extract T1: {t1_extract_start:.2f}s to {t1_extract_end:.2f}s")
+            logger.info(f"Extract T2: {t2_extract_start:.2f}s to {t2_extract_end:.2f}s")
+            
+            debug_info["timing"] = {
+                "mode": "dynamic_ramp",
+                "bpm1": bpm1, "bpm2": bpm2, "target_bpm": target,
+                "t1_sync_speed": t1_sync_speed, "t2_sync_speed": t2_sync_speed,
+                "t1_extract": [t1_extract_start, t1_extract_end],
+                "t2_extract": [t2_extract_start, t2_extract_end]
+            }
+            
+            # Extract raw segments (at original timestamps)
+            segment1_raw = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
+            segment2_raw = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
+            
+            # Apply gain normalization
+            if track1_gain != 1.0:
+                gain_db1 = 20 * np.log10(max(0.01, track1_gain))
+                segment1_raw = segment1_raw + gain_db1
+            if track2_gain != 1.0:
+                gain_db2 = 20 * np.log10(max(0.01, track2_gain))
+                segment2_raw = segment2_raw + gain_db2
+            
+            # Split into phases
+            phase1_ms = int(phase1_wall * 1000)
+            fade_ms = int(fade_wall * 1000)
+            phase3_ms = int(phase3_wall * 1000)
+            
+            # Track 1: Phase 1 (solo, original speed) + Crossfade portion
+            t1_solo_raw = segment1_raw[:phase1_ms]  # First 6s at 1.0x
+            t1_fade_raw = segment1_raw[phase1_ms:phase1_ms + fade_ms]  # Next 3s to be speed-ramped
+            
+            # Track 2: Crossfade portion + Phase 3 (solo, original speed)
+            t2_fade_raw = segment2_raw[:fade_ms]  # First 3s to be speed-ramped
+            t2_solo_raw = segment2_raw[fade_ms:fade_ms + phase3_ms]  # Next 6s at 1.0x
+            
+            # Pad if needed
+            if len(t1_solo_raw) < phase1_ms:
+                t1_solo_raw = t1_solo_raw + AudioSegment.silent(duration=phase1_ms - len(t1_solo_raw))
+            if len(t2_solo_raw) < phase3_ms:
+                t2_solo_raw = t2_solo_raw + AudioSegment.silent(duration=phase3_ms - len(t2_solo_raw))
+            
+            # Apply Dynamic Speed Ramp ONLY to crossfade portions
+            # Track 1 fade: gradually speed up from 1.0 to t1_sync_speed
+            # Track 2 fade: gradually slow down from t2_sync_speed to 1.0
+            # For simplicity, apply average speed during crossfade
+            avg_t1_fade_speed = (1.0 + t1_sync_speed) / 2
+            avg_t2_fade_speed = (t2_sync_speed + 1.0) / 2
+            
+            logger.info(f"Crossfade speeds: T1={avg_t1_fade_speed:.3f}, T2={avg_t2_fade_speed:.3f}")
+            
+            # Time-stretch crossfade portions
+            if abs(avg_t1_fade_speed - 1.0) > 0.02:
+                t1_fade_stretched = time_stretch_preserve_pitch(t1_fade_raw, avg_t1_fade_speed)
+            else:
+                t1_fade_stretched = t1_fade_raw
+                
+            if abs(avg_t2_fade_speed - 1.0) > 0.02:
+                t2_fade_stretched = time_stretch_preserve_pitch(t2_fade_raw, avg_t2_fade_speed)
+            else:
+                t2_fade_stretched = t2_fade_raw
+            
+            # Trim/pad crossfade portions to exact duration
+            if len(t1_fade_stretched) > fade_ms:
+                t1_fade_stretched = t1_fade_stretched[:fade_ms]
+            elif len(t1_fade_stretched) < fade_ms:
+                t1_fade_stretched = t1_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t1_fade_stretched))
+                
+            if len(t2_fade_stretched) > fade_ms:
+                t2_fade_stretched = t2_fade_stretched[:fade_ms]
+            elif len(t2_fade_stretched) < fade_ms:
+                t2_fade_stretched = t2_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t2_fade_stretched))
+            
+            # Apply linear fades to crossfade portions
+            t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True)
+            t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True)
+            
+            # Create crossfade by overlaying
+            crossfade_section = t1_fade_final.overlay(t2_fade_final)
+            
+            # Assemble final output: Phase1 + Crossfade + Phase3
+            output = t1_solo_raw[:phase1_ms] + crossfade_section + t2_solo_raw[:phase3_ms]
+            
+            debug_info["output"] = {
+                "t1_solo_ms": len(t1_solo_raw[:phase1_ms]),
+                "crossfade_ms": len(crossfade_section),
+                "t2_solo_ms": len(t2_solo_raw[:phase3_ms]),
+                "total_ms": len(output),
+                "expected_ms": phase1_ms + fade_ms + phase3_ms
+            }
+            
+        else:
+            # === LEGACY MODE (constant speed throughout) ===
+            mix_point1 = track1_start or 0
+            mix_point2 = track2_start or 0
+            
+            t1_content_duration = (phase1_wall + fade_wall) * track1_speed
+            t1_extract_start = max(0, mix_point1 - 6)
+            t1_extract_end = t1_extract_start + t1_content_duration
+            
+            t2_content_duration = (fade_wall + phase3_wall) * track2_speed
+            t2_extract_start = mix_point2
+            t2_extract_end = min(len(audio2) / 1000.0, mix_point2 + t2_content_duration)
+            
+            debug_info["timing"] = {
+                "mode": "legacy",
+                "format": format_type,
+                "track1_speed": track1_speed,
+                "track2_speed": track2_speed,
+                "t1_extract": [t1_extract_start, t1_extract_end],
+                "t2_extract": [t2_extract_start, t2_extract_end]
+            }
+            
+            segment1 = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
+            segment2 = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
+            
+            # Apply gain
+            if track1_gain != 1.0:
+                gain_db1 = 20 * np.log10(max(0.01, track1_gain))
+                segment1 = segment1 + gain_db1
+            if track2_gain != 1.0:
+                gain_db2 = 20 * np.log10(max(0.01, track2_gain))
+                segment2 = segment2 + gain_db2
+            
+            # Apply time-stretch
+            if track1_speed != 1.0:
+                segment1 = time_stretch_preserve_pitch(segment1, track1_speed)
+            if track2_speed != 1.0:
+                segment2 = time_stretch_preserve_pitch(segment2, track2_speed)
+            
+            phase1_ms = int(phase1_wall * 1000)
+            fade_ms = int(fade_wall * 1000)
+            phase3_ms = int(phase3_wall * 1000)
+            target_t1_ms = phase1_ms + fade_ms
+            target_t2_ms = fade_ms + phase3_ms
+            
+            if len(segment1) > target_t1_ms:
+                segment1 = segment1[:target_t1_ms]
+            elif len(segment1) < target_t1_ms:
+                segment1 = segment1 + AudioSegment.silent(duration=target_t1_ms - len(segment1))
+            
+            if len(segment2) > target_t2_ms:
+                segment2 = segment2[:target_t2_ms]
+            elif len(segment2) < target_t2_ms:
+                segment2 = segment2 + AudioSegment.silent(duration=target_t2_ms - len(segment2))
+            
+            t1_solo = segment1[:phase1_ms]
+            t1_fade = segment1[phase1_ms:]
+            t2_fade = segment2[:fade_ms]
+            t2_solo = segment2[fade_ms:]
+            
+            t1_fade = apply_linear_fade(t1_fade, fade_out=True)
+            t2_fade = apply_linear_fade(t2_fade, fade_in=True)
+            
+            crossfade_section = t1_fade.overlay(t2_fade)
+            output = t1_solo + crossfade_section + t2_solo
+            
+            debug_info["output"] = {
+                "t1_solo_ms": len(t1_solo),
+                "crossfade_ms": len(crossfade_section),
+                "t2_solo_ms": len(t2_solo),
+                "total_ms": len(output)
+            }
         
-        mix_point1 = track1_start  # Where crossfade starts (vinyl END marker position)
-        mix_point2 = track2_start  # Where Track 2 begins (vinyl START marker position)
+        logger.info(f"Final output: {len(output)}ms")
         
-        # Calculate Track 1 extraction to MATCH PREVIEW:
-        # Preview starts at (mixPoint1 - 6) and plays 9 * speed seconds of content
-        # So Track 1 content: from (mixPoint1 - 6) to (mixPoint1 - 6 + 9*speed) = (mixPoint1 + 3*speed)
-        t1_preview_start = max(0, mix_point1 - 6)  # EXACTLY like frontend preview
-        t1_content_duration = (phase1_wall + fade_wall) * track1_speed  # 9 * speed
-        t1_extract_start = t1_preview_start
-        t1_extract_end = t1_preview_start + t1_content_duration
-        
-        # Track 2: starts at mixPoint2 when crossfade begins
-        t2_content_duration = (fade_wall + phase3_wall) * track2_speed
-        t2_extract_start = mix_point2
-        t2_extract_end = min(len(audio2) / 1000.0, mix_point2 + t2_content_duration)
-        
-        logger.info(f"PREVIEW MATCH: Track1 starts at {t1_extract_start:.3f}s (mixPoint1={mix_point1:.3f}, -6s)")
-        logger.info(f"Track1: {t1_extract_start:.3f}s to {t1_extract_end:.3f}s (speed={track1_speed})")
-        logger.info(f"Track2: {t2_extract_start:.3f}s to {t2_extract_end:.3f}s (speed={track2_speed})")
-        
-        debug_info["timing"] = {
-            "format": format_type,
-            "wall_clock_total": total_wall,
-            "phase1_wall_sec": phase1_wall,
-            "fade_wall_sec": fade_wall,
-            "phase3_wall_sec": phase3_wall,
-            "track1_speed": track1_speed,
-            "track2_speed": track2_speed,
-            "mix_point1_sec": mix_point1,
-            "mix_point2_sec": mix_point2,
-            "t1_content_needed_sec": t1_content_duration,
-            "t2_content_needed_sec": t2_content_duration,
-            "t1_extract_start_sec": t1_extract_start,
-            "t1_extract_end_sec": t1_extract_end,
-            "t2_extract_start_sec": t2_extract_start,
-            "t2_extract_end_sec": t2_extract_end,
-            "t1_preview_start_calc": f"max(0, {mix_point1} - 6) = {t1_preview_start}"
-        }
-        
-        # Extract segments at ORIGINAL timestamps
-        segment1 = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
-        segment2 = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
-        
-        debug_info["processing"]["segment1_original_ms"] = len(segment1)
-        debug_info["processing"]["segment2_original_ms"] = len(segment2)
-        
-        # Apply gain normalization (convert linear gain to dB)
-        if track1_gain != 1.0:
-            gain_db1 = 20 * np.log10(track1_gain)
-            segment1 = segment1 + gain_db1  # pydub uses dB for volume adjustment
-            logger.info(f"Applied gain to Track 1: {gain_db1:.2f}dB (linear={track1_gain:.3f})")
-        
-        if track2_gain != 1.0:
-            gain_db2 = 20 * np.log10(track2_gain)
-            segment2 = segment2 + gain_db2  # pydub uses dB for volume adjustment
-            logger.info(f"Applied gain to Track 2: {gain_db2:.2f}dB (linear={track2_gain:.3f})")
-        
-        # Apply PITCH-PRESERVING time stretch (matches browser playbackRate)
-        if track1_speed != 1.0:
-            segment1 = time_stretch_preserve_pitch(segment1, track1_speed)
-        if track2_speed != 1.0:
-            segment2 = time_stretch_preserve_pitch(segment2, track2_speed)
-        
-        debug_info["processing"]["segment1_after_stretch_ms"] = len(segment1)
-        debug_info["processing"]["segment2_after_stretch_ms"] = len(segment2)
-        
-        logger.info(f"After stretch - Track1: {len(segment1)}ms, Track2: {len(segment2)}ms")
-        
-        # Target lengths in ms
-        phase1_ms = int(phase1_wall * 1000)
-        fade_ms = int(fade_wall * 1000)
-        phase3_ms = int(phase3_wall * 1000)
-        target_t1_ms = phase1_ms + fade_ms
-        target_t2_ms = fade_ms + phase3_ms
-        
-        # Trim/pad to exact target length
-        if len(segment1) > target_t1_ms:
-            segment1 = segment1[:target_t1_ms]
-        elif len(segment1) < target_t1_ms:
-            segment1 = segment1 + AudioSegment.silent(duration=target_t1_ms - len(segment1))
-        
-        if len(segment2) > target_t2_ms:
-            segment2 = segment2[:target_t2_ms]
-        elif len(segment2) < target_t2_ms:
-            segment2 = segment2 + AudioSegment.silent(duration=target_t2_ms - len(segment2))
-        
-        # Split into phases
-        t1_solo = segment1[:phase1_ms]          # 0-6s: Track 1 alone
-        t1_fade = segment1[phase1_ms:]          # 6-9s: Track 1 fading out
-        t2_fade = segment2[:fade_ms]            # 6-9s: Track 2 fading in  
-        t2_solo = segment2[fade_ms:]            # 9-15s: Track 2 alone
-        
-        # Apply LINEAR fades (matching browser audio.volume behavior)
-        t1_fade = apply_linear_fade(t1_fade, fade_out=True)
-        t2_fade = apply_linear_fade(t2_fade, fade_in=True)
-        
-        # Create crossfade by overlaying
-        crossfade_section = t1_fade.overlay(t2_fade)
-        
-        # Assemble final output
-        output = t1_solo + crossfade_section + t2_solo
-        
-        debug_info["output"] = {
-            "t1_solo_ms": len(t1_solo),
-            "crossfade_ms": len(crossfade_section),
-            "t2_solo_ms": len(t2_solo),
-            "total_ms": len(output),
-            "expected_ms": phase1_ms + fade_ms + phase3_ms
-        }
-        
-        logger.info(f"Final: {len(output)}ms (expected: {phase1_ms + fade_ms + phase3_ms}ms)")
-        
-        # Return debug info if requested
         if debug:
             return JSONResponse(content=debug_info)
         
-        # Normalize and boost for social
+        # Normalize and boost
         output = output.normalize()
         if format_type == "social":
             output = output + 2
