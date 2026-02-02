@@ -6,12 +6,53 @@ const ControlBar = ({
   isPlaying, isPreviewing, isExporting,
   canMix, crossfadeValue, onCrossfadeChange
 }) => {
+  // Safe click handlers that prevent crashes
+  const handleMagicMix = () => {
+    try {
+      if (canMix && onMagicMix) {
+        onMagicMix();
+      }
+    } catch (e) {
+      console.error('Magic Mix click error:', e);
+    }
+  };
+
+  const handlePreview = () => {
+    try {
+      if (canMix && onPreview) {
+        onPreview();
+      }
+    } catch (e) {
+      console.error('Preview click error:', e);
+    }
+  };
+
+  const handlePlay = () => {
+    try {
+      if (canMix && onPlay) {
+        onPlay();
+      }
+    } catch (e) {
+      console.error('Play click error:', e);
+    }
+  };
+
+  const handleExport = () => {
+    try {
+      if (canMix && !isExporting && onExport) {
+        onExport();
+      }
+    } catch (e) {
+      console.error('Export click error:', e);
+    }
+  };
+
   return (
     <div className="control-bar" data-testid="control-bar">
       <div className="control-row">
         <button 
           className={`control-btn play-btn ${isPlaying ? 'active' : ''}`}
-          onClick={onPlay}
+          onClick={handlePlay}
           disabled={!canMix}
           data-testid="play-button"
         >
@@ -20,7 +61,7 @@ const ControlBar = ({
         
         <button 
           className={`control-btn preview-btn ${isPreviewing ? 'active' : ''}`}
-          onClick={onPreview}
+          onClick={handlePreview}
           disabled={!canMix}
           data-testid="preview-button"
         >
@@ -29,7 +70,7 @@ const ControlBar = ({
         
         <button 
           className="control-btn magic-btn"
-          onClick={onMagicMix}
+          onClick={handleMagicMix}
           disabled={!canMix}
           data-testid="magic-mix-button"
         >
@@ -54,7 +95,7 @@ const ControlBar = ({
       <div className="export-row">
         <button 
           className={`control-btn export-btn ${isExporting ? 'loading' : ''}`}
-          onClick={onExport}
+          onClick={handleExport}
           disabled={!canMix || isExporting}
           data-testid="export-button"
         >
