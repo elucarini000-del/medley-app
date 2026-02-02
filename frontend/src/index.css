@@ -747,6 +747,27 @@ html, body {
   color: var(--void);
 }
 
+.marker-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--surface-highlight);
+  border: 2px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.marker-btn.active {
+  background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%);
+  border-color: #4ECDC4;
+  color: var(--void);
+  box-shadow: 0 0 15px rgba(78, 205, 196, 0.4);
+}
+
+.marker-btn:not(:disabled):hover {
+  border-color: #4ECDC4;
+  color: #4ECDC4;
+}
+
 .preview-btn {
   background: var(--deep-purple);
   color: white;
