@@ -37,6 +37,13 @@ const Home = ({ user }) => {
   const [recipes, setRecipes] = useState([]);
   const [audioReady1, setAudioReady1] = useState(false);
   const [audioReady2, setAudioReady2] = useState(false);
+  
+  // Loop Markers State (0-1 position)
+  const [inMarker1, setInMarker1] = useState(0.1);   // Track 1 IN marker
+  const [outMarker1, setOutMarker1] = useState(0.8); // Track 1 OUT marker (end of T1 section)
+  const [inMarker2, setInMarker2] = useState(0.1);   // Track 2 IN marker (start of T2 section)
+  const [outMarker2, setOutMarker2] = useState(0.9); // Track 2 OUT marker
+  const [showMarkers, setShowMarkers] = useState(true);
 
   // Refs
   const audio1Ref = useRef(null);
