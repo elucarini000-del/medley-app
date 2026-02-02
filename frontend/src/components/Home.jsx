@@ -462,15 +462,11 @@ const Home = ({ user }) => {
       description += ` | Volume balanced`;
     }
       
-      toast.success(`Magic Mix applied!`, { 
-        icon: <Wand2 size={16} />,
-        description: description,
-        duration: 4000
-      });
-    } catch (error) {
-      console.error("Magic Mix error:", error);
-      toast.error("Failed to apply Magic Mix. Please try again.");
-    }
+    toast.success(`Magic Mix applied!`, { 
+      icon: <Wand2 size={16} />,
+      description: description,
+      duration: 4000
+    });
   }, [analysis1, analysis2]);
 
   // Export handler
