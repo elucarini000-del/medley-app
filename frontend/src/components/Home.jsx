@@ -813,6 +813,8 @@ const Home = ({ user }) => {
         canMix={canMix}
         crossfadeValue={crossfadeValue}
         onCrossfadeChange={setCrossfadeValue}
+        showMarkers={showMarkers}
+        onToggleMarkers={() => setShowMarkers(!showMarkers)}
       />
 
       {/* Add Track Placeholder */}
