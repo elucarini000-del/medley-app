@@ -399,42 +399,43 @@ html, body {
 }
 
 /* ============================================
-   PROFESSIONAL NEON WAVEFORM
-   High-density mirrored waves with solid glow
+   OCEAN WAVE WAVEFORM
+   Smooth Bezier curves with neon glow
+   Professional oscilloscope aesthetic
    ============================================ */
-.pro-waveform {
-  height: 64px;
+.ocean-waveform {
+  height: 72px;
   background: linear-gradient(180deg, 
-    rgba(0, 0, 0, 0.5) 0%, 
-    rgba(10, 10, 15, 0.9) 50%, 
-    rgba(0, 0, 0, 0.5) 100%);
-  border-radius: 12px;
+    rgba(0, 0, 0, 0.6) 0%, 
+    rgba(5, 5, 10, 0.95) 50%, 
+    rgba(0, 0, 0, 0.6) 100%);
+  border-radius: 14px;
   position: relative;
   overflow: hidden;
   cursor: pointer;
   touch-action: none;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.pro-waveform.active {
+.ocean-waveform.active {
   cursor: ew-resize;
 }
 
-.pro-waveform.purple {
-  border: 1px solid rgba(112, 0, 255, 0.5);
+.ocean-waveform.purple {
+  border: 1px solid rgba(168, 85, 247, 0.5);
   box-shadow: 
-    inset 0 0 20px rgba(112, 0, 255, 0.1),
-    0 0 15px rgba(112, 0, 255, 0.15);
+    inset 0 0 30px rgba(112, 0, 255, 0.15),
+    0 0 20px rgba(112, 0, 255, 0.2);
 }
 
-.pro-waveform.green {
-  border: 1px solid rgba(57, 255, 20, 0.5);
+.ocean-waveform.green {
+  border: 1px solid rgba(34, 211, 238, 0.5);
   box-shadow: 
-    inset 0 0 20px rgba(57, 255, 20, 0.1),
-    0 0 15px rgba(57, 255, 20, 0.15);
+    inset 0 0 30px rgba(57, 255, 20, 0.15),
+    0 0 20px rgba(57, 255, 20, 0.2);
 }
 
-.pro-waveform .waveform-canvas {
+.ocean-waveform .waveform-canvas {
   position: absolute;
   top: 0;
   left: 0;
@@ -442,20 +443,91 @@ html, body {
   height: 100%;
 }
 
-.pro-waveform .waveform-time {
+.ocean-waveform .waveform-time {
   position: absolute;
-  bottom: 6px;
-  right: 10px;
+  bottom: 8px;
+  right: 12px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(0, 0, 0, 0.7);
-  padding: 3px 10px;
-  border-radius: 6px;
-  backdrop-filter: blur(4px);
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(0, 0, 0, 0.75);
+  padding: 4px 12px;
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
   z-index: 5;
   letter-spacing: 0.05em;
+}
+
+/* ============================================
+   ERROR BOUNDARY
+   ============================================ */
+.error-boundary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 2rem;
+  background: var(--obsidian);
+  border: 1px solid var(--signal-red);
+  border-radius: 16px;
+  margin: 1rem;
+}
+
+.error-content {
+  text-align: center;
+  max-width: 400px;
+}
+
+.error-icon {
+  color: var(--signal-red);
+  margin-bottom: 1rem;
+}
+
+.error-content h2 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.error-content p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+.retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, var(--deep-purple), var(--electric-blue));
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.retry-button:hover {
+  transform: scale(1.05);
+}
+
+.error-details {
+  margin-top: 1rem;
+  text-align: left;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.error-details pre {
+  background: rgba(255, 0, 85, 0.1);
+  padding: 0.5rem;
+  border-radius: 4px;
+  overflow-x: auto;
 }
 
 /* ============================================
