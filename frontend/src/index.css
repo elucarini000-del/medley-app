@@ -534,13 +534,15 @@ html, body {
 
 /* ============================================
    SYNC AREA (Contains Sync Bridge + Volume Meter)
+   Premium spacing for breathing room
    ============================================ */
 .sync-area {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 0.25rem 0;
+  gap: 1.5rem;
+  padding: 0.75rem 0;
+  margin: 0.25rem 0;
 }
 
 /* ============================================
