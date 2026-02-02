@@ -420,14 +420,12 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Volume Meter Visualization
 - ✅ Codebase Refactoring (App.js split into components)
 - ✅ My Mixes Section UI (save/view/delete user mixes)
+- ✅ Dynamic Speed Ramp (BPM sync only during crossfade)
+- ✅ Loop Markers with Smart Snap to beats
 
 ### P1 (High Priority)
 - [ ] Export to Device Gallery: Save MP3 directly to phone's media library
-- [ ] Loop section selection (mark in/out points)
-- [ ] Cue point markers
-- [ ] Export to Device Gallery: Save MP3 directly to phone's media library
-- [ ] Loop section selection (mark in/out points)
-- [ ] Cue point markers
+- [ ] Cue point markers for quick navigation
 
 ### P2 (Nice to Have)
 - [ ] Multiple track support (3+ vinyls - "Add another track" button placeholder exists)
