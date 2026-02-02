@@ -309,24 +309,34 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - API endpoints: GET `/api/recipes/my`, DELETE `/api/recipes/{id}`
   - Recipes now have optional `user_id` field for ownership
 
-### Phase 18: Waveform Redesign & Bug Fixes (Feb 2026)
-- **Professional Neon Waveforms**:
+### Phase 18: Professional Waveform & Stability Fixes (Feb 2026)
+- **Professional High-Density Neon Waveforms**:
   - Completely rewrote HorizontalWaveform using HTML5 Canvas
-  - Smooth, fluid waveform curves (not bar charts)
-  - Mirrored waveform design (top/bottom reflection)
-  - Gradient fills: purple (#7000FF → #9B59B6) for T1, green (#39FF14 → #00FF88) for T2
-  - Neon glow effects on played sections
-  - White playhead with glow that moves during playback
-  - Played section brighter than unplayed (dimmed)
-- **Magic Mix Crash Fix**:
-  - Root cause: Missing ffmpeg and rubberband-cli after server restart
-  - Fix: Reinstalled system dependencies
-  - Verified Magic Mix button works without crashing
-- **Simplified Volume Meter**:
-  - Redesigned from horizontal bars to slim vertical columns
-  - Two 6px wide bars with gradient fills
-  - Peak indicators for visual feedback
-  - Minimal design that doesn't clutter the UI
+  - **256 high-density peaks** for smooth, solid appearance (not sparse dashes)
+  - Mirrored waveform design (top/bottom reflection from center)
+  - Individually gradient-filled bars with neon glow
+  - Purple (#7000FF → #A855F7) for T1, Green (#39FF14 → #22D3EE) for T2
+  - Played section: bright with intense glow
+  - Unplayed section: dimmed (25% opacity)
+  - White playhead with strong glow that moves during playback
+  - Uses ResizeObserver and devicePixelRatio for crisp rendering
+- **Magic Mix Stability Fix**:
+  - Root cause: Missing ffmpeg/rubberband-cli after server restart
+  - Added proper error handling with try/catch
+  - Uses useCallback for optimized re-renders
+  - Shows clear error toast if tracks not loaded
+- **Preview 15s Stability Fix**:
+  - Rewrote with useCallback and proper cleanup
+  - Clears all timers (interval + timeout) before starting new preview
+  - Audio cleanup between plays prevents memory leaks
+  - Small delay (50ms) between cleanup and start for stability
+  - Local variable tracking for Track 2 start prevents race conditions
+- **UI Layout Spacing**:
+  - Increased deck padding to 1.25rem
+  - Increased deck-content gap to 1.25rem
+  - Sync area padding increased to 0.75rem with margin
+  - Waveform height increased to 64px with 8px top margin
+  - Premium "air" between all elements
 
 ## Prioritized Backlog
 
