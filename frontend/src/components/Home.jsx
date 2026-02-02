@@ -402,71 +402,116 @@ const Home = ({ user }) => {
     }, 50);
   }, [analysis1, analysis2, rotation1, rotation2, bpm1Adjustment, bpm2Adjustment, gain1, gain2, stopPreview]);
 
-  // Magic Mix - Auto BPM sync + Gain normalization (robust version)
+  // Magic Mix - Auto BPM sync + Gain normalization (bulletproof version)
   const handleMagicMix = useCallback(() => {
-    // Validate inputs
-    if (!analysis1 || !analysis2) {
-      toast.error("Please upload both tracks first");
-      return;
-    }
-    
-    if (!analysis1.bpm || !analysis2.bpm) {
-      toast.error("BPM analysis required. Please wait for analysis to complete.");
-      return;
-    }
-
-    const bpm1 = Number(analysis1.bpm) || 120;
-    const bpm2 = Number(analysis2.bpm) || 120;
-    
-    // Calculate optimal target BPM (weighted toward higher BPM to minimize stretch)
-    const targetBpm = Math.max(bpm1, bpm2) * 0.9 + Math.min(bpm1, bpm2) * 0.1;
-    
-    // Apply BPM adjustments (clamped to ±20%)
-    const newBpm1 = Math.max(0.8, Math.min(1.2, targetBpm / bpm1));
-    const newBpm2 = Math.max(0.8, Math.min(1.2, targetBpm / bpm2));
-    setBpm1Adjustment(newBpm1);
-    setBpm2Adjustment(newBpm2);
-    
-    // Apply playback rates only if audio is ready
-    if (audio1Ref.current && audio1Ref.current.readyState >= 1) {
-      audio1Ref.current.playbackRate = newBpm1;
-    }
-    if (audio2Ref.current && audio2Ref.current.readyState >= 1) {
-      audio2Ref.current.playbackRate = newBpm2;
-    }
-    
-    // Gain normalization using RMS dB
-    const rms1 = Number(analysis1.rms_db) || -20;
-    const rms2 = Number(analysis2.rms_db) || -20;
-    const targetRms = (rms1 + rms2) / 2;
-    
-    const gainAdjust1 = Math.pow(10, (targetRms - rms1) / 20);
-    const gainAdjust2 = Math.pow(10, (targetRms - rms2) / 20);
-    
-    const clampedGain1 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust1) ? gainAdjust1 : 1));
-    const clampedGain2 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust2) ? gainAdjust2 : 1));
-    setGain1(clampedGain1);
-    setGain2(clampedGain2);
-    
-    // Apply volumes only if audio is ready
-    if (audio1Ref.current && audio1Ref.current.readyState >= 1) {
-      audio1Ref.current.volume = clampedGain1;
-    }
-    if (audio2Ref.current && audio2Ref.current.readyState >= 1) {
-      audio2Ref.current.volume = clampedGain2;
-    }
-    
-    const rmsDiff = Math.abs(rms1 - rms2);
-    let description = `BPM: ${bpm1.toFixed(0)} & ${bpm2.toFixed(0)} → ${targetBpm.toFixed(0)}`;
-    if (rmsDiff > 3) {
-      description += ` | Volume balanced`;
-    }
+    try {
+      // Validate inputs with clear error messages
+      if (!analysis1 || !analysis2) {
+        toast.error("Please upload both tracks first");
+        return;
+      }
       
-    toast.success(`Magic Mix applied!`, { 
-      icon: <Wand2 size={16} />,
-      description: description,
-      duration: 4000
-    });
+      // Show processing state
+      toast.loading("Applying Magic Mix...", { id: 'magic-mix' });
+
+      // Safely get BPM values with multiple fallbacks
+      let bpm1 = 120;
+      let bpm2 = 120;
+      
+      try {
+        bpm1 = analysis1.bpm ? Number(analysis1.bpm) : 120;
+        if (!isFinite(bpm1) || bpm1 <= 0) bpm1 = 120;
+      } catch { bpm1 = 120; }
+      
+      try {
+        bpm2 = analysis2.bpm ? Number(analysis2.bpm) : 120;
+        if (!isFinite(bpm2) || bpm2 <= 0) bpm2 = 120;
+      } catch { bpm2 = 120; }
+      
+      // Calculate optimal target BPM (weighted toward higher BPM to minimize stretch)
+      const targetBpm = Math.max(bpm1, bpm2) * 0.9 + Math.min(bpm1, bpm2) * 0.1;
+      
+      // Apply BPM adjustments (clamped to ±20%)
+      const newBpm1 = Math.max(0.8, Math.min(1.2, targetBpm / bpm1));
+      const newBpm2 = Math.max(0.8, Math.min(1.2, targetBpm / bpm2));
+      setBpm1Adjustment(newBpm1);
+      setBpm2Adjustment(newBpm2);
+      
+      // Safely apply playback rates
+      try {
+        if (audio1Ref.current && typeof audio1Ref.current.playbackRate !== 'undefined') {
+          audio1Ref.current.playbackRate = newBpm1;
+        }
+      } catch (e) { console.warn('Could not set playback rate for track 1:', e); }
+      
+      try {
+        if (audio2Ref.current && typeof audio2Ref.current.playbackRate !== 'undefined') {
+          audio2Ref.current.playbackRate = newBpm2;
+        }
+      } catch (e) { console.warn('Could not set playback rate for track 2:', e); }
+      
+      // Gain normalization using RMS dB
+      let rms1 = -20;
+      let rms2 = -20;
+      
+      try {
+        rms1 = analysis1.rms_db ? Number(analysis1.rms_db) : -20;
+        if (!isFinite(rms1)) rms1 = -20;
+      } catch { rms1 = -20; }
+      
+      try {
+        rms2 = analysis2.rms_db ? Number(analysis2.rms_db) : -20;
+        if (!isFinite(rms2)) rms2 = -20;
+      } catch { rms2 = -20; }
+      
+      const targetRms = (rms1 + rms2) / 2;
+      
+      let clampedGain1 = 1;
+      let clampedGain2 = 1;
+      
+      try {
+        const gainAdjust1 = Math.pow(10, (targetRms - rms1) / 20);
+        clampedGain1 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust1) ? gainAdjust1 : 1));
+      } catch { clampedGain1 = 1; }
+      
+      try {
+        const gainAdjust2 = Math.pow(10, (targetRms - rms2) / 20);
+        clampedGain2 = Math.max(0.5, Math.min(2.0, isFinite(gainAdjust2) ? gainAdjust2 : 1));
+      } catch { clampedGain2 = 1; }
+      
+      setGain1(clampedGain1);
+      setGain2(clampedGain2);
+      
+      // Safely apply volumes
+      try {
+        if (audio1Ref.current && typeof audio1Ref.current.volume !== 'undefined') {
+          audio1Ref.current.volume = Math.min(1, clampedGain1);
+        }
+      } catch (e) { console.warn('Could not set volume for track 1:', e); }
+      
+      try {
+        if (audio2Ref.current && typeof audio2Ref.current.volume !== 'undefined') {
+          audio2Ref.current.volume = Math.min(1, clampedGain2);
+        }
+      } catch (e) { console.warn('Could not set volume for track 2:', e); }
+      
+      // Build description safely
+      const rmsDiff = Math.abs(rms1 - rms2);
+      let description = `BPM: ${Math.round(bpm1)} & ${Math.round(bpm2)} → ${Math.round(targetBpm)}`;
+      if (rmsDiff > 3) {
+        description += ` | Volume balanced`;
+      }
+        
+      toast.success(`Magic Mix applied!`, { 
+        id: 'magic-mix',
+        icon: <Wand2 size={16} />,
+        description: description,
+        duration: 4000
+      });
+    } catch (error) {
+      console.error("Magic Mix error:", error);
+      toast.error("Could not apply Magic Mix. Please try again.", { id: 'magic-mix' });
+    }
   }, [analysis1, analysis2]);
 
   // Export handler
