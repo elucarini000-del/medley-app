@@ -351,6 +351,36 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Proper `URL.revokeObjectURL()` cleanup to prevent memory leaks
   - Error event listeners on audio elements
 
+### Phase 20: Dynamic Speed Ramp & Loop Markers (Feb 2026)
+- **Dynamic Speed Ramp**:
+  - BPM sync happens ONLY during crossfade transition (3s)
+  - Tracks play at ORIGINAL speed before and after crossfade
+  - Phase 1 (0-6s): Track 1 at 1.0x playbackRate
+  - Crossfade (6-9s): Both tracks ramp to target BPM (average of T1+T2)
+  - Phase 3 (9-15s): Track 2 at 1.0x playbackRate
+  - More natural sounding transitions - no constant speed adjustment
+- **Loop Markers with Smart Snap**:
+  - IN marker (red triangle) and OUT marker (teal triangle) on each waveform
+  - Markers are draggable with touch/mouse support
+  - **Smart Snap**: Markers automatically snap to nearest beat when released
+  - Snap threshold: 0.15 seconds from a beat
+  - Loop region highlighted with semi-transparent overlay
+- **Marker Toggle Button**:
+  - Scissors icon (✂️) in Control Bar toggles marker visibility
+  - Gradient glow when active (red → teal)
+  - Markers only show when toggle is active AND track is analyzed
+- **Backend Export with Markers**:
+  - New parameters: `track1_in`, `track1_out`, `track2_in`, `track2_out`
+  - New parameters: `track1_bpm`, `track2_bpm`, `target_bpm`
+  - `use_dynamic_ramp=true` flag enables new mode
+  - Backwards compatible with legacy `track1_start`, `track2_start` parameters
+  - Uses pyrubberband for pitch-preserving time-stretch during crossfade only
+- **Canvas Marker Rendering**:
+  - IN marker: Red line with right-pointing triangle handle
+  - OUT marker: Teal line with left-pointing triangle handle
+  - Labels "IN" and "OUT" at bottom of markers
+  - Smooth dragging with position clamping (IN always before OUT)
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
