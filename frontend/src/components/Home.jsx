@@ -57,29 +57,56 @@ const Home = ({ user }) => {
     fetchRecipes();
   }, []);
 
-  // Initialize audio elements
+  // Initialize audio elements with error handling
   useEffect(() => {
     audio1Ref.current = new Audio();
     audio2Ref.current = new Audio();
+    
+    // Error handlers to prevent crashes
+    const handleError1 = (e) => {
+      console.error('Audio 1 error:', e);
+      setIsPlaying1(false);
+    };
+    const handleError2 = (e) => {
+      console.error('Audio 2 error:', e);
+      setIsPlaying2(false);
+    };
+    
+    audio1Ref.current.addEventListener('error', handleError1);
+    audio2Ref.current.addEventListener('error', handleError2);
+    
     return () => {
+      audio1Ref.current?.removeEventListener('error', handleError1);
+      audio2Ref.current?.removeEventListener('error', handleError2);
       audio1Ref.current?.pause();
       audio2Ref.current?.pause();
       if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
       if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
+      // Revoke blob URLs to prevent memory leaks
+      if (audioUrl1) URL.revokeObjectURL(audioUrl1);
+      if (audioUrl2) URL.revokeObjectURL(audioUrl2);
     };
   }, []);
 
-  // Update audio sources
+  // Update audio sources with proper URL management
   useEffect(() => {
     if (file1 && audio1Ref.current) {
-      audio1Ref.current.src = URL.createObjectURL(file1);
+      // Revoke old URL if exists
+      if (audioUrl1) URL.revokeObjectURL(audioUrl1);
+      const newUrl = URL.createObjectURL(file1);
+      setAudioUrl1(newUrl);
+      audio1Ref.current.src = newUrl;
       audio1Ref.current.load();
     }
   }, [file1]);
 
   useEffect(() => {
     if (file2 && audio2Ref.current) {
-      audio2Ref.current.src = URL.createObjectURL(file2);
+      // Revoke old URL if exists
+      if (audioUrl2) URL.revokeObjectURL(audioUrl2);
+      const newUrl = URL.createObjectURL(file2);
+      setAudioUrl2(newUrl);
+      audio2Ref.current.src = newUrl;
       audio2Ref.current.load();
     }
   }, [file2]);
