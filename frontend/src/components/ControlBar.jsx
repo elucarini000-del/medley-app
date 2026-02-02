@@ -1,10 +1,11 @@
-import { Play, Pause, Wand2, Download, Loader2 } from "lucide-react";
+import { Play, Pause, Wand2, Download, Loader2, Scissors } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 
 const ControlBar = ({ 
   onPlay, onPreview, onMagicMix, onExport, 
   isPlaying, isPreviewing, isExporting,
-  canMix, crossfadeValue, onCrossfadeChange
+  canMix, crossfadeValue, onCrossfadeChange,
+  showMarkers, onToggleMarkers
 }) => {
   // Safe click handlers that prevent crashes
   const handleMagicMix = () => {
@@ -57,6 +58,16 @@ const ControlBar = ({
           data-testid="play-button"
         >
           {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+        </button>
+        
+        <button 
+          className={`control-btn marker-btn ${showMarkers ? 'active' : ''}`}
+          onClick={onToggleMarkers}
+          disabled={!canMix}
+          data-testid="marker-toggle-button"
+          title="Toggle Loop Markers"
+        >
+          <Scissors size={18} />
         </button>
         
         <button 
