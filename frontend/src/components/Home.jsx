@@ -602,7 +602,7 @@ const Home = ({ user }) => {
     }
   }, [analysis1, analysis2, audioReady1, audioReady2, handlePreview15s]);
 
-  // Export handler
+  // Export handler - uses marker positions for Dynamic Speed Ramp export
   const handleExport = async () => {
     if (!file1 || !file2 || !analysis1 || !analysis2) {
       toast.error("Please upload and analyze both tracks first");
@@ -610,23 +610,37 @@ const Home = ({ user }) => {
     }
 
     setIsExporting(true);
-    toast.loading("Creating your mix...", { id: 'export' });
+    toast.loading("Creating your mix with Dynamic Speed Ramp...", { id: 'export' });
 
-    const mixPoint1 = (rotation1 / 360) * analysis1.duration;
-    const mixPoint2 = (rotation2 / 360) * analysis2.duration;
+    // Calculate marker times in seconds
+    const t1InTime = inMarker1 * analysis1.duration;
+    const t1OutTime = outMarker1 * analysis1.duration;
+    const t2InTime = inMarker2 * analysis2.duration;
+    const t2OutTime = outMarker2 * analysis2.duration;
+
+    // BPM values for dynamic speed ramp
+    const bpm1 = analysis1.bpm || 120;
+    const bpm2 = analysis2.bpm || 120;
+    const targetBpm = (bpm1 + bpm2) / 2;
 
     const formData = new FormData();
     formData.append('file1', file1);
     formData.append('file2', file2);
-    formData.append('track1_start', String(mixPoint1));
-    formData.append('track2_start', String(mixPoint2));
+    // Pass marker positions
+    formData.append('track1_in', String(t1InTime));
+    formData.append('track1_out', String(t1OutTime));
+    formData.append('track2_in', String(t2InTime));
+    formData.append('track2_out', String(t2OutTime));
     formData.append('crossfade_duration', '3.0');
     formData.append('output_duration', '15.0');
-    formData.append('track1_speed', String(bpm1Adjustment));
-    formData.append('track2_speed', String(bpm2Adjustment));
+    // Pass BPM values for dynamic speed calculation on backend
+    formData.append('track1_bpm', String(bpm1));
+    formData.append('track2_bpm', String(bpm2));
+    formData.append('target_bpm', String(targetBpm));
     formData.append('track1_gain', String(gain1));
     formData.append('track2_gain', String(gain2));
     formData.append('format_type', 'social');
+    formData.append('use_dynamic_ramp', 'true');
 
     try {
       const response = await fetch(`${API}/export/medley`, {
