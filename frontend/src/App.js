@@ -11,11 +11,31 @@ import ErrorBoundary from "./components/ErrorBoundary";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Global error handler to prevent crashes from unhandled errors
+if (typeof window !== 'undefined') {
+  window.onerror = function(message, source, lineno, colno, error) {
+    console.error('Global error caught:', { message, source, lineno, colno, error });
+    // Don't show error page, just log it
+    return true;
+  };
+  
+  window.onunhandledrejection = function(event) {
+    console.error('Unhandled promise rejection:', event.reason);
+    // Prevent the default browser behavior (error page)
+    event.preventDefault();
+    return true;
+  };
+}
+
 const AppRouter = () => {
   const location = useLocation();
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem('medley_user');
-    return stored ? JSON.parse(stored) : null;
+    try {
+      const stored = localStorage.getItem('medley_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
   });
 
   // Check if we're handling auth callback
@@ -73,7 +93,9 @@ const AppRouter = () => {
 function App() {
   return (
     <BrowserRouter>
-      <AppRouter />
+      <ErrorBoundary onRetry={() => window.location.reload()}>
+        <AppRouter />
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }
