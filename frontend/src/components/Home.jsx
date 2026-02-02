@@ -538,7 +538,7 @@ const Home = ({ user }) => {
       toast.error("Preview failed");
       stopPreview();
     }
-  }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, gain1, gain2]);
+  }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, outMarker2, gain1, gain2]);
 
   // Magic Mix - syncs BPM and balances volume, then starts preview
   const handleMagicMix = useCallback(() => {
