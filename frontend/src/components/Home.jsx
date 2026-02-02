@@ -283,72 +283,95 @@ const Home = ({ user }) => {
     toast.success("Track 2 restarted", { icon: <SkipBack size={14} />, duration: 1500 });
   };
 
-  const stopPreview = () => {
-    if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
-    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
-    audio1Ref.current?.pause();
-    audio2Ref.current?.pause();
-    if (audio1Ref.current) audio1Ref.current.volume = 1;
-    if (audio2Ref.current) audio2Ref.current.volume = 1;
+  // Stop preview and clean up properly
+  const stopPreview = useCallback(() => {
+    // Clear all timers first
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+    if (previewTimeoutRef.current) {
+      clearTimeout(previewTimeoutRef.current);
+      previewTimeoutRef.current = null;
+    }
+    
+    // Stop audio playback
+    if (audio1Ref.current) {
+      audio1Ref.current.pause();
+      audio1Ref.current.volume = 1;
+    }
+    if (audio2Ref.current) {
+      audio2Ref.current.pause();
+      audio2Ref.current.volume = 1;
+    }
+    
     setIsPlaying1(false);
     setIsPlaying2(false);
     setIsPreviewing(false);
-  };
+  }, []);
 
-  // Preview 15s handler
-  const handlePreview15s = () => {
+  // Preview 15s handler with proper cleanup
+  const handlePreview15s = useCallback(() => {
     if (!audio1Ref.current || !audio2Ref.current || !analysis1 || !analysis2) return;
 
-    setIsPreviewing(true);
-
-    const mixPoint1 = (rotation1 / 360) * analysis1.duration;
-    const mixPoint2 = (rotation2 / 360) * analysis2.duration;
-    const startTime1 = Math.max(0, mixPoint1 - 6);
-    const startTime2 = mixPoint2;
-
-    audio1Ref.current.playbackRate = bpm1Adjustment;
-    audio2Ref.current.playbackRate = bpm2Adjustment;
-    audio1Ref.current.currentTime = startTime1;
-    audio2Ref.current.currentTime = startTime2;
+    // Clean up any existing preview first
+    stopPreview();
     
-    const maxVol1 = gain1;
-    const maxVol2 = gain2;
-    
-    audio1Ref.current.volume = maxVol1;
-    audio2Ref.current.volume = 0;
+    // Small delay to ensure cleanup is complete
+    setTimeout(() => {
+      setIsPreviewing(true);
 
-    audio1Ref.current.play();
-    setIsPlaying1(true);
+      const mixPoint1 = (rotation1 / 360) * analysis1.duration;
+      const mixPoint2 = (rotation2 / 360) * analysis2.duration;
+      const startTime1 = Math.max(0, mixPoint1 - 6);
+      const startTime2 = mixPoint2;
 
-    toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { icon: <Play size={16} />, duration: 3000 });
+      audio1Ref.current.playbackRate = bpm1Adjustment;
+      audio2Ref.current.playbackRate = bpm2Adjustment;
+      audio1Ref.current.currentTime = startTime1;
+      audio2Ref.current.currentTime = startTime2;
+      
+      const maxVol1 = gain1;
+      const maxVol2 = gain2;
+      
+      audio1Ref.current.volume = maxVol1;
+      audio2Ref.current.volume = 0;
 
-    let startTimestamp = Date.now();
+      audio1Ref.current.play().catch(console.error);
+      setIsPlaying1(true);
 
-    fadeIntervalRef.current = setInterval(() => {
-      const elapsed = (Date.now() - startTimestamp) / 1000;
+      toast.success("Preview: Track 1 (6s) → Crossfade (3s) → Track 2 (6s)", { icon: <Play size={16} />, duration: 3000 });
 
-      if (elapsed < 6) {
-        audio1Ref.current.volume = maxVol1;
-        audio2Ref.current.volume = 0;
-      } else if (elapsed < 9) {
-        const fadeProgress = (elapsed - 6) / 3;
-        audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
-        audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
+      const startTimestamp = Date.now();
+      let track2Started = false;
 
-        if (elapsed < 6.1 && !isPlaying2) {
-          audio2Ref.current.play();
-          setIsPlaying2(true);
+      fadeIntervalRef.current = setInterval(() => {
+        const elapsed = (Date.now() - startTimestamp) / 1000;
+
+        if (elapsed < 6) {
+          if (audio1Ref.current) audio1Ref.current.volume = maxVol1;
+          if (audio2Ref.current) audio2Ref.current.volume = 0;
+        } else if (elapsed < 9) {
+          const fadeProgress = (elapsed - 6) / 3;
+          if (audio1Ref.current) audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
+          if (audio2Ref.current) audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
+
+          if (!track2Started && audio2Ref.current) {
+            audio2Ref.current.play().catch(console.error);
+            setIsPlaying2(true);
+            track2Started = true;
+          }
+        } else if (elapsed < 15) {
+          if (audio1Ref.current) audio1Ref.current.volume = 0;
+          if (audio2Ref.current) audio2Ref.current.volume = maxVol2;
+        } else {
+          stopPreview();
         }
-      } else if (elapsed < 15) {
-        audio1Ref.current.volume = 0;
-        audio2Ref.current.volume = maxVol2;
-      } else {
-        stopPreview();
-      }
-    }, 50);
+      }, 50);
 
-    previewTimeoutRef.current = setTimeout(() => stopPreview(), 15500);
-  };
+      previewTimeoutRef.current = setTimeout(() => stopPreview(), 15500);
+    }, 50);
+  }, [analysis1, analysis2, rotation1, rotation2, bpm1Adjustment, bpm2Adjustment, gain1, gain2, stopPreview]);
 
   // Magic Mix - Auto BPM sync + Gain normalization
   const handleMagicMix = () => {
