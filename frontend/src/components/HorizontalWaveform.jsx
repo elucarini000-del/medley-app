@@ -1,15 +1,30 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from "react";
 
 /**
- * Ocean Wave Waveform Component
- * Smooth, continuous Bezier curves with neon glow
- * Looks like a professional oscilloscope / audio wave
+ * Ocean Wave Waveform with Loop Markers
+ * - Smooth Bezier curves with neon glow
+ * - In/Out draggable markers with smart snap to beats
  */
-const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, isActive, color = "purple" }) => {
+const HorizontalWaveform = ({ 
+  beats, 
+  duration, 
+  rotation, 
+  onSeek, 
+  trackNumber, 
+  isActive, 
+  color = "purple",
+  // Loop marker props
+  inMarker,      // 0-1 position of IN marker
+  outMarker,     // 0-1 position of OUT marker  
+  onInMarkerChange,
+  onOutMarkerChange,
+  showMarkers = false
+}) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [draggingMarker, setDraggingMarker] = useState(null); // 'in', 'out', or null
 
   // Color configurations
   const colors = useMemo(() => {
@@ -19,7 +34,10 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
         fill: 'rgba(112, 0, 255, 0.3)',
         fillPlayed: 'rgba(168, 85, 247, 0.5)',
         glow: '#7000FF',
-        playedStroke: '#D8B4FE'
+        playedStroke: '#D8B4FE',
+        markerIn: '#FF6B6B',
+        markerOut: '#4ECDC4',
+        loopRegion: 'rgba(168, 85, 247, 0.15)'
       };
     }
     return {
@@ -27,9 +45,35 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
       fill: 'rgba(57, 255, 20, 0.3)',
       fillPlayed: 'rgba(34, 211, 238, 0.5)',
       glow: '#39FF14',
-      playedStroke: '#86EFAC'
+      playedStroke: '#86EFAC',
+      markerIn: '#FF6B6B',
+      markerOut: '#4ECDC4',
+      loopRegion: 'rgba(57, 255, 20, 0.15)'
     };
   }, [color]);
+
+  // Smart snap to nearest beat
+  const snapToNearestBeat = useCallback((position) => {
+    if (!beats || beats.length === 0 || !duration) return position;
+    
+    const time = position * duration;
+    let nearestBeat = beats[0];
+    let minDiff = Math.abs(time - nearestBeat);
+    
+    for (const beat of beats) {
+      const diff = Math.abs(time - beat);
+      if (diff < minDiff) {
+        minDiff = diff;
+        nearestBeat = beat;
+      }
+    }
+    
+    // Only snap if within 0.1 seconds of a beat
+    if (minDiff < 0.15) {
+      return nearestBeat / duration;
+    }
+    return position;
+  }, [beats, duration]);
 
   // Generate smooth waveform points
   const waveformPoints = useMemo(() => {
@@ -39,16 +83,12 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
     for (let i = 0; i < numPoints; i++) {
       const x = i / (numPoints - 1);
       
-      // Create smooth, organic wave pattern
       const wave1 = Math.sin(x * Math.PI * 6) * 0.35;
       const wave2 = Math.sin(x * Math.PI * 14 + 0.8) * 0.2;
       const wave3 = Math.sin(x * Math.PI * 3 + 1.5) * 0.15;
       const wave4 = Math.sin(x * Math.PI * 22 + 2.1) * 0.1;
-      
-      // Subtle noise for realism
       const noise = (Math.random() - 0.5) * 0.08;
       
-      // Beat emphasis
       let beatBoost = 0;
       if (beats && beats.length > 0 && duration > 0) {
         const currentTime = x * duration;
@@ -63,10 +103,7 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
     return points;
   }, [beats, duration]);
 
-  // Current playback position (0-1)
-  const progress = useMemo(() => {
-    return duration > 0 ? (rotation / 360) : 0;
-  }, [rotation, duration]);
+  const progress = useMemo(() => duration > 0 ? (rotation / 360) : 0, [rotation, duration]);
 
   // Handle resize
   useEffect(() => {
@@ -85,7 +122,7 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Draw ocean wave waveform
+  // Draw waveform with markers
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || dimensions.width === 0) return;
@@ -104,31 +141,41 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
     const maxAmplitude = height * 0.4;
     const playheadX = progress * width;
 
-    // Helper function to draw smooth Bezier curve
+    // Draw loop region highlight if markers are set
+    if (showMarkers && inMarker !== undefined && outMarker !== undefined) {
+      const inX = inMarker * width;
+      const outX = outMarker * width;
+      
+      ctx.fillStyle = colors.loopRegion;
+      ctx.fillRect(inX, 0, outX - inX, height);
+    }
+
+    // Draw center line
+    ctx.beginPath();
+    ctx.moveTo(0, centerY);
+    ctx.lineTo(width, centerY);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Helper function to draw smooth wave
     const drawSmoothWave = (points, startX, endX, isTop, strokeColor, fillColor, glowColor, intensity) => {
       if (points.length < 2) return;
 
       ctx.save();
-      
-      // Clip to region
       ctx.beginPath();
       ctx.rect(startX, 0, endX - startX, height);
       ctx.clip();
 
-      // Create path for the wave
       ctx.beginPath();
-      
-      // Start at center line
       ctx.moveTo(startX, centerY);
 
-      // Draw smooth curve using quadratic Bezier
       const filteredPoints = points.filter(p => {
         const px = p.x * width;
         return px >= startX && px <= endX;
       });
 
       if (filteredPoints.length > 0) {
-        // Move to first point
         const firstPoint = filteredPoints[0];
         const firstX = firstPoint.x * width;
         const firstY = isTop 
@@ -136,7 +183,6 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
           : centerY + firstPoint.y * maxAmplitude;
         ctx.lineTo(firstX, firstY);
 
-        // Draw smooth curves through all points
         for (let i = 1; i < filteredPoints.length; i++) {
           const prev = filteredPoints[i - 1];
           const curr = filteredPoints[i];
@@ -150,14 +196,12 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
             ? centerY - curr.y * maxAmplitude 
             : centerY + curr.y * maxAmplitude;
           
-          // Control point for smooth curve
           const cpX = (prevX + currX) / 2;
           const cpY = (prevY + currY) / 2;
           
           ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
         }
 
-        // Last point
         const lastPoint = filteredPoints[filteredPoints.length - 1];
         const lastX = lastPoint.x * width;
         const lastY = isTop 
@@ -166,19 +210,17 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
         ctx.lineTo(lastX, lastY);
       }
 
-      // Close path back to center line
       ctx.lineTo(endX, centerY);
       ctx.lineTo(startX, centerY);
       ctx.closePath();
 
-      // Fill with gradient
       const gradient = ctx.createLinearGradient(0, isTop ? 0 : centerY, 0, isTop ? centerY : height);
       gradient.addColorStop(0, fillColor);
       gradient.addColorStop(1, 'transparent');
       ctx.fillStyle = gradient;
       ctx.fill();
 
-      // Draw stroke with glow
+      // Draw stroke
       ctx.beginPath();
       if (filteredPoints.length > 0) {
         const firstPoint = filteredPoints[0];
@@ -220,14 +262,6 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
       ctx.restore();
     };
 
-    // Draw center line
-    ctx.beginPath();
-    ctx.moveTo(0, centerY);
-    ctx.lineTo(width, centerY);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
     // Draw unplayed section (dimmed)
     if (playheadX < width) {
       const dimStroke = color === 'purple' ? 'rgba(168, 85, 247, 0.4)' : 'rgba(34, 211, 238, 0.4)';
@@ -244,6 +278,68 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
       drawSmoothWave(waveformPoints, 0, playheadX, false, colors.playedStroke, colors.fillPlayed, colors.glow, 15);
     }
 
+    // Draw IN marker
+    if (showMarkers && inMarker !== undefined) {
+      const inX = inMarker * width;
+      
+      // Marker line
+      ctx.beginPath();
+      ctx.moveTo(inX, 0);
+      ctx.lineTo(inX, height);
+      ctx.strokeStyle = colors.markerIn;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = colors.markerIn;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      
+      // Marker handle (triangle pointing right)
+      ctx.beginPath();
+      ctx.moveTo(inX, 8);
+      ctx.lineTo(inX + 12, 16);
+      ctx.lineTo(inX, 24);
+      ctx.closePath();
+      ctx.fillStyle = colors.markerIn;
+      ctx.fill();
+      
+      // Label
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.fillStyle = colors.markerIn;
+      ctx.fillText('IN', inX + 4, height - 6);
+    }
+
+    // Draw OUT marker
+    if (showMarkers && outMarker !== undefined) {
+      const outX = outMarker * width;
+      
+      // Marker line
+      ctx.beginPath();
+      ctx.moveTo(outX, 0);
+      ctx.lineTo(outX, height);
+      ctx.strokeStyle = colors.markerOut;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = colors.markerOut;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      
+      // Marker handle (triangle pointing left)
+      ctx.beginPath();
+      ctx.moveTo(outX, 8);
+      ctx.lineTo(outX - 12, 16);
+      ctx.lineTo(outX, 24);
+      ctx.closePath();
+      ctx.fillStyle = colors.markerOut;
+      ctx.fill();
+      
+      // Label
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.fillStyle = colors.markerOut;
+      ctx.textAlign = 'right';
+      ctx.fillText('OUT', outX - 4, height - 6);
+      ctx.textAlign = 'left';
+    }
+
     // Draw playhead
     if (progress > 0 && progress < 1) {
       ctx.beginPath();
@@ -257,36 +353,80 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
       ctx.shadowBlur = 0;
     }
 
-  }, [waveformPoints, progress, dimensions, colors, color]);
+  }, [waveformPoints, progress, dimensions, colors, color, showMarkers, inMarker, outMarker]);
 
-  // Touch/Mouse handlers
-  const handleInteraction = useCallback((e) => {
-    if (!isActive || !containerRef.current) return;
+  // Check if click is near a marker
+  const getClickedMarker = (clickX) => {
+    if (!showMarkers) return null;
+    
+    const width = dimensions.width;
+    const threshold = 15; // pixels
+    
+    if (inMarker !== undefined) {
+      const inX = inMarker * width;
+      if (Math.abs(clickX - inX) < threshold) return 'in';
+    }
+    
+    if (outMarker !== undefined) {
+      const outX = outMarker * width;
+      if (Math.abs(clickX - outX) < threshold) return 'out';
+    }
+    
+    return null;
+  };
+
+  // Handle interaction
+  const handleInteraction = useCallback((e, isStart = false) => {
+    if (!containerRef.current) return;
     e.preventDefault();
     
     const rect = containerRef.current.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const newRotation = percent * 360;
-    onSeek?.(newRotation);
-  }, [isActive, onSeek]);
+    const clickX = clientX - rect.left;
+    const percent = Math.max(0, Math.min(1, clickX / rect.width));
+    
+    if (isStart) {
+      // Check if clicking on a marker
+      const marker = getClickedMarker(clickX);
+      if (marker) {
+        setDraggingMarker(marker);
+        return;
+      }
+      setIsDragging(true);
+    }
+    
+    if (draggingMarker === 'in' && onInMarkerChange) {
+      const snapped = snapToNearestBeat(percent);
+      // Ensure IN marker stays before OUT marker
+      const maxPos = outMarker !== undefined ? outMarker - 0.02 : 1;
+      onInMarkerChange(Math.min(snapped, maxPos));
+    } else if (draggingMarker === 'out' && onOutMarkerChange) {
+      const snapped = snapToNearestBeat(percent);
+      // Ensure OUT marker stays after IN marker
+      const minPos = inMarker !== undefined ? inMarker + 0.02 : 0;
+      onOutMarkerChange(Math.max(snapped, minPos));
+    } else if (isDragging && isActive && onSeek) {
+      const newRotation = percent * 360;
+      onSeek(newRotation);
+    }
+  }, [isActive, onSeek, draggingMarker, onInMarkerChange, onOutMarkerChange, snapToNearestBeat, inMarker, outMarker, isDragging]);
 
   const handleStart = useCallback((e) => {
-    setIsDragging(true);
-    handleInteraction(e);
+    handleInteraction(e, true);
   }, [handleInteraction]);
 
   const handleMove = useCallback((e) => {
-    if (!isDragging) return;
+    if (!isDragging && !draggingMarker) return;
     handleInteraction(e);
-  }, [isDragging, handleInteraction]);
+  }, [isDragging, draggingMarker, handleInteraction]);
 
   const handleEnd = useCallback(() => {
     setIsDragging(false);
+    setDraggingMarker(null);
   }, []);
 
   useEffect(() => {
-    if (!isDragging) return;
+    if (!isDragging && !draggingMarker) return;
     
     const onMove = (e) => handleMove(e);
     const onEnd = () => handleEnd();
@@ -302,7 +442,7 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onEnd);
     };
-  }, [isDragging, handleMove, handleEnd]);
+  }, [isDragging, draggingMarker, handleMove, handleEnd]);
 
   const currentTime = duration > 0 ? (rotation / 360) * duration : 0;
   const timeDisplay = `${Math.floor(currentTime / 60)}:${String(Math.floor(currentTime % 60)).padStart(2, '0')}`;
@@ -310,7 +450,7 @@ const HorizontalWaveform = ({ beats, duration, rotation, onSeek, trackNumber, is
   return (
     <div 
       ref={containerRef}
-      className={`ocean-waveform ${color} ${isActive ? 'active' : ''}`}
+      className={`ocean-waveform ${color} ${isActive ? 'active' : ''} ${showMarkers ? 'with-markers' : ''}`}
       data-testid={`waveform-${trackNumber}`}
       onMouseDown={handleStart}
       onTouchStart={handleStart}
