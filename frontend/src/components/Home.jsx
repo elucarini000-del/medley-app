@@ -44,6 +44,21 @@ const Home = ({ user }) => {
   const [inMarker2, setInMarker2] = useState(0.1);   // Track 2 IN marker (start of T2 section)
   const [outMarker2, setOutMarker2] = useState(0.9); // Track 2 OUT marker
   const [showMarkers, setShowMarkers] = useState(true);
+  const crossfadeDuration = 3; // Fixed 3 second crossfade
+
+  // Calculate dynamic mix duration based on markers
+  const calculateMixDuration = useCallback(() => {
+    if (!analysis1 || !analysis2) return 0;
+    
+    const t1Duration = (outMarker1 - inMarker1) * analysis1.duration;
+    const t2Duration = (outMarker2 - inMarker2) * analysis2.duration;
+    
+    // Total = T1 duration + T2 duration - crossfade overlap
+    // Because during crossfade, both tracks play simultaneously
+    return Math.max(0, t1Duration + t2Duration - crossfadeDuration);
+  }, [analysis1, analysis2, inMarker1, outMarker1, inMarker2, outMarker2, crossfadeDuration]);
+
+  const mixDuration = calculateMixDuration();
 
   // Refs
   const audio1Ref = useRef(null);
