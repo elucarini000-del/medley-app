@@ -759,7 +759,14 @@ const Home = ({ user }) => {
     const t2Duration = t2OutTime - t2InTime;
     const totalDuration = t1Duration + t2Duration - crossfadeDuration;
 
-    toast.loading(`Creating ${totalDuration.toFixed(1)}s mix...`, { id: 'export' });
+    // Build effects string for toast
+    const activeEffects = [];
+    if (effectPowerStop) activeEffects.push('⚡');
+    if (effectBeatDrop) activeEffects.push('💥');
+    if (effectHighPass) activeEffects.push('🔊');
+    const effectsStr = activeEffects.length > 0 ? ` [${activeEffects.join('')}]` : '';
+
+    toast.loading(`Creating ${totalDuration.toFixed(1)}s mix${effectsStr}...`, { id: 'export' });
 
     // BPM values for dynamic speed ramp
     const bpm1 = analysis1.bpm || 120;
@@ -782,7 +789,11 @@ const Home = ({ user }) => {
     formData.append('track1_gain', String(gain1));
     formData.append('track2_gain', String(gain2));
     formData.append('use_dynamic_ramp', 'true');
-    formData.append('flexible_duration', 'true');  // NEW: Use marker-defined duration
+    formData.append('flexible_duration', 'true');
+    // Pass social effects
+    formData.append('effect_power_stop', String(effectPowerStop));
+    formData.append('effect_beat_drop', String(effectBeatDrop));
+    formData.append('effect_high_pass', String(effectHighPass));
 
     try {
       const response = await fetch(`${API}/export/medley`, {
