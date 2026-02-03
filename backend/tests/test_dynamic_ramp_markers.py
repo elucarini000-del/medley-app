@@ -150,8 +150,12 @@ class TestDynamicSpeedRampExport:
         
         print(f"✓ Dynamic Ramp export succeeded: {len(content)} bytes")
     
-    def test_export_dynamic_ramp_produces_15s_output(self):
-        """Test: Dynamic Ramp export produces exactly 15s output for social format"""
+    def test_export_dynamic_ramp_produces_marker_based_output(self):
+        """Test: Dynamic Ramp export produces marker-based duration (flexible_duration=true)
+        
+        With markers: T1[3-24]=21s, T2[3-27]=24s, crossfade=3s
+        Expected: 21 + 24 - 3 = 42s
+        """
         with open(TEST_TRACK1, "rb") as f1, open(TEST_TRACK2, "rb") as f2:
             files = {
                 "file1": ("track1.mp3", f1, "audio/mpeg"),
@@ -159,15 +163,15 @@ class TestDynamicSpeedRampExport:
             }
             data = {
                 "track1_in": "3.0",
-                "track1_out": "24.0",
+                "track1_out": "24.0",    # 21s duration
                 "track2_in": "3.0",
-                "track2_out": "27.0",
+                "track2_out": "27.0",    # 24s duration
                 "track1_bpm": "120.0",
                 "track2_bpm": "130.0",
                 "target_bpm": "125.0",
                 "use_dynamic_ramp": "true",
+                "flexible_duration": "true",  # NEW: Use marker-defined duration
                 "crossfade_duration": "3.0",
-                "output_duration": "15.0",
                 "format_type": "social"
             }
             response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
@@ -183,14 +187,19 @@ class TestDynamicSpeedRampExport:
             duration = get_audio_duration(tmp_path)
             print(f"Dynamic Ramp export duration: {duration:.2f}s")
             
-            # Social format should be 15s (6+3+6)
-            assert 14.5 <= duration <= 15.5, f"Duration {duration:.2f}s not ~15s"
-            print(f"✓ Duration correct: {duration:.2f}s")
+            # Expected: 21 + 24 - 3 = 42s (marker-based)
+            expected = 42.0
+            assert abs(duration - expected) < 2.0, f"Duration {duration:.2f}s not ~{expected}s"
+            print(f"✓ Duration correct: {duration:.2f}s (expected ~{expected}s)")
         finally:
             os.unlink(tmp_path)
     
     def test_export_dynamic_ramp_with_different_bpms(self):
-        """Test: Dynamic Ramp handles different BPM values correctly"""
+        """Test: Dynamic Ramp handles different BPM values correctly with flexible duration
+        
+        With markers: T1[3-24]=21s, T2[3-27]=24s, crossfade=3s
+        Expected: 21 + 24 - 3 = 42s
+        """
         with open(TEST_TRACK1, "rb") as f1, open(TEST_TRACK2, "rb") as f2:
             files = {
                 "file1": ("track1.mp3", f1, "audio/mpeg"),
@@ -199,13 +208,14 @@ class TestDynamicSpeedRampExport:
             # Test with significantly different BPMs
             data = {
                 "track1_in": "3.0",
-                "track1_out": "24.0",
+                "track1_out": "24.0",    # 21s
                 "track2_in": "3.0",
-                "track2_out": "27.0",
+                "track2_out": "27.0",    # 24s
                 "track1_bpm": "100.0",   # Slow track
                 "track2_bpm": "140.0",   # Fast track
                 "target_bpm": "120.0",   # Target in between
                 "use_dynamic_ramp": "true",
+                "flexible_duration": "true",
                 "crossfade_duration": "3.0",
                 "format_type": "social"
             }
@@ -219,7 +229,9 @@ class TestDynamicSpeedRampExport:
         
         try:
             duration = get_audio_duration(tmp_path)
-            assert 14.5 <= duration <= 15.5, f"Duration {duration:.2f}s not ~15s"
+            # Expected: 21 + 24 - 3 = 42s
+            expected = 42.0
+            assert abs(duration - expected) < 2.0, f"Duration {duration:.2f}s not ~{expected}s"
             print(f"✓ Different BPMs handled: {duration:.2f}s")
         finally:
             os.unlink(tmp_path)
