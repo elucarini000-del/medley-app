@@ -618,21 +618,134 @@ html, body {
 }
 
 /* ============================================
-   SYNC AREA (Contains Sync Bridge + Volume Meter)
+   SYNC AREA (Contains Sync Bridge + Duration + Presets + Effects)
    Premium spacing for breathing room
    ============================================ */
 .sync-area {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
-  padding: 0.75rem 0;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   margin: 0.25rem 0;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
 }
 
-/* ============================================
-   VOLUME METER (Slim Vertical Bars)
-   ============================================ */
+.sync-center {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  justify-content: center;
+}
+
+/* Mix Duration Counter - Compact version for sync area */
+.mix-duration-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  background: linear-gradient(135deg, rgba(112, 0, 255, 0.2) 0%, rgba(78, 205, 196, 0.2) 100%);
+  border: 1px solid rgba(78, 205, 196, 0.5);
+  border-radius: 10px;
+}
+
+.mix-duration-counter .duration-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #A855F7 0%, #4ECDC4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.mix-duration-counter .duration-label {
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.55rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Social Presets Buttons */
+.social-presets {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 40px;
+}
+
+.preset-btn:hover {
+  border-color: var(--electric-blue);
+  transform: translateY(-1px);
+}
+
+.preset-btn.active {
+  background: linear-gradient(135deg, rgba(112, 0, 255, 0.3) 0%, rgba(78, 205, 196, 0.3) 100%);
+  border-color: #4ECDC4;
+  box-shadow: 0 0 12px rgba(78, 205, 196, 0.4);
+}
+
+.preset-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.preset-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.preset-btn.active .preset-label {
+  color: #4ECDC4;
+}
+
+/* Effects Panel Placeholders */
+.effects-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.effect-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: not-allowed;
+  opacity: 0.5;
+  transition: all 0.2s ease;
+}
+
+.effect-btn:not(:disabled):hover {
+  border-color: var(--electric-blue);
+  opacity: 1;
+}
+
+.effect-icon {
+  font-size: 0.85rem;
+}
 .volume-meter-slim {
   display: flex;
   gap: 4px;
