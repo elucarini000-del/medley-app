@@ -247,7 +247,81 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
                 pass
 
 
-def calculate_sync_score(beats1: List[float], beats2: List[float], threshold_ms: int = SYNC_THRESHOLD_MS) -> tuple:
+def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegment:
+    """
+    Apply vinyl brake (Power Stop) effect to the END of an audio segment.
+    Creates a rapid deceleration with pitch drop, simulating a DJ stopping the record.
+    
+    The effect:
+    - Gradually slows down playback rate from 1.0 to ~0.1
+    - Pitch drops naturally with speed (like a real vinyl)
+    - Volume fades slightly
+    
+    Args:
+        segment: Audio segment to apply effect to
+        duration_ms: Duration of the brake effect (default 800ms)
+    
+    Returns:
+        AudioSegment with power stop effect applied at the end
+    """
+    if len(segment) <= duration_ms:
+        # If segment is shorter than effect duration, apply to whole segment
+        duration_ms = len(segment) - 100
+        if duration_ms <= 0:
+            return segment
+    
+    # Split segment: keep beginning untouched, process the end
+    untouched_part = segment[:-duration_ms]
+    brake_part = segment[-duration_ms:]
+    
+    # Number of steps for the brake effect
+    num_steps = 16
+    step_duration = duration_ms // num_steps
+    
+    result_brake = AudioSegment.empty()
+    
+    for i in range(num_steps):
+        # Calculate progress (0 to 1)
+        progress = i / num_steps
+        
+        # Exponential slowdown curve: starts slow, accelerates the braking
+        # Speed goes from 1.0 down to ~0.15 (more dramatic slowdown)
+        speed = 1.0 - (progress ** 1.5) * 0.85
+        speed = max(0.15, speed)
+        
+        # Volume also fades slightly (to 60% at the end)
+        volume_factor = 1.0 - (progress * 0.4)
+        
+        # Extract this step's chunk
+        start_ms = i * step_duration
+        end_ms = start_ms + step_duration
+        chunk = brake_part[start_ms:end_ms]
+        
+        if len(chunk) == 0:
+            continue
+        
+        # Apply speed change with pitch drop using pyrubberband
+        # This creates the authentic vinyl slowdown sound
+        try:
+            stretched_chunk = time_stretch_preserve_pitch(chunk, speed, preserve_pitch=False)
+        except:
+            # Fallback: just use the original chunk
+            stretched_chunk = chunk
+        
+        # Apply volume fade
+        volume_db = 20 * np.log10(max(0.01, volume_factor))
+        stretched_chunk = stretched_chunk + volume_db
+        
+        result_brake += stretched_chunk
+    
+    # Add a tiny silence at the very end for clean cutoff
+    result_brake += AudioSegment.silent(duration=50)
+    
+    logger.info(f"⚡ Power Stop applied: {duration_ms}ms brake effect")
+    return untouched_part + result_brake
+
+
+def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
     """
     Compare two beat grids and calculate sync score.
     Returns (sync_score, aligned_beats, total_beats_compared)
