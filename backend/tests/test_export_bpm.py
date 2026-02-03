@@ -328,8 +328,8 @@ class TestExportBPMAdjustment:
         finally:
             os.unlink(tmp_path)
     
-    def test_export_standard_format_30s(self):
-        """Test: Standard format produces 30s output (12+6+12)"""
+    def test_export_legacy_format_15s(self):
+        """Test: Legacy format produces 15s output (6+3+6)"""
         with open(TEST_TRACK1, "rb") as f1, open(TEST_TRACK2, "rb") as f2:
             files = {
                 "file1": ("track1.mp3", f1, "audio/mpeg"),
@@ -338,11 +338,10 @@ class TestExportBPMAdjustment:
             data = {
                 "track1_start": "20.0",
                 "track2_start": "5.0",
-                "crossfade_duration": "6.0",
-                "output_duration": "30.0",
+                "crossfade_duration": "3.0",
                 "track1_speed": "1.0",
                 "track2_speed": "1.0",
-                "format_type": "standard"
+                "format_type": "social"  # Legacy mode uses fixed 15s
             }
             response = requests.post(f"{BASE_URL}/api/export/medley", files=files, data=data)
         
@@ -355,12 +354,12 @@ class TestExportBPMAdjustment:
         
         try:
             duration = get_audio_duration(tmp_path)
-            print(f"Standard format duration: {duration:.2f}s")
+            print(f"Legacy format duration: {duration:.2f}s")
             
-            # Standard format: 12s + 6s + 12s = 30s
-            assert 29.0 <= duration <= 31.0, \
-                f"Standard format duration {duration:.2f}s not ~30s"
-            print(f"✓ Standard format duration correct: {duration:.2f}s")
+            # Legacy format: 6s + 3s + 6s = 15s
+            assert 14.5 <= duration <= 15.5, \
+                f"Legacy format duration {duration:.2f}s not ~15s"
+            print(f"✓ Legacy format duration correct: {duration:.2f}s")
         finally:
             os.unlink(tmp_path)
 
