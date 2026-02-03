@@ -678,18 +678,6 @@ async def export_medley(
         audio1 = AudioSegment.from_file(tmp_paths[0])
         audio2 = AudioSegment.from_file(tmp_paths[1])
         
-        # Wall-clock durations
-        if format_type == "social":
-            phase1_wall = 6.0   # Track 1 solo (original speed)
-            fade_wall = 3.0    # Crossfade (BPM synced)
-            phase3_wall = 6.0  # Track 2 solo (original speed)
-        else:
-            phase1_wall = 12.0
-            fade_wall = 6.0
-            phase3_wall = 12.0
-        
-        total_wall = phase1_wall + fade_wall + phase3_wall
-        
         if use_dynamic_ramp and track1_in is not None:
             # === FLEXIBLE DURATION MODE ===
             # Duration is determined by marker positions
