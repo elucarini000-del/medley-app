@@ -761,59 +761,67 @@ async def export_medley(
             t2_fade_raw = segment2_raw[:fade_ms] if fade_ms > 0 else AudioSegment.empty()
             t2_solo_raw = segment2_raw[fade_ms:fade_ms + t2_solo_ms] if t2_solo_ms > 0 else AudioSegment.empty()
             
-            # Pad if needed
-            if len(t1_solo_raw) < phase1_ms:
-                t1_solo_raw = t1_solo_raw + AudioSegment.silent(duration=phase1_ms - len(t1_solo_raw))
-            if len(t2_solo_raw) < phase3_ms:
-                t2_solo_raw = t2_solo_raw + AudioSegment.silent(duration=phase3_ms - len(t2_solo_raw))
-            
             # Apply Dynamic Speed Ramp ONLY to crossfade portions
             # Track 1 fade: gradually speed up from 1.0 to t1_sync_speed
             # Track 2 fade: gradually slow down from t2_sync_speed to 1.0
-            # For simplicity, apply average speed during crossfade
             avg_t1_fade_speed = (1.0 + t1_sync_speed) / 2
             avg_t2_fade_speed = (t2_sync_speed + 1.0) / 2
             
             logger.info(f"Crossfade speeds: T1={avg_t1_fade_speed:.3f}, T2={avg_t2_fade_speed:.3f}")
             
             # Time-stretch crossfade portions
-            if abs(avg_t1_fade_speed - 1.0) > 0.02:
+            if abs(avg_t1_fade_speed - 1.0) > 0.02 and len(t1_fade_raw) > 0:
                 t1_fade_stretched = time_stretch_preserve_pitch(t1_fade_raw, avg_t1_fade_speed)
             else:
                 t1_fade_stretched = t1_fade_raw
                 
-            if abs(avg_t2_fade_speed - 1.0) > 0.02:
+            if abs(avg_t2_fade_speed - 1.0) > 0.02 and len(t2_fade_raw) > 0:
                 t2_fade_stretched = time_stretch_preserve_pitch(t2_fade_raw, avg_t2_fade_speed)
             else:
                 t2_fade_stretched = t2_fade_raw
             
-            # Trim/pad crossfade portions to exact duration
+            # Ensure crossfade portions match target duration
             if len(t1_fade_stretched) > fade_ms:
                 t1_fade_stretched = t1_fade_stretched[:fade_ms]
-            elif len(t1_fade_stretched) < fade_ms:
+            elif len(t1_fade_stretched) < fade_ms and len(t1_fade_stretched) > 0:
                 t1_fade_stretched = t1_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t1_fade_stretched))
                 
             if len(t2_fade_stretched) > fade_ms:
                 t2_fade_stretched = t2_fade_stretched[:fade_ms]
-            elif len(t2_fade_stretched) < fade_ms:
+            elif len(t2_fade_stretched) < fade_ms and len(t2_fade_stretched) > 0:
                 t2_fade_stretched = t2_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t2_fade_stretched))
             
             # Apply linear fades to crossfade portions
-            t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True)
-            t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True)
+            t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True) if len(t1_fade_stretched) > 0 else AudioSegment.empty()
+            t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True) if len(t2_fade_stretched) > 0 else AudioSegment.empty()
             
             # Create crossfade by overlaying
-            crossfade_section = t1_fade_final.overlay(t2_fade_final)
+            if len(t1_fade_final) > 0 and len(t2_fade_final) > 0:
+                crossfade_section = t1_fade_final.overlay(t2_fade_final)
+            elif len(t1_fade_final) > 0:
+                crossfade_section = t1_fade_final
+            elif len(t2_fade_final) > 0:
+                crossfade_section = t2_fade_final
+            else:
+                crossfade_section = AudioSegment.empty()
             
-            # Assemble final output: Phase1 + Crossfade + Phase3
-            output = t1_solo_raw[:phase1_ms] + crossfade_section + t2_solo_raw[:phase3_ms]
+            # Assemble final output: T1 solo + Crossfade + T2 solo (RESPECTS EXACT MARKERS)
+            output = AudioSegment.empty()
+            if len(t1_solo_raw) > 0:
+                output = output + t1_solo_raw
+            if len(crossfade_section) > 0:
+                output = output + crossfade_section
+            if len(t2_solo_raw) > 0:
+                output = output + t2_solo_raw
+            
+            logger.info(f"Final output assembled: T1 solo={len(t1_solo_raw)}ms + crossfade={len(crossfade_section)}ms + T2 solo={len(t2_solo_raw)}ms = {len(output)}ms")
             
             debug_info["output"] = {
-                "t1_solo_ms": len(t1_solo_raw[:phase1_ms]),
+                "t1_solo_ms": len(t1_solo_raw),
                 "crossfade_ms": len(crossfade_section),
-                "t2_solo_ms": len(t2_solo_raw[:phase3_ms]),
+                "t2_solo_ms": len(t2_solo_raw),
                 "total_ms": len(output),
-                "expected_ms": phase1_ms + fade_ms + phase3_ms
+                "expected_ms": int(total_output_duration * 1000)
             }
             
         else:
