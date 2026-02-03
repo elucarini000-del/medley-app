@@ -47,6 +47,11 @@ const Home = ({ user }) => {
   const [selectedPreset, setSelectedPreset] = useState(null); // 'tiktok' | 'reels' | 'stories' | null
   const crossfadeDuration = 3; // Fixed 3 second crossfade
 
+  // Social Effects State
+  const [effectPowerStop, setEffectPowerStop] = useState(false);  // Vinyl brake at T1 end
+  const [effectBeatDrop, setEffectBeatDrop] = useState(false);    // Bass boost at T2 start
+  const [effectHighPass, setEffectHighPass] = useState(false);    // Radio effect during transition
+
   // Social Presets Configuration
   const presets = {
     tiktok: { duration: 15, label: 'TikTok', icon: '📱' },
