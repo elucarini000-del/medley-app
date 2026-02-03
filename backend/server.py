@@ -292,7 +292,6 @@ def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegm
         # Starts fast, slows down gradually (like real motor stopping)
         # log curve: speed = 1 - log(1 + progress * 9) / log(10)
         # This gives: 0->1.0, 0.5->0.6, 1.0->0.0
-        import math
         speed_factor = 1.0 - (math.log10(1 + progress * 9) / math.log10(10))
         speed_factor = max(0.15, min(1.0, speed_factor))  # Clamp to 0.15-1.0
         
