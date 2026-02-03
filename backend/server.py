@@ -653,45 +653,6 @@ class ExportRequest(BaseModel):
     track2_bpm_adjustment: float = 1.0  # Speed multiplier for track 2
 
 
-def time_stretch_preserve_pitch(audio_segment: AudioSegment, speed: float) -> AudioSegment:
-    """
-    Time-stretch audio while preserving pitch (like browser's playbackRate).
-    Uses pyrubberband which matches Web Audio API behavior.
-    
-    speed > 1.0 = faster playback (shorter duration)
-    speed < 1.0 = slower playback (longer duration)
-    """
-    if speed == 1.0:
-        return audio_segment
-    
-    # Convert pydub AudioSegment to numpy array
-    samples = np.array(audio_segment.get_array_of_samples())
-    
-    # Handle stereo/mono
-    if audio_segment.channels == 2:
-        samples = samples.reshape((-1, 2))
-    
-    # Normalize to float32 [-1, 1] for pyrubberband
-    samples = samples.astype(np.float32) / 32768.0
-    
-    # Apply pitch-preserving time stretch using rubberband
-    # pyrubberband.time_stretch(y, sr, rate) where rate > 1 = faster
-    stretched = pyrb.time_stretch(samples, audio_segment.frame_rate, speed)
-    
-    # Convert back to int16
-    stretched = (stretched * 32768.0).astype(np.int16)
-    
-    # Flatten if stereo
-    if audio_segment.channels == 2:
-        stretched = stretched.flatten()
-    
-    # Create new AudioSegment
-    return audio_segment._spawn(
-        stretched.tobytes(),
-        overrides={'frame_rate': audio_segment.frame_rate}
-    )
-
-
 def apply_linear_fade(audio_segment: AudioSegment, fade_in: bool = False, fade_out: bool = False) -> AudioSegment:
     """
     Apply linear volume fade matching browser's audio.volume behavior.
