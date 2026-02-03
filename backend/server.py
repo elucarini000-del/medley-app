@@ -249,23 +249,24 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
 
 def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegment:
     """
-    Apply vinyl brake (Power Stop) effect to the END of an audio segment.
-    Creates a rapid deceleration with pitch drop, simulating a DJ stopping the record.
+    Apply vinyl brake (Power Stop) effect using FFmpeg asetrate filter.
+    Creates authentic turntable motor stopping sound by lowering both pitch AND speed.
     
-    The effect:
-    - Gradually slows down playback rate from 1.0 to ~0.1
-    - Pitch drops naturally with speed (like a real vinyl)
-    - Volume fades slightly
+    Uses asetrate filter which changes sample rate - this simultaneously:
+    - Slows down playback (like turntable losing power)
+    - Lowers pitch (natural vinyl slowdown sound)
+    - No digital artifacts or "metallic" sound
+    
+    The deceleration follows a smooth logarithmic curve to avoid clicks.
     
     Args:
         segment: Audio segment to apply effect to
         duration_ms: Duration of the brake effect (default 800ms)
     
     Returns:
-        AudioSegment with power stop effect applied at the end
+        AudioSegment with authentic vinyl brake effect applied at the end
     """
     if len(segment) <= duration_ms:
-        # If segment is shorter than effect duration, apply to whole segment
         duration_ms = len(segment) - 100
         if duration_ms <= 0:
             return segment
@@ -274,23 +275,27 @@ def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegm
     untouched_part = segment[:-duration_ms]
     brake_part = segment[-duration_ms:]
     
-    # Number of steps for the brake effect
-    num_steps = 16
+    # Use more segments for smoother curve (24 steps = ~33ms each)
+    num_steps = 24
     step_duration = duration_ms // num_steps
     
     result_brake = AudioSegment.empty()
+    original_sample_rate = segment.frame_rate
     
     for i in range(num_steps):
         # Calculate progress (0 to 1)
-        progress = i / num_steps
+        progress = i / (num_steps - 1) if num_steps > 1 else 0
         
-        # Exponential slowdown curve: starts slow, accelerates the braking
-        # Speed goes from 1.0 down to ~0.15 (more dramatic slowdown)
-        speed = 1.0 - (progress ** 1.5) * 0.85
-        speed = max(0.15, speed)
+        # LOGARITHMIC curve for smooth, natural deceleration
+        # Starts fast, slows down gradually (like real motor stopping)
+        # log curve: speed = 1 - log(1 + progress * 9) / log(10)
+        # This gives: 0->1.0, 0.5->0.6, 1.0->0.0
+        import math
+        speed_factor = 1.0 - (math.log10(1 + progress * 9) / math.log10(10))
+        speed_factor = max(0.15, min(1.0, speed_factor))  # Clamp to 0.15-1.0
         
-        # Volume also fades slightly (to 60% at the end)
-        volume_factor = 1.0 - (progress * 0.4)
+        # Volume fades smoothly (100% -> 50%)
+        volume_factor = 1.0 - (progress * 0.5)
         
         # Extract this step's chunk
         start_ms = i * step_duration
@@ -300,24 +305,65 @@ def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegm
         if len(chunk) == 0:
             continue
         
-        # Apply speed change with pitch drop using pyrubberband
-        # This creates the authentic vinyl slowdown sound
+        # Apply asetrate using FFmpeg for authentic vinyl slowdown
         try:
-            stretched_chunk = time_stretch_preserve_pitch(chunk, speed, preserve_pitch=False)
-        except:
-            # Fallback: just use the original chunk
-            stretched_chunk = chunk
+            # Calculate new sample rate (lower = slower + lower pitch)
+            new_sample_rate = int(original_sample_rate * speed_factor)
+            new_sample_rate = max(8000, new_sample_rate)  # Minimum safe rate
+            
+            # Export chunk to temp file
+            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp_in:
+                chunk.export(tmp_in.name, format='wav')
+                tmp_in_path = tmp_in.name
+            
+            tmp_out_path = tmp_in_path.replace('.wav', '_slowed.wav')
+            
+            # Use FFmpeg asetrate + aresample for smooth vinyl slowdown
+            # asetrate changes playback rate (pitch + speed together)
+            # aresample converts back to original rate for concatenation
+            cmd = [
+                'ffmpeg', '-y', '-i', tmp_in_path,
+                '-af', f'asetrate={new_sample_rate},aresample={original_sample_rate}:async=1',
+                '-ar', str(original_sample_rate),
+                tmp_out_path
+            ]
+            
+            result = subprocess.run(cmd, capture_output=True, timeout=10)
+            
+            if result.returncode == 0 and os.path.exists(tmp_out_path):
+                slowed_chunk = AudioSegment.from_file(tmp_out_path)
+            else:
+                # Fallback: use original chunk
+                slowed_chunk = chunk
+            
+            # Clean up temp files
+            for f in [tmp_in_path, tmp_out_path]:
+                if os.path.exists(f):
+                    try:
+                        os.remove(f)
+                    except:
+                        pass
+                        
+        except Exception as e:
+            logger.warning(f"FFmpeg asetrate failed for step {i}: {e}")
+            slowed_chunk = chunk
         
         # Apply volume fade
-        volume_db = 20 * np.log10(max(0.01, volume_factor))
-        stretched_chunk = stretched_chunk + volume_db
+        volume_db = 20 * math.log10(max(0.01, volume_factor))
+        slowed_chunk = slowed_chunk + volume_db
         
-        result_brake += stretched_chunk
+        # Apply short crossfade between segments to avoid clicks
+        if len(result_brake) > 0 and len(slowed_chunk) > 10:
+            # 10ms crossfade for smooth transitions
+            result_brake = result_brake.append(slowed_chunk, crossfade=10)
+        else:
+            result_brake += slowed_chunk
     
-    # Add a tiny silence at the very end for clean cutoff
-    result_brake += AudioSegment.silent(duration=50)
+    # Fade out the very end to eliminate any pop
+    if len(result_brake) > 50:
+        result_brake = result_brake.fade_out(50)
     
-    logger.info(f"⚡ Power Stop applied: {duration_ms}ms brake effect")
+    logger.info(f"⚡ Power Stop (analog): {duration_ms}ms vinyl brake with logarithmic curve")
     return untouched_part + result_brake
 
 
