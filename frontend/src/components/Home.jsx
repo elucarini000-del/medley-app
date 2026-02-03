@@ -830,9 +830,9 @@ const Home = ({ user }) => {
         )}
       </section>
 
-      {/* Sync Bridge with Volume Meter */}
-      <div className="sync-area">
-        <SyncBridge syncScore={localSyncScore} isAligned={isAligned} />
+      {/* Sync Bridge with Duration Counter, Presets & Effects */}
+      <div className="sync-area" data-testid="sync-area">
+        {/* Left: Volume Meter */}
         {(audioReady1 || audioReady2) && (
           <VolumeMeter 
             audio1Ref={audio1Ref}
@@ -843,6 +843,64 @@ const Home = ({ user }) => {
             gain2={gain2}
           />
         )}
+        
+        {/* Center: Sync + Duration + Presets */}
+        <div className="sync-center">
+          <SyncBridge syncScore={localSyncScore} isAligned={isAligned} />
+          
+          {/* Duration Counter - Always visible when markers active */}
+          {showMarkers && analysis1 && analysis2 && (
+            <div className="mix-duration-counter" data-testid="mix-duration-counter">
+              <div className="duration-value">{mixDuration.toFixed(1)}s</div>
+              <div className="duration-label">
+                {selectedPreset ? presets[selectedPreset].label : 'Manual'}
+              </div>
+            </div>
+          )}
+          
+          {/* Social Presets */}
+          {analysis1 && analysis2 && (
+            <div className="social-presets" data-testid="social-presets">
+              <button 
+                className={`preset-btn ${selectedPreset === 'tiktok' ? 'active' : ''}`}
+                onClick={() => applyPreset('tiktok')}
+                data-testid="preset-tiktok"
+              >
+                <span className="preset-icon">📱</span>
+                <span className="preset-label">15s</span>
+              </button>
+              <button 
+                className={`preset-btn ${selectedPreset === 'reels' ? 'active' : ''}`}
+                onClick={() => applyPreset('reels')}
+                data-testid="preset-reels"
+              >
+                <span className="preset-icon">🎬</span>
+                <span className="preset-label">30s</span>
+              </button>
+              <button 
+                className={`preset-btn ${selectedPreset === 'stories' ? 'active' : ''}`}
+                onClick={() => applyPreset('stories')}
+                data-testid="preset-stories"
+              >
+                <span className="preset-icon">📸</span>
+                <span className="preset-label">60s</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Effect Placeholders */}
+        <div className="effects-panel" data-testid="effects-panel">
+          <button className="effect-btn" disabled title="Power Stop (Coming Soon)">
+            <span className="effect-icon">⚡</span>
+          </button>
+          <button className="effect-btn" disabled title="Beat Drop (Coming Soon)">
+            <span className="effect-icon">💥</span>
+          </button>
+          <button className="effect-btn" disabled title="High-Pass (Coming Soon)">
+            <span className="effect-icon">🔊</span>
+          </button>
+        </div>
       </div>
 
       {/* Track 2 Deck */}
