@@ -942,15 +942,30 @@ const Home = ({ user }) => {
           )}
         </div>
 
-        {/* Right: Effect Placeholders */}
+        {/* Right: Social Effects (Now Active!) */}
         <div className="effects-panel" data-testid="effects-panel">
-          <button className="effect-btn" disabled title="Power Stop (Coming Soon)">
+          <button 
+            className={`effect-btn ${effectPowerStop ? 'active' : ''}`}
+            onClick={() => setEffectPowerStop(!effectPowerStop)}
+            title="Power Stop - Vinyl brake effect"
+            data-testid="effect-power-stop"
+          >
             <span className="effect-icon">⚡</span>
           </button>
-          <button className="effect-btn" disabled title="Beat Drop (Coming Soon)">
+          <button 
+            className={`effect-btn ${effectBeatDrop ? 'active' : ''}`}
+            onClick={() => setEffectBeatDrop(!effectBeatDrop)}
+            title="Beat Drop - Bass boost at T2 start"
+            data-testid="effect-beat-drop"
+          >
             <span className="effect-icon">💥</span>
           </button>
-          <button className="effect-btn" disabled title="High-Pass (Coming Soon)">
+          <button 
+            className={`effect-btn ${effectHighPass ? 'active' : ''}`}
+            onClick={() => setEffectHighPass(!effectHighPass)}
+            title="High-Pass - Radio effect during transition"
+            data-testid="effect-high-pass"
+          >
             <span className="effect-icon">🔊</span>
           </button>
         </div>
