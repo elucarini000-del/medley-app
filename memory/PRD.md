@@ -405,6 +405,29 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - T2 solo = T2 duration - crossfade (3s)
   - Total = T1 solo + crossfade + T2 solo
 
+### Phase 22: Social Presets & UI Refinements (Feb 2026)
+- **Duration Counter Relocated**:
+  - Moved to CENTER of screen, in sync-area between the two tracks
+  - Visible on mobile without scrolling
+  - Shows "XX.Xs" with label showing preset name or "Manual"
+- **Social Presets**:
+  - 3 one-tap buttons: TikTok (15s), Reels (30s), Stories (60s)
+  - Click auto-adjusts IN/OUT markers to reach target duration
+  - Markers centered: T1 ends at 85%, T2 starts at 10%
+  - Duration split evenly between tracks
+- **Manual Mode**:
+  - When markers dragged manually, preset de-highlights
+  - Label changes from preset name to "Manual"
+  - `handleMarkerChange()` sets `selectedPreset` to null
+- **Effect Placeholders**:
+  - 3 icons added to sync-area: ⚡ Power Stop, 💥 Beat Drop, 🔊 High-Pass
+  - Currently disabled with "Coming Soon" tooltips
+  - UI ready for future implementation
+- **Sync Area Redesigned**:
+  - New layout: Volume Meter (left) | Sync Center (center) | Effects Panel (right)
+  - Background with border, more prominent central position
+  - Compact preset buttons with emoji icons and duration labels
+
 ## Prioritized Backlog
 
 ### P0 (Critical) - ALL DONE ✅
