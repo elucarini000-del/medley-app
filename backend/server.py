@@ -323,6 +323,66 @@ def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegm
 
 def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
     """
+    Time-stretch audio using pyrubberband for pitch-preserving speed change.
+    Matches browser playbackRate behavior where pitch stays constant.
+    
+    Args:
+        segment: Audio segment to stretch
+        speed: Playback speed (1.0 = normal, 2.0 = double speed, 0.5 = half speed)
+        preserve_pitch: If True, pitch stays constant. If False, pitch changes with speed (vinyl effect)
+    
+    Returns:
+        Time-stretched AudioSegment
+    """
+    import pyrubberband as pyrb
+    
+    if abs(speed - 1.0) < 0.01:
+        return segment  # No change needed
+    
+    # Convert to numpy array
+    samples = np.array(segment.get_array_of_samples())
+    if segment.channels == 2:
+        samples = samples.reshape((-1, 2))
+    samples = samples.astype(np.float32) / 32768.0
+    
+    try:
+        if preserve_pitch:
+            # Pitch-preserving time stretch (like browser playbackRate)
+            stretched = pyrb.time_stretch(samples, segment.frame_rate, speed)
+        else:
+            # Speed change WITH pitch change (vinyl effect)
+            # When speed < 1.0, pitch drops (like slowing vinyl)
+            stretched = pyrb.pitch_shift(samples, segment.frame_rate, 12 * np.log2(speed))
+            # Also adjust the length
+            new_length = int(len(samples) / speed)
+            if len(stretched) > new_length:
+                stretched = stretched[:new_length]
+    except Exception as e:
+        logger.warning(f"Pyrubberband failed: {e}, using fallback")
+        # Fallback: simple resampling (changes pitch with speed)
+        new_length = int(len(samples) / speed)
+        stretched = np.interp(
+            np.linspace(0, len(samples) - 1, new_length),
+            np.arange(len(samples)),
+            samples.flatten() if segment.channels == 1 else samples[:, 0]
+        )
+        if segment.channels == 2:
+            stretched = np.column_stack([stretched, stretched])
+    
+    # Convert back to int16
+    stretched = (stretched * 32768.0).astype(np.int16)
+    
+    # Create new AudioSegment
+    return AudioSegment(
+        stretched.tobytes(),
+        frame_rate=segment.frame_rate,
+        sample_width=2,
+        channels=segment.channels
+    )
+
+
+def calculate_sync_score(beats1: List[float], beats2: List[float], threshold_ms: int = SYNC_THRESHOLD_MS) -> tuple:
+    """
     Compare two beat grids and calculate sync score.
     Returns (sync_score, aligned_beats, total_beats_compared)
     """
