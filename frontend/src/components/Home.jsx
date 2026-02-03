@@ -890,19 +890,6 @@ const Home = ({ user }) => {
         )}
       </section>
 
-      {/* Dynamic Mix Duration Counter */}
-      {showMarkers && analysis1 && analysis2 && (
-        <div className="mix-duration-counter" data-testid="mix-duration-counter">
-          <div className="duration-label">Final Mix Duration</div>
-          <div className="duration-value">{mixDuration.toFixed(1)}s</div>
-          <div className="duration-breakdown">
-            T1: {((outMarker1 - inMarker1) * analysis1.duration).toFixed(1)}s + 
-            T2: {((outMarker2 - inMarker2) * analysis2.duration).toFixed(1)}s - 
-            {crossfadeDuration}s fade
-          </div>
-        </div>
-      )}
-
       {/* Control Bar */}
       <ControlBar
         onPlay={togglePlayback}
