@@ -611,6 +611,7 @@ async def export_medley(
     track2_bpm: float = Form(None),
     target_bpm: float = Form(None),
     use_dynamic_ramp: bool = Form(False),
+    flexible_duration: bool = Form(False),  # NEW: Use marker-defined duration
     # Common parameters
     crossfade_duration: float = Form(3.0),
     output_duration: float = Form(15.0),
@@ -620,26 +621,30 @@ async def export_medley(
     debug: bool = Form(False)
 ):
     """
-    Export medley with Dynamic Speed Ramp.
+    Export medley with Dynamic Speed Ramp and FLEXIBLE DURATION.
     
-    NEW BEHAVIOR (use_dynamic_ramp=true):
-    - Tracks play at ORIGINAL speed during solo sections
-    - BPM sync (speed adjustment) happens ONLY during crossfade transition
-    - Uses pyrubberband for pitch-preserving time-stretch
+    NEW BEHAVIOR (use_dynamic_ramp=true + flexible_duration=true):
+    - Duration is determined by marker positions, NOT fixed 15s
+    - Track 1 plays from IN to OUT marker
+    - Track 2 plays from IN to OUT marker  
+    - Total duration = T1_duration + T2_duration - crossfade_overlap
+    - BPM sync ONLY during crossfade transition
     
     PARAMETERS:
     - track1_in/out: Loop marker positions for Track 1 (seconds)
     - track2_in/out: Loop marker positions for Track 2 (seconds)  
     - track1_bpm/track2_bpm: Original BPM values
     - target_bpm: Target BPM for sync during crossfade
+    - flexible_duration: If true, ignore fixed duration and use markers
     """
     
-    logger.info(f"=== EXPORT REQUEST (Dynamic Ramp: {use_dynamic_ramp}) ===")
+    logger.info(f"=== EXPORT REQUEST (Dynamic Ramp: {use_dynamic_ramp}, Flexible: {flexible_duration}) ===")
     
     # Handle backwards compatibility
     if use_dynamic_ramp and track1_in is not None:
         logger.info(f"Dynamic Ramp Mode - Markers: T1[{track1_in:.2f}s-{track1_out:.2f}s], T2[{track2_in:.2f}s-{track2_out:.2f}s]")
         logger.info(f"BPM: T1={track1_bpm}, T2={track2_bpm}, Target={target_bpm}")
+        logger.info(f"Crossfade: {crossfade_duration}s, Flexible Duration: {flexible_duration}")
     else:
         # Legacy mode
         logger.info(f"Legacy Mode - track1_start: {track1_start}, track2_start: {track2_start}")
