@@ -691,49 +691,49 @@ async def export_medley(
         total_wall = phase1_wall + fade_wall + phase3_wall
         
         if use_dynamic_ramp and track1_in is not None:
-            # === DYNAMIC SPEED RAMP MODE ===
-            # Phase 1: Track 1 plays at ORIGINAL speed (1.0x)
-            # Crossfade: Both tracks sync to target BPM
-            # Phase 3: Track 2 plays at ORIGINAL speed (1.0x)
+            # === FLEXIBLE DURATION MODE ===
+            # Duration is determined by marker positions
             
             # Calculate speed ratios for BPM sync during crossfade
             bpm1 = track1_bpm or 120
             bpm2 = track2_bpm or 120
             target = target_bpm or ((bpm1 + bpm2) / 2)
             
-            t1_sync_speed = target / bpm1  # Speed to match target BPM
-            t2_sync_speed = target / bpm2
-            
-            # Clamp speeds to reasonable range
-            t1_sync_speed = max(0.5, min(2.0, t1_sync_speed))
-            t2_sync_speed = max(0.5, min(2.0, t2_sync_speed))
+            t1_sync_speed = max(0.5, min(2.0, target / bpm1))
+            t2_sync_speed = max(0.5, min(2.0, target / bpm2))
             
             logger.info(f"Dynamic Ramp - Sync speeds: T1={t1_sync_speed:.3f}, T2={t2_sync_speed:.3f}")
             
-            # Extract segments based on markers
-            # Track 1: from inMarker to outMarker (but we want from near OUT marker)
-            # We need enough content for phase1 + crossfade at original speed
-            t1_content_needed = phase1_wall + fade_wall  # 9 seconds at 1.0x
-            t1_extract_start = max(0, track1_out - t1_content_needed)
+            # Extract EXACTLY from markers (IN to OUT)
+            t1_extract_start = track1_in
             t1_extract_end = track1_out
-            
-            # Track 2: from inMarker onwards
-            t2_content_needed = fade_wall + phase3_wall  # 9 seconds at 1.0x
             t2_extract_start = track2_in
-            t2_extract_end = min(len(audio2) / 1000.0, track2_in + t2_content_needed)
+            t2_extract_end = track2_out
             
+            # Calculate actual durations from markers
+            t1_duration = t1_extract_end - t1_extract_start
+            t2_duration = t2_extract_end - t2_extract_start
+            fade_duration = crossfade_duration
+            
+            # Total output duration = T1 + T2 - crossfade overlap
+            total_output_duration = t1_duration + t2_duration - fade_duration
+            
+            logger.info(f"FLEXIBLE DURATION: T1={t1_duration:.2f}s + T2={t2_duration:.2f}s - {fade_duration:.2f}s fade = {total_output_duration:.2f}s total")
             logger.info(f"Extract T1: {t1_extract_start:.2f}s to {t1_extract_end:.2f}s")
             logger.info(f"Extract T2: {t2_extract_start:.2f}s to {t2_extract_end:.2f}s")
             
             debug_info["timing"] = {
-                "mode": "dynamic_ramp",
+                "mode": "flexible_duration",
                 "bpm1": bpm1, "bpm2": bpm2, "target_bpm": target,
                 "t1_sync_speed": t1_sync_speed, "t2_sync_speed": t2_sync_speed,
+                "t1_duration": t1_duration, "t2_duration": t2_duration,
+                "crossfade_duration": fade_duration,
+                "total_output_duration": total_output_duration,
                 "t1_extract": [t1_extract_start, t1_extract_end],
                 "t2_extract": [t2_extract_start, t2_extract_end]
             }
             
-            # Extract raw segments (at original timestamps)
+            # Extract raw segments (EXACT marker positions)
             segment1_raw = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
             segment2_raw = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
             
@@ -745,18 +745,21 @@ async def export_medley(
                 gain_db2 = 20 * np.log10(max(0.01, track2_gain))
                 segment2_raw = segment2_raw + gain_db2
             
-            # Split into phases
-            phase1_ms = int(phase1_wall * 1000)
-            fade_ms = int(fade_wall * 1000)
-            phase3_ms = int(phase3_wall * 1000)
+            # Calculate phase durations (in ms)
+            # T1 solo = T1 duration - crossfade
+            # Crossfade = crossfade duration
+            # T2 solo = T2 duration - crossfade
+            t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000)
+            fade_ms = int(fade_duration * 1000)
+            t2_solo_ms = int(max(0, (t2_duration - fade_duration)) * 1000)
             
-            # Track 1: Phase 1 (solo, original speed) + Crossfade portion
-            t1_solo_raw = segment1_raw[:phase1_ms]  # First 6s at 1.0x
-            t1_fade_raw = segment1_raw[phase1_ms:phase1_ms + fade_ms]  # Next 3s to be speed-ramped
+            # Split Track 1: solo portion + fade portion
+            t1_solo_raw = segment1_raw[:t1_solo_ms] if t1_solo_ms > 0 else AudioSegment.empty()
+            t1_fade_raw = segment1_raw[t1_solo_ms:t1_solo_ms + fade_ms] if fade_ms > 0 else AudioSegment.empty()
             
-            # Track 2: Crossfade portion + Phase 3 (solo, original speed)
-            t2_fade_raw = segment2_raw[:fade_ms]  # First 3s to be speed-ramped
-            t2_solo_raw = segment2_raw[fade_ms:fade_ms + phase3_ms]  # Next 6s at 1.0x
+            # Split Track 2: fade portion + solo portion  
+            t2_fade_raw = segment2_raw[:fade_ms] if fade_ms > 0 else AudioSegment.empty()
+            t2_solo_raw = segment2_raw[fade_ms:fade_ms + t2_solo_ms] if t2_solo_ms > 0 else AudioSegment.empty()
             
             # Pad if needed
             if len(t1_solo_raw) < phase1_ms:
