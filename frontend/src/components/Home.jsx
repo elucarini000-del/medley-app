@@ -623,7 +623,7 @@ const Home = ({ user }) => {
     }
   }, [analysis1, analysis2, audioReady1, audioReady2, handlePreview15s]);
 
-  // Export handler - uses marker positions for Dynamic Speed Ramp export
+  // Export handler - uses marker positions for FLEXIBLE DURATION export
   const handleExport = async () => {
     if (!file1 || !file2 || !analysis1 || !analysis2) {
       toast.error("Please upload and analyze both tracks first");
@@ -631,13 +631,19 @@ const Home = ({ user }) => {
     }
 
     setIsExporting(true);
-    toast.loading("Creating your mix with Dynamic Speed Ramp...", { id: 'export' });
-
+    
     // Calculate marker times in seconds
     const t1InTime = inMarker1 * analysis1.duration;
     const t1OutTime = outMarker1 * analysis1.duration;
     const t2InTime = inMarker2 * analysis2.duration;
     const t2OutTime = outMarker2 * analysis2.duration;
+    
+    // Calculate total duration from markers
+    const t1Duration = t1OutTime - t1InTime;
+    const t2Duration = t2OutTime - t2InTime;
+    const totalDuration = t1Duration + t2Duration - crossfadeDuration;
+
+    toast.loading(`Creating ${totalDuration.toFixed(1)}s mix...`, { id: 'export' });
 
     // BPM values for dynamic speed ramp
     const bpm1 = analysis1.bpm || 120;
@@ -652,16 +658,15 @@ const Home = ({ user }) => {
     formData.append('track1_out', String(t1OutTime));
     formData.append('track2_in', String(t2InTime));
     formData.append('track2_out', String(t2OutTime));
-    formData.append('crossfade_duration', '3.0');
-    formData.append('output_duration', '15.0');
+    formData.append('crossfade_duration', String(crossfadeDuration));
     // Pass BPM values for dynamic speed calculation on backend
     formData.append('track1_bpm', String(bpm1));
     formData.append('track2_bpm', String(bpm2));
     formData.append('target_bpm', String(targetBpm));
     formData.append('track1_gain', String(gain1));
     formData.append('track2_gain', String(gain2));
-    formData.append('format_type', 'social');
     formData.append('use_dynamic_ramp', 'true');
+    formData.append('flexible_duration', 'true');  // NEW: Use marker-defined duration
 
     try {
       const response = await fetch(`${API}/export/medley`, {
@@ -684,13 +689,13 @@ const Home = ({ user }) => {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `medley_mix_${Date.now()}.mp3`;
+      link.download = `medley_mix_${Math.round(totalDuration)}s_${Date.now()}.mp3`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       setTimeout(() => window.URL.revokeObjectURL(url), 100);
 
-      toast.success("Mix exported! Ready for TikTok/IG", { id: 'export', icon: <Download size={16} /> });
+      toast.success(`${totalDuration.toFixed(1)}s mix exported!`, { id: 'export', icon: <Download size={16} /> });
     } catch (err) {
       console.error("Export error:", err);
       toast.error(err.message || "Export failed. Please try again.", { id: 'export' });
