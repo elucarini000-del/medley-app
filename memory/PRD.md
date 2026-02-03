@@ -499,6 +499,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Social Presets (TikTok 15s, Reels 30s, Stories 60s)
 - ✅ Manual Mode detection (preset deselects on marker drag)
 - ✅ Effect Placeholders UI (Power Stop, Beat Drop, High-Pass)
+- ✅ Power Stop (Vinyl Brake) effect - FULLY IMPLEMENTED
 - ✅ Google OAuth ("Continue with Google")
 - ✅ Italian privacy message
 - ✅ Export error handling fix
