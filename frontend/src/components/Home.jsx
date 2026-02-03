@@ -821,8 +821,8 @@ const Home = ({ user }) => {
           color="purple"
           inMarker={inMarker1}
           outMarker={outMarker1}
-          onInMarkerChange={setInMarker1}
-          onOutMarkerChange={setOutMarker1}
+          onInMarkerChange={(v) => handleMarkerChange(setInMarker1, v)}
+          onOutMarkerChange={(v) => handleMarkerChange(setOutMarker1, v)}
           showMarkers={showMarkers && !!analysis1}
         />
         {file1 && !audioReady1 && (
