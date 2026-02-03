@@ -44,7 +44,70 @@ const Home = ({ user }) => {
   const [inMarker2, setInMarker2] = useState(0.1);   // Track 2 IN marker (start of T2 section)
   const [outMarker2, setOutMarker2] = useState(0.9); // Track 2 OUT marker
   const [showMarkers, setShowMarkers] = useState(true);
+  const [selectedPreset, setSelectedPreset] = useState(null); // 'tiktok' | 'reels' | 'stories' | null
   const crossfadeDuration = 3; // Fixed 3 second crossfade
+
+  // Social Presets Configuration
+  const presets = {
+    tiktok: { duration: 15, label: 'TikTok', icon: '📱' },
+    reels: { duration: 30, label: 'Reels', icon: '🎬' },
+    stories: { duration: 60, label: 'Stories', icon: '📸' }
+  };
+
+  // Apply preset - auto-adjust markers to reach target duration
+  const applyPreset = useCallback((presetKey) => {
+    if (!analysis1 || !analysis2) {
+      toast.error("Please load both tracks first");
+      return;
+    }
+
+    const targetDuration = presets[presetKey].duration;
+    const t1Dur = analysis1.duration;
+    const t2Dur = analysis2.duration;
+
+    // We need: T1(out-in) + T2(out-in) - crossfade = targetDuration
+    // So: T1_len + T2_len = targetDuration + crossfade
+    const totalContentNeeded = targetDuration + crossfadeDuration;
+    
+    // Split evenly between tracks, but ensure we don't exceed track duration
+    let t1Content = Math.min(totalContentNeeded / 2, t1Dur * 0.8);
+    let t2Content = Math.min(totalContentNeeded / 2, t2Dur * 0.8);
+    
+    // If one track is shorter, give more to the other
+    if (t1Content + t2Content < totalContentNeeded) {
+      const deficit = totalContentNeeded - t1Content - t2Content;
+      if (t1Dur * 0.9 - t1Content > deficit) {
+        t1Content += deficit;
+      } else if (t2Dur * 0.9 - t2Content > deficit) {
+        t2Content += deficit;
+      }
+    }
+
+    // Center the selection in each track
+    // Track 1: end at 80% of track, work backwards
+    const t1OutPos = 0.85;
+    const t1InPos = Math.max(0.05, t1OutPos - (t1Content / t1Dur));
+    
+    // Track 2: start at 10% of track, work forwards
+    const t2InPos = 0.1;
+    const t2OutPos = Math.min(0.95, t2InPos + (t2Content / t2Dur));
+
+    setInMarker1(t1InPos);
+    setOutMarker1(t1OutPos);
+    setInMarker2(t2InPos);
+    setOutMarker2(t2OutPos);
+    setSelectedPreset(presetKey);
+
+    toast.success(`${presets[presetKey].label} preset applied (${targetDuration}s)`, { duration: 2000 });
+  }, [analysis1, analysis2, crossfadeDuration]);
+
+  // Detect manual marker changes - deselect preset
+  const handleMarkerChange = useCallback((setter, value) => {
+    setter(value);
+    if (selectedPreset) {
+      setSelectedPreset(null); // Switch to Manual Mode
+    }
+  }, [selectedPreset]);
 
   // Calculate dynamic mix duration based on markers
   const calculateMixDuration = useCallback(() => {
