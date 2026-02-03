@@ -611,7 +611,11 @@ async def export_medley(
     track2_bpm: float = Form(None),
     target_bpm: float = Form(None),
     use_dynamic_ramp: bool = Form(False),
-    flexible_duration: bool = Form(False),  # NEW: Use marker-defined duration
+    flexible_duration: bool = Form(False),
+    # Social Effects
+    effect_power_stop: bool = Form(False),  # Vinyl brake at T1 end
+    effect_beat_drop: bool = Form(False),   # Bass boost at T2 start
+    effect_high_pass: bool = Form(False),   # Radio effect during transition
     # Common parameters
     crossfade_duration: float = Form(3.0),
     output_duration: float = Form(15.0),
@@ -621,24 +625,16 @@ async def export_medley(
     debug: bool = Form(False)
 ):
     """
-    Export medley with Dynamic Speed Ramp and FLEXIBLE DURATION.
+    Export medley with Dynamic Speed Ramp, Flexible Duration, and Social Effects.
     
-    NEW BEHAVIOR (use_dynamic_ramp=true + flexible_duration=true):
-    - Duration is determined by marker positions, NOT fixed 15s
-    - Track 1 plays from IN to OUT marker
-    - Track 2 plays from IN to OUT marker  
-    - Total duration = T1_duration + T2_duration - crossfade_overlap
-    - BPM sync ONLY during crossfade transition
-    
-    PARAMETERS:
-    - track1_in/out: Loop marker positions for Track 1 (seconds)
-    - track2_in/out: Loop marker positions for Track 2 (seconds)  
-    - track1_bpm/track2_bpm: Original BPM values
-    - target_bpm: Target BPM for sync during crossfade
-    - flexible_duration: If true, ignore fixed duration and use markers
+    SOCIAL EFFECTS:
+    - effect_power_stop: Vinyl brake (pitch/speed drop to zero) in last 0.8s of T1
+    - effect_beat_drop: Bass boost (+6dB below 150Hz) at T2 IN point
+    - effect_high_pass: High-pass filter (cut below 500Hz) for first 2s of transition
     """
     
     logger.info(f"=== EXPORT REQUEST (Dynamic Ramp: {use_dynamic_ramp}, Flexible: {flexible_duration}) ===")
+    logger.info(f"Effects: PowerStop={effect_power_stop}, BeatDrop={effect_beat_drop}, HighPass={effect_high_pass}")
     
     # Handle backwards compatibility
     if use_dynamic_ramp and track1_in is not None:
