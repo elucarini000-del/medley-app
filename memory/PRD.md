@@ -472,6 +472,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ Live Duration Counter (real-time update)
 - ✅ Flexible Duration Export (markers define length, no 15s limit)
 - ✅ Strict Out-Point Trim (stops exactly at T2 OUT marker)
+- ✅ Social Presets (TikTok 15s, Reels 30s, Stories 60s)
+- ✅ Manual Mode detection (preset deselects on marker drag)
+- ✅ Effect Placeholders UI (Power Stop, Beat Drop, High-Pass)
 - ✅ Google OAuth ("Continue with Google")
 - ✅ Italian privacy message
 - ✅ Export error handling fix
