@@ -814,6 +814,11 @@ async def export_medley(
             
         else:
             # === LEGACY MODE (constant speed throughout) ===
+            # Fixed durations for legacy compatibility
+            phase1_wall = 6.0   # Track 1 solo
+            fade_wall = 3.0     # Crossfade
+            phase3_wall = 6.0   # Track 2 solo
+            
             mix_point1 = track1_start or 0
             mix_point2 = track2_start or 0
             
