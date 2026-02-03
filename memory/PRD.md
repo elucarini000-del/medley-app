@@ -493,6 +493,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 ### P1 (High Priority)
 - [ ] Export to Device Gallery: Save MP3 directly to phone's media library
 - [ ] Cue point markers for quick navigation
+- [ ] Implement actual effects (Power Stop, Beat Drop, High-Pass)
 
 ### P2 (Nice to Have)
 - [ ] Multiple track support (3+ vinyls - "Add another track" button placeholder exists)
