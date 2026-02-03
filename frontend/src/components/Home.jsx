@@ -471,10 +471,12 @@ const Home = ({ user }) => {
   }, []);
 
   /**
-   * Dynamic Speed Ramp Preview - RESPECTS MARKER POSITIONS EXACTLY
-   * - Plays Track 1 from IN to OUT marker at ORIGINAL speed
+   * Dynamic Speed Ramp Preview - WITH SOCIAL EFFECTS
+   * - Power Stop: Vinyl brake effect in the last 0.8s before crossfade
+   * - Beat Drop: Simulated bass boost at T2 start (visual indicator)
+   * - High-Pass: Volume reduction for "radio effect" feeling
+   * - Plays Track 1 from IN to OUT marker
    * - During crossfade: gradually ramps BPM to match
-   * - Plays Track 2 from IN to OUT marker at ORIGINAL speed
    * - STOPS EXACTLY at Track 2 OUT marker (Blue marker)
    */
   const handlePreview15s = useCallback(() => {
@@ -515,7 +517,7 @@ const Home = ({ user }) => {
       
       // Duration calculations - RESPECT EXACT MARKERS
       const t1Duration = t1OutTime - t1InTime;
-      const t2Duration = t2OutTime - t2InTime;  // Full T2 duration from IN to OUT
+      const t2Duration = t2OutTime - t2InTime;
       
       // BPM values
       const bpm1 = Number(analysis1.bpm) || 120;
@@ -541,16 +543,22 @@ const Home = ({ user }) => {
       audio2Ref.current.volume = 0;
 
       // Calculate timing phases
-      // T1 plays from IN to OUT, crossfade starts at (T1 OUT - crossfade)
-      const preCrossfadeDuration = Math.max(0, t1Duration - crossfadeDuration);
-      // Total duration = T1 + T2 - crossfade overlap
+      const powerStopDuration = effectPowerStop ? 0.8 : 0; // Vinyl brake duration
+      const preCrossfadeDuration = Math.max(0, t1Duration - crossfadeDuration - powerStopDuration);
       const totalDuration = t1Duration + t2Duration - crossfadeDuration;
+
+      // Build effects string for toast
+      const activeEffects = [];
+      if (effectPowerStop) activeEffects.push('⚡Power Stop');
+      if (effectBeatDrop) activeEffects.push('💥Beat Drop');
+      if (effectHighPass) activeEffects.push('🔊High-Pass');
+      const effectsStr = activeEffects.length > 0 ? ` [${activeEffects.join(', ')}]` : '';
 
       // Start Track 1
       audio1Ref.current.play()
         .then(() => {
           setIsPlaying1(true);
-          toast.success(`Preview: ${totalDuration.toFixed(1)}s mix (T1→Sync→T2)`, { 
+          toast.success(`Preview: ${totalDuration.toFixed(1)}s${effectsStr}`, { 
             icon: <Play size={16} />, 
             duration: 4000 
           });
@@ -564,40 +572,110 @@ const Home = ({ user }) => {
 
       const startTimestamp = Date.now();
       let track2Started = false;
+      let powerStopStarted = false;
 
       fadeIntervalRef.current = setInterval(() => {
         try {
           const elapsed = (Date.now() - startTimestamp) / 1000;
 
-          // Phase 1: Track 1 at ORIGINAL speed (before crossfade)
+          // Phase 1: Track 1 at ORIGINAL speed (before power stop / crossfade)
           if (elapsed < preCrossfadeDuration) {
             audio1Ref.current.playbackRate = 1.0;
             audio1Ref.current.volume = maxVol1;
             audio2Ref.current.volume = 0;
           }
-          // Phase 2: CROSSFADE with Dynamic BPM Ramp
-          else if (elapsed < preCrossfadeDuration + crossfadeDuration) {
-            const fadeProgress = (elapsed - preCrossfadeDuration) / crossfadeDuration;
+          // Phase 1.5: POWER STOP - Vinyl Brake Effect (rapid deceleration)
+          else if (effectPowerStop && elapsed < preCrossfadeDuration + powerStopDuration) {
+            const brakeProgress = (elapsed - preCrossfadeDuration) / powerStopDuration;
             
-            // DYNAMIC SPEED RAMP
-            const t1Speed = 1.0 + (t1SyncSpeed - 1.0) * fadeProgress;
+            // Exponential slowdown: 1.0 → 0.3 (pitch drops dramatically)
+            // Using exponential curve for more realistic vinyl brake
+            const brakeSpeed = Math.max(0.3, 1.0 - (brakeProgress * brakeProgress * 0.7));
+            audio1Ref.current.playbackRate = brakeSpeed;
+            
+            // Volume dips slightly during brake
+            audio1Ref.current.volume = maxVol1 * (1 - brakeProgress * 0.3);
+            
+            if (!powerStopStarted) {
+              powerStopStarted = true;
+              console.log('⚡ Power Stop activated - vinyl brake starting');
+            }
+          }
+          // Phase 2: CROSSFADE with Dynamic BPM Ramp
+          else if (elapsed < preCrossfadeDuration + powerStopDuration + crossfadeDuration) {
+            const fadeStart = preCrossfadeDuration + powerStopDuration;
+            const fadeProgress = (elapsed - fadeStart) / crossfadeDuration;
+            
+            // Track 1: After power stop, resume and ramp to sync speed
+            // Start from brake speed (0.3) and ramp up to sync, then fade out
+            let t1Speed;
+            if (effectPowerStop && fadeProgress < 0.3) {
+              // Quick recovery from brake
+              t1Speed = 0.3 + (t1SyncSpeed - 0.3) * (fadeProgress / 0.3);
+            } else {
+              t1Speed = t1SyncSpeed;
+            }
+            
+            // Track 2: Start at sync speed, ramp to original
             const t2Speed = t2SyncSpeed + (1.0 - t2SyncSpeed) * fadeProgress;
             
-            audio1Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t1Speed));
+            audio1Ref.current.playbackRate = Math.max(0.3, Math.min(2.0, t1Speed));
             audio2Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t2Speed));
             
             // Volume crossfade
             audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
-            audio2Ref.current.volume = Math.min(maxVol2, maxVol2 * fadeProgress);
+            
+            // High-Pass Effect: Start T2 quieter, ramp up over 2 seconds
+            let t2Vol = maxVol2 * fadeProgress;
+            if (effectHighPass && fadeProgress < 0.66) {
+              // First 2s of 3s crossfade: reduced volume for "thin" effect
+              t2Vol *= 0.6 + (fadeProgress / 0.66) * 0.4;
+            }
+            audio2Ref.current.volume = Math.min(maxVol2, t2Vol);
 
             // Start Track 2 at beginning of crossfade
             if (!track2Started) {
               audio2Ref.current.currentTime = t2InTime;
               audio2Ref.current.play()
-                .then(() => setIsPlaying2(true))
+                .then(() => {
+                  setIsPlaying2(true);
+                  if (effectBeatDrop) {
+                    console.log('💥 Beat Drop - T2 entering with bass boost');
+                  }
+                })
                 .catch(console.error);
               track2Started = true;
             }
+          }
+          // Phase 3: Track 2 at ORIGINAL speed until OUT marker
+          else if (elapsed < totalDuration) {
+            audio1Ref.current.volume = 0;
+            audio2Ref.current.volume = maxVol2;
+            audio2Ref.current.playbackRate = 1.0;
+            
+            // Check if Track 2 reached its OUT marker - HARD STOP
+            if (audio2Ref.current.currentTime >= t2OutTime) {
+              stopPreview();
+            }
+          }
+          // End - EXACTLY at calculated duration
+          else {
+            stopPreview();
+          }
+        } catch (err) {
+          console.error("Preview interval error:", err);
+          stopPreview();
+        }
+      }, 50);
+
+      previewTimeoutRef.current = setTimeout(() => stopPreview(), (totalDuration + 0.5) * 1000);
+      
+    } catch (err) {
+      console.error("Preview error:", err);
+      toast.error("Preview failed");
+      stopPreview();
+    }
+  }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, outMarker2, crossfadeDuration, gain1, gain2, effectPowerStop, effectBeatDrop, effectHighPass]);
           }
           // Phase 3: Track 2 at ORIGINAL speed until OUT marker
           else if (elapsed < totalDuration) {
