@@ -702,6 +702,44 @@ html, body {
   gap: 0.75rem;
 }
 
+/* Mix Duration Counter */
+.mix-duration-counter {
+  background: linear-gradient(135deg, rgba(112, 0, 255, 0.15) 0%, rgba(78, 205, 196, 0.15) 100%);
+  border: 1px solid rgba(78, 205, 196, 0.4);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0;
+  text-align: center;
+}
+
+.duration-label {
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.25rem;
+}
+
+.duration-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.75rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #A855F7 0%, #4ECDC4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.duration-breakdown {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+  opacity: 0.7;
+}
+
 .control-row {
   display: flex;
   gap: 0.5rem;
