@@ -676,36 +676,6 @@ const Home = ({ user }) => {
       stopPreview();
     }
   }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, outMarker2, crossfadeDuration, gain1, gain2, effectPowerStop, effectBeatDrop, effectHighPass]);
-          }
-          // Phase 3: Track 2 at ORIGINAL speed until OUT marker
-          else if (elapsed < totalDuration) {
-            audio1Ref.current.volume = 0;
-            audio2Ref.current.volume = maxVol2;
-            audio2Ref.current.playbackRate = 1.0;
-            
-            // Check if Track 2 reached its OUT marker - HARD STOP
-            if (audio2Ref.current.currentTime >= t2OutTime) {
-              stopPreview();
-            }
-          }
-          // End - EXACTLY at calculated duration
-          else {
-            stopPreview();
-          }
-        } catch (err) {
-          console.error("Preview interval error:", err);
-          stopPreview();
-        }
-      }, 50);
-
-      previewTimeoutRef.current = setTimeout(() => stopPreview(), (totalDuration + 0.5) * 1000);
-      
-    } catch (err) {
-      console.error("Preview error:", err);
-      toast.error("Preview failed");
-      stopPreview();
-    }
-  }, [analysis1, analysis2, audioReady1, audioReady2, stopPreview, inMarker1, outMarker1, inMarker2, outMarker2, crossfadeDuration, gain1, gain2]);
 
   // Magic Mix - syncs BPM and balances volume, then starts preview
   const handleMagicMix = useCallback(() => {
