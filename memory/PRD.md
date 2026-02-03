@@ -355,9 +355,9 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - **Dynamic Speed Ramp**:
   - BPM sync happens ONLY during crossfade transition (3s)
   - Tracks play at ORIGINAL speed before and after crossfade
-  - Phase 1 (0-6s): Track 1 at 1.0x playbackRate
-  - Crossfade (6-9s): Both tracks ramp to target BPM (average of T1+T2)
-  - Phase 3 (9-15s): Track 2 at 1.0x playbackRate
+  - Phase 1: Track 1 at 1.0x playbackRate (duration defined by markers)
+  - Crossfade: Both tracks ramp to target BPM (average of T1+T2)
+  - Phase 3: Track 2 at 1.0x playbackRate (duration defined by markers)
   - More natural sounding transitions - no constant speed adjustment
 - **Loop Markers with Smart Snap**:
   - IN marker (red triangle) and OUT marker (teal triangle) on each waveform
@@ -380,6 +380,30 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - OUT marker: Teal line with left-pointing triangle handle
   - Labels "IN" and "OUT" at bottom of markers
   - Smooth dragging with position clamping (IN always before OUT)
+
+### Phase 21: Flexible Duration & Live Counter (Feb 2026)
+- **Live Duration Counter**:
+  - New UI element showing "Final Mix Duration: XX.Xs" 
+  - Updates in REAL-TIME as markers are dragged
+  - Formula: T1(out-in) + T2(out-in) - 3s crossfade overlap
+  - Shows breakdown: "T1: 12.0s + T2: 10.0s - 3s fade"
+  - Only visible when markers are active AND both tracks analyzed
+  - Gradient border (purple → teal) with monospace font
+- **Strict Out-Point Trim**:
+  - Preview STOPS EXACTLY at Track 2 Blue OUT marker
+  - No extra seconds or audio tails after T2 OUT
+  - Hard check in interval: `if (audio2.currentTime >= t2OutTime) stopPreview()`
+- **Flexible Duration Export**:
+  - REMOVED forced 15s limit
+  - Markers define the actual mix length (can be 10s, 30s, 60s, etc.)
+  - New backend parameter: `flexible_duration=true`
+  - Export filename includes duration: `medley_mix_22s_1738553420.mp3`
+  - Backend calculates: `total_output_duration = t1_duration + t2_duration - fade_duration`
+- **Duration Calculation**:
+  - T1 solo = T1 duration - crossfade (3s)
+  - Crossfade = 3s (overlapping)
+  - T2 solo = T2 duration - crossfade (3s)
+  - Total = T1 solo + crossfade + T2 solo
 
 ## Prioritized Backlog
 
