@@ -334,8 +334,6 @@ def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pi
     Returns:
         Time-stretched AudioSegment
     """
-    import pyrubberband as pyrb
-    
     if abs(speed - 1.0) < 0.01:
         return segment  # No change needed
     
