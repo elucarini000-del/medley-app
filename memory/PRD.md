@@ -446,6 +446,23 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - ✅ My Mixes Section UI (save/view/delete user mixes)
 - ✅ Dynamic Speed Ramp (BPM sync only during crossfade)
 - ✅ Loop Markers with Smart Snap to beats
+- ✅ Live Duration Counter (real-time update)
+- ✅ Flexible Duration Export (markers define length, no 15s limit)
+- ✅ Strict Out-Point Trim (stops exactly at T2 OUT marker)
+- ✅ Google OAuth ("Continue with Google")
+- ✅ Italian privacy message
+- ✅ Export error handling fix
+- ✅ Vinyl seek optimization (no flickering)
+- ✅ Export rendering fix (ffmpeg)
+- ✅ Mandatory login enforcement
+- ✅ Export matches preview exactly (BPM + sync aligned)
+- ✅ Play/Pause Resume Fix
+- ✅ Magic Mix BPM Sync + Gain Normalization
+- ✅ Volume Meter Visualization
+- ✅ Codebase Refactoring (App.js split into components)
+- ✅ My Mixes Section UI (save/view/delete user mixes)
+- ✅ Dynamic Speed Ramp (BPM sync only during crossfade)
+- ✅ Loop Markers with Smart Snap to beats
 
 ### P1 (High Priority)
 - [ ] Export to Device Gallery: Save MP3 directly to phone's media library
