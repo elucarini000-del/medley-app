@@ -828,13 +828,27 @@ async def export_medley(
             # T1 solo = T1 duration - crossfade
             # Crossfade = crossfade duration
             # T2 solo = T2 duration - crossfade
-            t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000)
+            power_stop_ms = 800 if effect_power_stop else 0  # Vinyl brake duration
+            t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000) - power_stop_ms
             fade_ms = int(fade_duration * 1000)
             t2_solo_ms = int(max(0, (t2_duration - fade_duration)) * 1000)
             
-            # Split Track 1: solo portion + fade portion
+            # Split Track 1: solo portion + (power stop) + fade portion
             t1_solo_raw = segment1_raw[:t1_solo_ms] if t1_solo_ms > 0 else AudioSegment.empty()
-            t1_fade_raw = segment1_raw[t1_solo_ms:t1_solo_ms + fade_ms] if fade_ms > 0 else AudioSegment.empty()
+            
+            # POWER STOP EFFECT: Apply vinyl brake to the section before crossfade
+            if effect_power_stop and power_stop_ms > 0:
+                # Extract the portion that will have the power stop applied
+                power_stop_section = segment1_raw[t1_solo_ms:t1_solo_ms + power_stop_ms]
+                if len(power_stop_section) > 0:
+                    power_stop_section = apply_power_stop(power_stop_section, power_stop_ms)
+                    logger.info(f"⚡ Power Stop: Applied {power_stop_ms}ms vinyl brake to T1")
+                # Append power stop to solo section
+                t1_solo_raw = t1_solo_raw + power_stop_section
+            
+            # Crossfade portion starts after solo + power stop
+            t1_fade_start = t1_solo_ms + power_stop_ms
+            t1_fade_raw = segment1_raw[t1_fade_start:t1_fade_start + fade_ms] if fade_ms > 0 else AudioSegment.empty()
             
             # Split Track 2: fade portion + solo portion  
             t2_fade_raw = segment2_raw[:fade_ms] if fade_ms > 0 else AudioSegment.empty()
