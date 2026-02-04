@@ -857,67 +857,139 @@ async def export_medley(
                 segment2_raw = segment2_raw + gain_db2
             
             # Calculate phase durations (in ms)
-            # T1 solo = T1 duration - crossfade
-            # Crossfade = crossfade duration
-            # T2 solo = T2 duration - crossfade
-            power_stop_ms = 800 if effect_power_stop else 0  # Vinyl brake duration
-            t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000) - power_stop_ms
             fade_ms = int(fade_duration * 1000)
             t2_solo_ms = int(max(0, (t2_duration - fade_duration)) * 1000)
-            
-            # Split Track 1: solo portion + (power stop) + fade portion
-            t1_solo_raw = segment1_raw[:t1_solo_ms] if t1_solo_ms > 0 else AudioSegment.empty()
-            
-            # POWER STOP EFFECT: Apply vinyl brake to the section before crossfade
-            if effect_power_stop and power_stop_ms > 0:
-                # Extract the portion that will have the power stop applied
-                power_stop_section = segment1_raw[t1_solo_ms:t1_solo_ms + power_stop_ms]
-                if len(power_stop_section) > 0:
-                    power_stop_section = apply_power_stop(power_stop_section, power_stop_ms)
-                    logger.info(f"⚡ Power Stop: Applied {power_stop_ms}ms vinyl brake to T1")
-                # Append power stop to solo section
-                t1_solo_raw = t1_solo_raw + power_stop_section
-            
-            # Crossfade portion starts after solo + power stop
-            t1_fade_start = t1_solo_ms + power_stop_ms
-            t1_fade_raw = segment1_raw[t1_fade_start:t1_fade_start + fade_ms] if fade_ms > 0 else AudioSegment.empty()
             
             # Split Track 2: fade portion + solo portion  
             t2_fade_raw = segment2_raw[:fade_ms] if fade_ms > 0 else AudioSegment.empty()
             t2_solo_raw = segment2_raw[fade_ms:fade_ms + t2_solo_ms] if t2_solo_ms > 0 else AudioSegment.empty()
             
-            # Apply Dynamic Speed Ramp ONLY to crossfade portions
-            # Track 1 fade: gradually speed up from 1.0 to t1_sync_speed
-            # Track 2 fade: gradually slow down from t2_sync_speed to 1.0
-            avg_t1_fade_speed = (1.0 + t1_sync_speed) / 2
-            avg_t2_fade_speed = (t2_sync_speed + 1.0) / 2
-            
-            logger.info(f"Crossfade speeds: T1={avg_t1_fade_speed:.3f}, T2={avg_t2_fade_speed:.3f}")
-            
-            # Time-stretch crossfade portions
-            if abs(avg_t1_fade_speed - 1.0) > 0.02 and len(t1_fade_raw) > 0:
-                t1_fade_stretched = time_stretch_preserve_pitch(t1_fade_raw, avg_t1_fade_speed)
-            else:
-                t1_fade_stretched = t1_fade_raw
+            if effect_power_stop:
+                # === POWER STOP MODE ===
+                # The brake IS the end of T1 - NO additional T1 audio after it
+                # Layout: [T1 solo] + [Power Stop brake] → [T2 fade in] + [T2 solo]
+                #         The brake replaces T1's crossfade portion
                 
-            if abs(avg_t2_fade_speed - 1.0) > 0.02 and len(t2_fade_raw) > 0:
-                t2_fade_stretched = time_stretch_preserve_pitch(t2_fade_raw, avg_t2_fade_speed)
-            else:
-                t2_fade_stretched = t2_fade_raw
-            
-            # Ensure crossfade portions match target duration
-            if len(t1_fade_stretched) > fade_ms:
-                t1_fade_stretched = t1_fade_stretched[:fade_ms]
-            elif len(t1_fade_stretched) < fade_ms and len(t1_fade_stretched) > 0:
-                t1_fade_stretched = t1_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t1_fade_stretched))
+                power_stop_ms = 800
+                t1_pre_brake_ms = int(max(0, (t1_duration - fade_duration)) * 1000)
                 
-            if len(t2_fade_stretched) > fade_ms:
-                t2_fade_stretched = t2_fade_stretched[:fade_ms]
-            elif len(t2_fade_stretched) < fade_ms and len(t2_fade_stretched) > 0:
-                t2_fade_stretched = t2_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t2_fade_stretched))
+                # T1 solo = everything before the crossfade zone
+                t1_solo_raw = segment1_raw[:t1_pre_brake_ms] if t1_pre_brake_ms > 0 else AudioSegment.empty()
+                
+                # The brake section comes from T1's crossfade zone
+                # We take the FIRST 800ms of the crossfade zone for the brake
+                t1_brake_section = segment1_raw[t1_pre_brake_ms:t1_pre_brake_ms + power_stop_ms]
+                
+                if len(t1_brake_section) > 0:
+                    # Apply the vinyl brake effect
+                    t1_brake_output = apply_power_stop(t1_brake_section, min(power_stop_ms, len(t1_brake_section)))
+                    logger.info(f"⚡ Power Stop: {len(t1_brake_section)}ms input → {len(t1_brake_output)}ms output (brake ends T1)")
+                else:
+                    t1_brake_output = AudioSegment.empty()
+                
+                # T1 final = solo + brake output (NO MORE T1 AUDIO AFTER THIS!)
+                t1_final = t1_solo_raw + t1_brake_output
+                
+                # Apply T2 fade-in
+                if len(t2_fade_raw) > 0:
+                    t2_fade_final = apply_linear_fade(t2_fade_raw, fade_in=True)
+                else:
+                    t2_fade_final = AudioSegment.empty()
+                
+                # Calculate overlap: T2 starts fading in during the last part of the brake
+                # This creates a seamless transition
+                overlap_ms = min(fade_ms, len(t1_brake_output)) if len(t1_brake_output) > 0 else fade_ms
+                
+                # Assemble: T1 ends with brake, T2 overlaps during brake end
+                if len(t1_brake_output) > 0 and len(t2_fade_final) > 0:
+                    # Create overlap region
+                    t1_overlap_start = max(0, len(t1_final) - overlap_ms)
+                    t1_before_overlap = t1_final[:t1_overlap_start]
+                    t1_overlap_part = t1_final[t1_overlap_start:]
+                    
+                    # Pad T2 fade to match overlap length if needed
+                    if len(t2_fade_final) < len(t1_overlap_part):
+                        t2_fade_final = t2_fade_final + AudioSegment.silent(duration=len(t1_overlap_part) - len(t2_fade_final))
+                    elif len(t2_fade_final) > len(t1_overlap_part):
+                        t2_fade_final = t2_fade_final[:len(t1_overlap_part)]
+                    
+                    # Overlay T2 fade on T1 brake ending
+                    overlap_section = t1_overlap_part.overlay(t2_fade_final)
+                    
+                    output = t1_before_overlap + overlap_section + t2_solo_raw
+                else:
+                    output = t1_final + t2_fade_final + t2_solo_raw
+                
+                logger.info(f"Power Stop assembly: T1 solo={len(t1_solo_raw)}ms + brake={len(t1_brake_output)}ms → overlap={overlap_ms}ms → T2 solo={len(t2_solo_raw)}ms")
+                
+                debug_info["output"] = {
+                    "mode": "power_stop",
+                    "t1_solo_ms": len(t1_solo_raw),
+                    "t1_brake_ms": len(t1_brake_output),
+                    "overlap_ms": overlap_ms,
+                    "t2_solo_ms": len(t2_solo_raw),
+                    "total_ms": len(output)
+                }
+            else:
+                # === NORMAL MODE (no power stop) ===
+                t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000)
+                
+                # Split Track 1: solo portion + fade portion
+                t1_solo_raw = segment1_raw[:t1_solo_ms] if t1_solo_ms > 0 else AudioSegment.empty()
+                t1_fade_raw = segment1_raw[t1_solo_ms:t1_solo_ms + fade_ms] if fade_ms > 0 else AudioSegment.empty()
             
-            # Apply linear fades to crossfade portions
-            t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True) if len(t1_fade_stretched) > 0 else AudioSegment.empty()
+                # Apply Dynamic Speed Ramp to crossfade portions
+                avg_t1_fade_speed = (1.0 + t1_sync_speed) / 2
+                avg_t2_fade_speed = (t2_sync_speed + 1.0) / 2
+                
+                logger.info(f"Crossfade speeds: T1={avg_t1_fade_speed:.3f}, T2={avg_t2_fade_speed:.3f}")
+                
+                # Time-stretch crossfade portions
+                if abs(avg_t1_fade_speed - 1.0) > 0.02 and len(t1_fade_raw) > 0:
+                    t1_fade_stretched = time_stretch_preserve_pitch(t1_fade_raw, avg_t1_fade_speed)
+                else:
+                    t1_fade_stretched = t1_fade_raw
+                    
+                if abs(avg_t2_fade_speed - 1.0) > 0.02 and len(t2_fade_raw) > 0:
+                    t2_fade_stretched = time_stretch_preserve_pitch(t2_fade_raw, avg_t2_fade_speed)
+                else:
+                    t2_fade_stretched = t2_fade_raw
+                
+                # Ensure crossfade portions match target duration
+                if len(t1_fade_stretched) > fade_ms:
+                    t1_fade_stretched = t1_fade_stretched[:fade_ms]
+                elif len(t1_fade_stretched) < fade_ms and len(t1_fade_stretched) > 0:
+                    t1_fade_stretched = t1_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t1_fade_stretched))
+                    
+                if len(t2_fade_stretched) > fade_ms:
+                    t2_fade_stretched = t2_fade_stretched[:fade_ms]
+                elif len(t2_fade_stretched) < fade_ms and len(t2_fade_stretched) > 0:
+                    t2_fade_stretched = t2_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t2_fade_stretched))
+                
+                # Apply linear fades to crossfade portions
+                t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True) if len(t1_fade_stretched) > 0 else AudioSegment.empty()
+                t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True) if len(t2_fade_stretched) > 0 else AudioSegment.empty()
+                
+                # Create crossfade by overlaying
+                if len(t1_fade_final) > 0 and len(t2_fade_final) > 0:
+                    crossfade_section = t1_fade_final.overlay(t2_fade_final)
+                elif len(t1_fade_final) > 0:
+                    crossfade_section = t1_fade_final
+                elif len(t2_fade_final) > 0:
+                    crossfade_section = t2_fade_final
+                else:
+                    crossfade_section = AudioSegment.empty()
+                
+                # Assemble final output
+                output = t1_solo_raw + crossfade_section + t2_solo_raw
+                
+                debug_info["output"] = {
+                    "mode": "normal",
+                    "t1_solo_ms": len(t1_solo_raw),
+                    "crossfade_ms": len(crossfade_section),
+                    "t2_solo_ms": len(t2_solo_raw),
+                    "total_ms": len(output)
+                }
             t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True) if len(t2_fade_stretched) > 0 else AudioSegment.empty()
             
             # Create crossfade by overlaying
