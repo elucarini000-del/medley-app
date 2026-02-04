@@ -89,7 +89,6 @@ def convert_to_wav(input_path: str, output_path: str) -> bool:
     Convert audio file to WAV using ffmpeg for better librosa compatibility.
     Returns True if conversion successful, False otherwise.
     """
-    import subprocess
     try:
         result = subprocess.run(
             ['ffmpeg', '-y', '-i', input_path, '-ar', '22050', '-ac', '1', '-acodec', 'pcm_s16le', output_path],
