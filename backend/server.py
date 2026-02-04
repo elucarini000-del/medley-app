@@ -990,36 +990,8 @@ async def export_medley(
                     "t2_solo_ms": len(t2_solo_raw),
                     "total_ms": len(output)
                 }
-            t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True) if len(t2_fade_stretched) > 0 else AudioSegment.empty()
             
-            # Create crossfade by overlaying
-            if len(t1_fade_final) > 0 and len(t2_fade_final) > 0:
-                crossfade_section = t1_fade_final.overlay(t2_fade_final)
-            elif len(t1_fade_final) > 0:
-                crossfade_section = t1_fade_final
-            elif len(t2_fade_final) > 0:
-                crossfade_section = t2_fade_final
-            else:
-                crossfade_section = AudioSegment.empty()
-            
-            # Assemble final output: T1 solo + Crossfade + T2 solo (RESPECTS EXACT MARKERS)
-            output = AudioSegment.empty()
-            if len(t1_solo_raw) > 0:
-                output = output + t1_solo_raw
-            if len(crossfade_section) > 0:
-                output = output + crossfade_section
-            if len(t2_solo_raw) > 0:
-                output = output + t2_solo_raw
-            
-            logger.info(f"Final output assembled: T1 solo={len(t1_solo_raw)}ms + crossfade={len(crossfade_section)}ms + T2 solo={len(t2_solo_raw)}ms = {len(output)}ms")
-            
-            debug_info["output"] = {
-                "t1_solo_ms": len(t1_solo_raw),
-                "crossfade_ms": len(crossfade_section),
-                "t2_solo_ms": len(t2_solo_raw),
-                "total_ms": len(output),
-                "expected_ms": int(total_output_duration * 1000)
-            }
+            logger.info(f"Final output: {len(output)}ms")
             
         else:
             # === LEGACY MODE (constant speed throughout) ===
