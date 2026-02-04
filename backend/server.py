@@ -251,121 +251,109 @@ def analyze_audio(file_path: str, filename: str) -> AudioAnalysis:
 
 def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegment:
     """
-    Apply vinyl brake (Power Stop) effect using FFmpeg asetrate filter.
-    Creates authentic turntable motor stopping sound by lowering both pitch AND speed.
+    Apply vinyl brake (Power Stop) using RAW SAMPLE STRETCHING.
     
-    Uses asetrate filter which changes sample rate - this simultaneously:
-    - Slows down playback (like turntable losing power)
-    - Lowers pitch (natural vinyl slowdown sound)
-    - No digital artifacts or "metallic" sound
+    NO FFmpeg filters, NO rubberband, NO pitch compensation.
+    Just raw sample interpolation - exactly like a real turntable motor losing power.
     
-    The deceleration follows a smooth logarithmic curve to avoid clicks.
+    How it works:
+    - Converts audio to numpy array
+    - Applies progressive time-stretching by interpolating samples
+    - Pitch drops NATURALLY with speed (no artificial processing)
+    - Single continuous operation (no segmentation = no metallic artifacts)
     
     Args:
         segment: Audio segment to apply effect to
         duration_ms: Duration of the brake effect (default 800ms)
     
     Returns:
-        AudioSegment with authentic vinyl brake effect applied at the end
+        AudioSegment with authentic vinyl brake effect
     """
     if len(segment) <= duration_ms:
         duration_ms = len(segment) - 100
         if duration_ms <= 0:
             return segment
     
-    # Split segment: keep beginning untouched, process the end
+    # Split: keep beginning untouched, process only the brake section
     untouched_part = segment[:-duration_ms]
     brake_part = segment[-duration_ms:]
     
-    # Use more segments for smoother curve (24 steps = ~33ms each)
-    num_steps = 24
-    step_duration = duration_ms // num_steps
+    # Convert brake section to numpy array
+    samples = np.array(brake_part.get_array_of_samples(), dtype=np.float64)
+    sample_rate = brake_part.frame_rate
+    channels = brake_part.channels
     
-    result_brake = AudioSegment.empty()
-    original_sample_rate = segment.frame_rate
+    if channels == 2:
+        # Reshape stereo: [L, R, L, R, ...] -> [[L, R], [L, R], ...]
+        samples = samples.reshape((-1, 2))
     
-    for i in range(num_steps):
-        # Calculate progress (0 to 1)
-        progress = i / (num_steps - 1) if num_steps > 1 else 0
-        
-        # LOGARITHMIC curve for smooth, natural deceleration
-        # Starts fast, slows down gradually (like real motor stopping)
-        # log curve: speed = 1 - log(1 + progress * 9) / log(10)
-        # This gives: 0->1.0, 0.5->0.6, 1.0->0.0
-        speed_factor = 1.0 - (math.log10(1 + progress * 9) / math.log10(10))
-        speed_factor = max(0.15, min(1.0, speed_factor))  # Clamp to 0.15-1.0
-        
-        # Volume fades smoothly (100% -> 50%)
-        volume_factor = 1.0 - (progress * 0.5)
-        
-        # Extract this step's chunk
-        start_ms = i * step_duration
-        end_ms = start_ms + step_duration
-        chunk = brake_part[start_ms:end_ms]
-        
-        if len(chunk) == 0:
-            continue
-        
-        # Apply asetrate using FFmpeg for authentic vinyl slowdown
-        try:
-            # Calculate new sample rate (lower = slower + lower pitch)
-            new_sample_rate = int(original_sample_rate * speed_factor)
-            new_sample_rate = max(8000, new_sample_rate)  # Minimum safe rate
-            
-            # Export chunk to temp file
-            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp_in:
-                chunk.export(tmp_in.name, format='wav')
-                tmp_in_path = tmp_in.name
-            
-            tmp_out_path = tmp_in_path.replace('.wav', '_slowed.wav')
-            
-            # Use FFmpeg asetrate + aresample for smooth vinyl slowdown
-            # asetrate changes playback rate (pitch + speed together)
-            # aresample converts back to original rate for concatenation
-            cmd = [
-                'ffmpeg', '-y', '-i', tmp_in_path,
-                '-af', f'asetrate={new_sample_rate},aresample={original_sample_rate}:async=1',
-                '-ar', str(original_sample_rate),
-                tmp_out_path
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, timeout=10)
-            
-            if result.returncode == 0 and os.path.exists(tmp_out_path):
-                slowed_chunk = AudioSegment.from_file(tmp_out_path)
-            else:
-                # Fallback: use original chunk
-                slowed_chunk = chunk
-            
-            # Clean up temp files
-            for f in [tmp_in_path, tmp_out_path]:
-                if os.path.exists(f):
-                    try:
-                        os.remove(f)
-                    except:
-                        pass
-                        
-        except Exception as e:
-            logger.warning(f"FFmpeg asetrate failed for step {i}: {e}")
-            slowed_chunk = chunk
-        
-        # Apply volume fade
-        volume_db = 20 * math.log10(max(0.01, volume_factor))
-        slowed_chunk = slowed_chunk + volume_db
-        
-        # Apply short crossfade between segments to avoid clicks
-        if len(result_brake) > 0 and len(slowed_chunk) > 10:
-            # 10ms crossfade for smooth transitions
-            result_brake = result_brake.append(slowed_chunk, crossfade=10)
-        else:
-            result_brake += slowed_chunk
+    num_input_samples = len(samples)
     
-    # Fade out the very end to eliminate any pop
-    if len(result_brake) > 50:
-        result_brake = result_brake.fade_out(50)
+    # Calculate output length based on slowdown curve
+    # We want the audio to gradually slow from 1.0x to ~0.1x speed
+    # This means we need MORE output samples than input samples
     
-    logger.info(f"⚡ Power Stop (analog): {duration_ms}ms vinyl brake with logarithmic curve")
-    return untouched_part + result_brake
+    # Build a speed curve: starts at 1.0, ends at 0.1
+    # Use a smooth polynomial curve for natural feel
+    t = np.linspace(0, 1, num_input_samples)
+    
+    # Quadratic slowdown: speed = 1.0 - 0.9 * t^1.5
+    # This gives a natural motor-losing-power feel
+    speed_curve = 1.0 - 0.9 * np.power(t, 1.5)
+    speed_curve = np.maximum(speed_curve, 0.1)  # Minimum speed 0.1x
+    
+    # Calculate cumulative time: integral of 1/speed gives us position mapping
+    # dt_output[i] = dt_input / speed[i]
+    # So output position = integral(1/speed) from 0 to input_position
+    inverse_speed = 1.0 / speed_curve
+    cumulative_time = np.cumsum(inverse_speed)
+    cumulative_time = cumulative_time / cumulative_time[-1]  # Normalize to 0-1
+    
+    # Total output samples: input_samples * average_stretch_factor
+    avg_stretch = np.mean(inverse_speed)
+    num_output_samples = int(num_input_samples * avg_stretch)
+    
+    # Create output time indices
+    output_t = np.linspace(0, 1, num_output_samples)
+    
+    # Map output positions back to input positions using inverse of cumulative_time
+    # This tells us: for each output sample, which input sample does it come from?
+    input_positions = np.interp(output_t, cumulative_time, np.linspace(0, num_input_samples - 1, num_input_samples))
+    
+    # Interpolate samples (this is the actual slowdown - no filtering!)
+    if channels == 2:
+        output_left = np.interp(input_positions, np.arange(num_input_samples), samples[:, 0])
+        output_right = np.interp(input_positions, np.arange(num_input_samples), samples[:, 1])
+        output_samples = np.column_stack([output_left, output_right])
+        output_samples = output_samples.flatten()
+    else:
+        output_samples = np.interp(input_positions, np.arange(num_input_samples), samples)
+    
+    # Apply gentle volume fade (100% -> 60%) to simulate motor losing energy
+    fade_curve = np.linspace(1.0, 0.6, num_output_samples)
+    if channels == 2:
+        fade_curve = np.repeat(fade_curve, 2)
+    output_samples = output_samples * fade_curve
+    
+    # Convert back to int16
+    output_samples = np.clip(output_samples, -32768, 32767).astype(np.int16)
+    
+    # Create new AudioSegment
+    brake_result = AudioSegment(
+        output_samples.tobytes(),
+        frame_rate=sample_rate,
+        sample_width=2,
+        channels=channels
+    )
+    
+    # Apply very short fade at junction to avoid click
+    if len(untouched_part) > 20:
+        untouched_part = untouched_part.fade_out(20)
+    if len(brake_result) > 20:
+        brake_result = brake_result.fade_in(20)
+    
+    logger.info(f"⚡ Power Stop (raw): {duration_ms}ms brake, {num_input_samples} → {num_output_samples} samples (no filters)")
+    return untouched_part + brake_result
 
 
 def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
