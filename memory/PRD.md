@@ -533,6 +533,47 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 3. Multiple track support (3+ vinyls)
 4. Smart Transition Suggestions
 
+## 🔒 GOLDEN STANDARD - Audio Processing Rules (DO NOT CHANGE)
+
+### Power Stop (Vinyl Brake) - LOCKED IMPLEMENTATION
+The `apply_power_stop()` function in `/app/backend/server.py` uses **RAW SAMPLE INTERPOLATION** only:
+
+```python
+# CORRECT (GOLDEN STANDARD):
+speed_curve = 1.0 - 0.9 * np.power(t, 1.5)  # Quadratic slowdown
+output_samples = np.interp(input_positions, np.arange(num_input_samples), samples)
+```
+
+**DO NOT USE:**
+- ❌ FFmpeg filters (`asetrate`, `atempo`)
+- ❌ pyrubberband for Power Stop (causes metallic sound)
+- ❌ Segmented processing (causes clicks/artifacts)
+
+**WHY**: Raw sample interpolation mimics a real turntable motor losing power - pitch drops naturally with speed, no digital artifacts.
+
+### Seamless Handover - LOCKED LOGIC
+Track 1 ENDS at the brake effect - NO residual audio after the brake:
+
+```python
+# CORRECT (GOLDEN STANDARD):
+t1_final = t1_solo_raw + t1_brake_output  # Brake IS the end of T1
+# T2 overlaps DURING the brake's ending, then continues solo
+output = t1_before_overlap + overlap_section + t2_solo_raw
+```
+
+**DO NOT:**
+- ❌ Add T1 audio after the brake
+- ❌ Let T1 continue at normal speed after brake
+- ❌ Use separate T1 crossfade section after brake
+
+### System Dependencies - CRITICAL
+These dependencies MUST be present for audio processing:
+- `ffmpeg` and `ffprobe` in PATH (often disappears - reinstall with `apt-get install -y ffmpeg`)
+- `rubberband-cli` for non-brake time-stretch operations
+- Directory `/app/backend/uploads` with write permissions
+
+**FIRST DEBUG STEP for any audio error**: Run `which ffmpeg` - if missing, reinstall.
+
 ## API Endpoints Summary
 - `GET /api/health` - Service health check
 - `POST /api/analyze/single` - Single track BPM analysis
