@@ -556,12 +556,13 @@ async def analyze_single_track(file: UploadFile = File(...)):
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail=f"File size exceeds {MAX_FILE_SIZE // (1024*1024)}MB limit")
     
-    # Save to temp file for processing
-    with tempfile.NamedTemporaryFile(suffix=Path(file.filename).suffix, delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = tmp.name
-    
+    # Save to safe temp file (bypasses filename encoding issues)
+    tmp_path = get_safe_temp_path(file.filename)
     try:
+        with open(tmp_path, 'wb') as f:
+            f.write(content)
+        logger.info(f"Saved upload as: {tmp_path} (original: {file.filename})")
+        
         analysis = analyze_audio(tmp_path, file.filename)
         return analysis
     finally:
