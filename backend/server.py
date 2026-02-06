@@ -666,11 +666,12 @@ async def analyze_vocals(file: UploadFile = File(...)):
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File exceeds size limit")
     
-    with tempfile.NamedTemporaryFile(suffix=Path(file.filename).suffix, delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = tmp.name
-    
+    # Save to safe temp file (bypasses filename encoding issues)
+    tmp_path = get_safe_temp_path(file.filename)
     try:
+        with open(tmp_path, 'wb') as f:
+            f.write(content)
+        logger.info(f"Saved vocals analysis as: {tmp_path} (original: {file.filename})")
         # Get duration
         y, sr = librosa.load(tmp_path, sr=22050, duration=300)
         duration = librosa.get_duration(y=y, sr=sr)
