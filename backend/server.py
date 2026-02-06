@@ -829,13 +829,18 @@ async def export_medley(
     debug_info = {"mode": "dynamic_ramp" if use_dynamic_ramp else "legacy", "timing": {}, "processing": {}, "output": {}}
     
     try:
-        with tempfile.NamedTemporaryFile(suffix=Path(file1.filename).suffix, delete=False) as tmp1:
-            tmp1.write(content1)
-            tmp_paths.append(tmp1.name)
+        # Save to safe temp files (bypasses filename encoding issues)
+        tmp_path1 = get_safe_temp_path(file1.filename, track_num=1)
+        with open(tmp_path1, 'wb') as f:
+            f.write(content1)
+        tmp_paths.append(tmp_path1)
+        logger.info(f"Export: Saved track 1 as: {tmp_path1}")
         
-        with tempfile.NamedTemporaryFile(suffix=Path(file2.filename).suffix, delete=False) as tmp2:
-            tmp2.write(content2)
-            tmp_paths.append(tmp2.name)
+        tmp_path2 = get_safe_temp_path(file2.filename, track_num=2)
+        with open(tmp_path2, 'wb') as f:
+            f.write(content2)
+        tmp_paths.append(tmp_path2)
+        logger.info(f"Export: Saved track 2 as: {tmp_path2}")
         
         audio1 = AudioSegment.from_file(tmp_paths[0])
         audio2 = AudioSegment.from_file(tmp_paths[1])
