@@ -89,7 +89,7 @@ const CompactVinyl = ({ file, onFileSelect, trackNumber, analysis, rotation, onR
 
   return (
     <div className="compact-vinyl-wrapper" data-testid={`vinyl-${trackNumber}`}>
-      <input ref={inputRef} type="file" accept="audio/*" onChange={handleFileChange} style={{ display: 'none' }} />
+      <input ref={inputRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a" onChange={handleFileChange} style={{ display: 'none' }} />
       <div
         ref={discRef}
         className={`compact-vinyl ${file ? 'has-file' : ''} ${isDragging ? 'dragging' : ''} ${isPlaying ? 'playing' : ''}`}
