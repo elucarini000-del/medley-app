@@ -20,8 +20,41 @@ import io
 import httpx
 import soundfile as sf
 import pyrubberband as pyrb
+import re
+import threading
 
 ROOT_DIR = Path(__file__).parent
+
+# Thread-safe counter for temp file naming
+_track_counter = 0
+_track_counter_lock = threading.Lock()
+
+# Persistent uploads directory
+UPLOADS_DIR = ROOT_DIR / 'uploads'
+UPLOADS_DIR.mkdir(exist_ok=True)
+
+
+def get_safe_temp_path(original_filename: str, track_num: int = None) -> str:
+    """
+    Generate a safe temp file path that bypasses OS/encoding issues.
+    Returns: /app/backend/uploads/temp_track_X.ext
+    """
+    global _track_counter
+    
+    # Get file extension
+    ext = Path(original_filename).suffix.lower() or '.mp3'
+    
+    # Use provided track number or auto-increment
+    if track_num is None:
+        with _track_counter_lock:
+            _track_counter += 1
+            track_num = _track_counter
+    
+    # Create safe filename: temp_track_1.mp3, temp_track_2.mp3, etc.
+    safe_name = f"temp_track_{track_num}{ext}"
+    safe_path = UPLOADS_DIR / safe_name
+    
+    return str(safe_path)
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
