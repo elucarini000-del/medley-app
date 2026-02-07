@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Upload, LogIn } from "lucide-react";
+import { Upload, LogIn, X } from "lucide-react";
 import { toast } from "sonner";
 
-const CompactVinyl = ({ file, onFileSelect, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, bpmAdjustment, isLoggedIn, onRequireLogin }) => {
+const CompactVinyl = ({ file, onFileSelect, onFileClear, trackNumber, analysis, rotation, onRotationChange, onSnapComplete, isPlaying, bpmAdjustment, isLoggedIn, onRequireLogin }) => {
   const inputRef = useRef(null);
   const discRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -16,15 +16,35 @@ const CompactVinyl = ({ file, onFileSelect, trackNumber, analysis, rotation, onR
   const handleFileChange = (e) => {
     if (!isLoggedIn) { onRequireLogin?.(); return; }
     const f = e.target.files?.[0];
-    if (f) onFileSelect(f);
+    if (f) {
+      // Mobile-robust file handling
+      if (f.type.startsWith('audio/') || f.name.match(/\.(mp3|wav|m4a|ogg|flac|aac)$/i)) {
+        onFileSelect(f);
+      } else {
+        toast.error("Please select an audio file");
+      }
+    }
+    // Reset input to allow re-selecting same file
+    e.target.value = '';
+  };
+
+  const handleFileClear = (e) => {
+    e.stopPropagation();
+    if (onFileClear) {
+      onFileClear();
+      toast.success(`Track ${trackNumber} cleared`);
+    }
   };
 
   const handleFileDrop = (e) => {
     e.preventDefault();
     if (!isLoggedIn) { onRequireLogin?.(); return; }
     const f = e.dataTransfer.files[0];
-    if (f?.type.startsWith('audio/')) onFileSelect(f);
-    else toast.error("Please drop an audio file");
+    if (f?.type.startsWith('audio/') || f?.name.match(/\.(mp3|wav|m4a|ogg|flac|aac)$/i)) {
+      onFileSelect(f);
+    } else {
+      toast.error("Please drop an audio file");
+    }
   };
 
   const getAngle = (clientX, clientY) => {
