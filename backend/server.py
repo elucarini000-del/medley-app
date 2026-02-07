@@ -644,6 +644,9 @@ async def analyze_and_compare(
 ):
     """Analyze two audio files and compare their beat grids."""
     
+    # 🔒 CRITICAL: Verify environment before EVERY upload
+    ensure_environment()
+    
     # Validate file types
     for f in [file1, file2]:
         if not f.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
