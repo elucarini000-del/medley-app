@@ -1228,13 +1228,21 @@ async def export_medley(
             
             if len(segment1) > target_t1_ms:
                 segment1 = segment1[:target_t1_ms]
-            elif len(segment1) < target_t1_ms:
-                segment1 = segment1 + AudioSegment.silent(duration=target_t1_ms - len(segment1))
+            elif len(segment1) < target_t1_ms and len(segment1) > 0:
+                # Loop end portion instead of adding silence for zero-latency
+                needed = target_t1_ms - len(segment1)
+                loop_src = segment1[-min(200, len(segment1)):]
+                while len(segment1) < target_t1_ms:
+                    segment1 = segment1 + loop_src[:min(len(loop_src), target_t1_ms - len(segment1))]
             
             if len(segment2) > target_t2_ms:
                 segment2 = segment2[:target_t2_ms]
-            elif len(segment2) < target_t2_ms:
-                segment2 = segment2 + AudioSegment.silent(duration=target_t2_ms - len(segment2))
+            elif len(segment2) < target_t2_ms and len(segment2) > 0:
+                # Loop end portion instead of adding silence for zero-latency
+                needed = target_t2_ms - len(segment2)
+                loop_src = segment2[-min(200, len(segment2)):]
+                while len(segment2) < target_t2_ms:
+                    segment2 = segment2 + loop_src[:min(len(loop_src), target_t2_ms - len(segment2))]
             
             t1_solo = segment1[:phase1_ms]
             t1_fade = segment1[phase1_ms:]
