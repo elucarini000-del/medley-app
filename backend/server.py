@@ -871,6 +871,9 @@ async def export_medley(
     - effect_high_pass: High-pass filter (cut below 500Hz) for first 2s of transition
     """
     
+    # 🔒 CRITICAL: Verify environment before EVERY export
+    ensure_environment()
+    
     logger.info(f"=== EXPORT REQUEST (Dynamic Ramp: {use_dynamic_ramp}, Flexible: {flexible_duration}) ===")
     logger.info(f"Effects: PowerStop={effect_power_stop}, BeatDrop={effect_beat_drop}, HighPass={effect_high_pass}")
     
