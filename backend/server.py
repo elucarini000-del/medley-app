@@ -783,8 +783,21 @@ async def get_analysis_history():
 
 @api_router.get("/health")
 async def health_check():
-    """Health check endpoint."""
-    return {"status": "healthy", "service": "medley-audio-analysis"}
+    """Health check endpoint with environment verification."""
+    env_ok = ensure_environment()
+    ffmpeg_ok = os.path.exists(FFMPEG_PATH)
+    uploads_ok = UPLOADS_DIR.exists()
+    
+    return {
+        "status": "healthy" if (env_ok and ffmpeg_ok and uploads_ok) else "degraded",
+        "service": "medley-audio-analysis",
+        "environment": {
+            "ffmpeg": ffmpeg_ok,
+            "ffmpeg_path": FFMPEG_PATH,
+            "uploads_dir": str(UPLOADS_DIR),
+            "uploads_exists": uploads_ok
+        }
+    }
 
 
 class ExportRequest(BaseModel):
