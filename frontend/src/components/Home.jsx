@@ -358,6 +358,29 @@ const Home = ({ user }) => {
     await analyzeSingleTrack(file, setAnalysis2);
   };
 
+  // Clear track handlers
+  const handleFile1Clear = () => {
+    setFile1(null);
+    setAnalysis1(null);
+    setAudioReady1(false);
+    setRotation1(0);
+    if (audioRef1.current) {
+      audioRef1.current.pause();
+      audioRef1.current.src = '';
+    }
+  };
+
+  const handleFile2Clear = () => {
+    setFile2(null);
+    setAnalysis2(null);
+    setAudioReady2(false);
+    setRotation2(0);
+    if (audioRef2.current) {
+      audioRef2.current.pause();
+      audioRef2.current.src = '';
+    }
+  };
+
   const analyzeSingleTrack = async (file, setAnalysis) => {
     const formData = new FormData();
     formData.append('file', file);
