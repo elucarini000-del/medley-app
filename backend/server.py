@@ -728,6 +728,9 @@ async def analyze_vocals(file: UploadFile = File(...)):
     Analyze audio file for vocal segments.
     Used for Auto-Mute feature to detect when vocals begin.
     """
+    # 🔒 CRITICAL: Verify environment before EVERY upload
+    ensure_environment()
+    
     if not file.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
         raise HTTPException(status_code=400, detail="Invalid file type")
     
