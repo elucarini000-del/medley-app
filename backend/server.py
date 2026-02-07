@@ -1074,9 +1074,15 @@ async def export_medley(
                     t1_before_overlap = t1_final[:t1_overlap_start]
                     t1_overlap_part = t1_final[t1_overlap_start:]
                     
-                    # Pad T2 fade to match overlap length if needed
+                    # Pad T2 fade to match overlap length if needed - use sample trimming instead of silence
                     if len(t2_fade_final) < len(t1_overlap_part):
-                        t2_fade_final = t2_fade_final + AudioSegment.silent(duration=len(t1_overlap_part) - len(t2_fade_final))
+                        # Extend by looping the end portion instead of adding silence
+                        needed = len(t1_overlap_part) - len(t2_fade_final)
+                        if needed > 0 and len(t2_fade_final) > 0:
+                            # Loop last 50ms or available audio
+                            loop_src = t2_fade_final[-min(50, len(t2_fade_final)):]
+                            while len(t2_fade_final) < len(t1_overlap_part):
+                                t2_fade_final = t2_fade_final + loop_src[:min(len(loop_src), len(t1_overlap_part) - len(t2_fade_final))]
                     elif len(t2_fade_final) > len(t1_overlap_part):
                         t2_fade_final = t2_fade_final[:len(t1_overlap_part)]
                     
