@@ -34,6 +34,13 @@ import shutil
 
 ROOT_DIR = Path(__file__).parent
 
+# Configure logging EARLY - needed by ensure_environment()
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
 # =============================================================================
 # 🔒 PERMANENT ENVIRONMENT CONFIG - DO NOT MODIFY
 # =============================================================================
