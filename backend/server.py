@@ -22,16 +22,71 @@ import soundfile as sf
 import pyrubberband as pyrb
 import re
 import threading
+import shutil
 
 ROOT_DIR = Path(__file__).parent
+
+# =============================================================================
+# 🔒 PERMANENT ENVIRONMENT CONFIG - DO NOT MODIFY
+# =============================================================================
+
+# Hardcoded FFmpeg paths - NEVER use system lookup
+FFMPEG_PATH = '/usr/bin/ffmpeg'
+FFPROBE_PATH = '/usr/bin/ffprobe'
+
+# Persistent uploads directory with guaranteed creation
+UPLOADS_DIR = ROOT_DIR / 'uploads'
 
 # Thread-safe counter for temp file naming
 _track_counter = 0
 _track_counter_lock = threading.Lock()
 
-# Persistent uploads directory
-UPLOADS_DIR = ROOT_DIR / 'uploads'
-UPLOADS_DIR.mkdir(exist_ok=True)
+
+def ensure_environment():
+    """
+    CRITICAL: Called at startup AND before every upload request.
+    Ensures directories exist and FFmpeg is available.
+    """
+    global UPLOADS_DIR
+    
+    # 1. Create uploads directory with full permissions
+    UPLOADS_DIR.mkdir(mode=0o777, parents=True, exist_ok=True)
+    os.chmod(str(UPLOADS_DIR), 0o777)
+    
+    # 2. Also ensure /tmp is writable
+    try:
+        os.chmod('/tmp', 0o777)
+    except:
+        pass
+    
+    # 3. Verify FFmpeg - install if missing
+    if not os.path.exists(FFMPEG_PATH):
+        logger.warning("⚠️ FFmpeg missing! Attempting to install...")
+        try:
+            result = subprocess.run(
+                ['apt-get', 'update'], 
+                capture_output=True, timeout=60
+            )
+            result = subprocess.run(
+                ['apt-get', 'install', '-y', 'ffmpeg'], 
+                capture_output=True, timeout=120
+            )
+            if os.path.exists(FFMPEG_PATH):
+                logger.info("✅ FFmpeg installed successfully")
+            else:
+                logger.error("❌ FFmpeg installation failed")
+        except Exception as e:
+            logger.error(f"❌ FFmpeg auto-install failed: {e}")
+    
+    return os.path.exists(FFMPEG_PATH) and UPLOADS_DIR.exists()
+
+
+# Run environment check at module load (server startup)
+_env_ready = ensure_environment()
+if _env_ready:
+    logger.info(f"✅ Environment ready: UPLOADS={UPLOADS_DIR}, FFMPEG={FFMPEG_PATH}")
+else:
+    logger.error("❌ Environment setup failed!")
 
 
 def get_safe_temp_path(original_filename: str, track_num: int = None) -> str:
