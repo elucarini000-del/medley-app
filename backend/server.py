@@ -125,6 +125,8 @@ def get_safe_temp_path(original_filename: str, track_num: int = None) -> str:
     safe_path = UPLOADS_DIR / safe_name
     
     return str(safe_path)
+
+
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
@@ -134,6 +136,39 @@ db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
 app = FastAPI()
+
+
+# =============================================================================
+# 🔒 STARTUP EVENT - Runs every time server boots
+# =============================================================================
+@app.on_event("startup")
+async def startup_event():
+    """
+    CRITICAL: Run environment checks on every server boot.
+    Ensures FFmpeg and uploads directory are always available.
+    """
+    logger.info("=" * 60)
+    logger.info("🚀 MEDLEY SERVER STARTING UP")
+    logger.info("=" * 60)
+    
+    # Verify environment
+    env_ok = ensure_environment()
+    
+    # Log FFmpeg status
+    if os.path.exists(FFMPEG_PATH):
+        logger.info(f"✅ FFMPEG verified at: {FFMPEG_PATH}")
+    else:
+        logger.error(f"❌ FFMPEG NOT FOUND at: {FFMPEG_PATH}")
+    
+    # Log uploads directory status
+    if UPLOADS_DIR.exists():
+        logger.info(f"✅ UPLOADS_DIR verified at: {UPLOADS_DIR}")
+    else:
+        logger.error(f"❌ UPLOADS_DIR NOT FOUND at: {UPLOADS_DIR}")
+    
+    logger.info(f"📊 Environment status: {'READY' if env_ok else 'DEGRADED'}")
+    logger.info("=" * 60)
+
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
