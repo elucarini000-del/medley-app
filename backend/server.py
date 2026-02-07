@@ -1128,16 +1128,26 @@ async def export_medley(
                 else:
                     t2_fade_stretched = t2_fade_raw
                 
-                # Ensure crossfade portions match target duration
+                # Ensure crossfade portions match target duration - use precise trimming
                 if len(t1_fade_stretched) > fade_ms:
                     t1_fade_stretched = t1_fade_stretched[:fade_ms]
                 elif len(t1_fade_stretched) < fade_ms and len(t1_fade_stretched) > 0:
-                    t1_fade_stretched = t1_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t1_fade_stretched))
+                    # Use beat-aligned loop instead of silence
+                    needed = fade_ms - len(t1_fade_stretched)
+                    if needed > 0:
+                        loop_src = t1_fade_stretched[-min(100, len(t1_fade_stretched)):]
+                        while len(t1_fade_stretched) < fade_ms:
+                            t1_fade_stretched = t1_fade_stretched + loop_src[:min(len(loop_src), fade_ms - len(t1_fade_stretched))]
                     
                 if len(t2_fade_stretched) > fade_ms:
                     t2_fade_stretched = t2_fade_stretched[:fade_ms]
                 elif len(t2_fade_stretched) < fade_ms and len(t2_fade_stretched) > 0:
-                    t2_fade_stretched = t2_fade_stretched + AudioSegment.silent(duration=fade_ms - len(t2_fade_stretched))
+                    # Use beat-aligned loop instead of silence
+                    needed = fade_ms - len(t2_fade_stretched)
+                    if needed > 0:
+                        loop_src = t2_fade_stretched[-min(100, len(t2_fade_stretched)):]
+                        while len(t2_fade_stretched) < fade_ms:
+                            t2_fade_stretched = t2_fade_stretched + loop_src[:min(len(loop_src), fade_ms - len(t2_fade_stretched))]
                 
                 # Apply linear fades to crossfade portions
                 t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True) if len(t1_fade_stretched) > 0 else AudioSegment.empty()
