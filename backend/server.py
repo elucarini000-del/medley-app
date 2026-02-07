@@ -19,6 +19,14 @@ from pydub import AudioSegment
 import io
 import httpx
 import soundfile as sf
+
+# =============================================================================
+# 🔒 HARDCODE FFMPEG PATHS FOR PYDUB - CRITICAL FOR STABILITY
+# =============================================================================
+# This MUST be set BEFORE any pydub operations
+AudioSegment.converter = '/usr/bin/ffmpeg'
+AudioSegment.ffmpeg = '/usr/bin/ffmpeg'
+AudioSegment.ffprobe = '/usr/bin/ffprobe'
 import pyrubberband as pyrb
 import re
 import threading
