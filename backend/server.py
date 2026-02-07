@@ -608,6 +608,9 @@ async def root():
 async def analyze_single_track(file: UploadFile = File(...)):
     """Analyze a single audio file for BPM and beat grid."""
     
+    # 🔒 CRITICAL: Verify environment before EVERY upload
+    ensure_environment()
+    
     # Validate file type
     if not file.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
         raise HTTPException(status_code=400, detail="Invalid file type. Supported: MP3, WAV, OGG, FLAC, M4A")
