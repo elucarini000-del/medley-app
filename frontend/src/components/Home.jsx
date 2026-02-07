@@ -878,6 +878,7 @@ const Home = ({ user }) => {
           <CompactVinyl
             file={file1}
             onFileSelect={handleFile1Select}
+            onFileClear={handleFile1Clear}
             trackNumber={1}
             analysis={analysis1}
             rotation={rotation1}
