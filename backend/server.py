@@ -138,13 +138,6 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
 # Constants
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
 SYNC_THRESHOLD_MS = 50  # 50ms threshold for beat alignment
