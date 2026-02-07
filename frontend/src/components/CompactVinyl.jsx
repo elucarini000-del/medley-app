@@ -109,7 +109,13 @@ const CompactVinyl = ({ file, onFileSelect, onFileClear, trackNumber, analysis, 
 
   return (
     <div className="compact-vinyl-wrapper" data-testid={`vinyl-${trackNumber}`}>
-      <input ref={inputRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a" onChange={handleFileChange} style={{ display: 'none' }} />
+      <input 
+        ref={inputRef} 
+        type="file" 
+        accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg" 
+        onChange={handleFileChange} 
+        style={{ display: 'none' }} 
+      />
       <div
         ref={discRef}
         className={`compact-vinyl ${file ? 'has-file' : ''} ${isDragging ? 'dragging' : ''} ${isPlaying ? 'playing' : ''}`}
@@ -131,6 +137,17 @@ const CompactVinyl = ({ file, onFileSelect, onFileClear, trackNumber, analysis, 
         </div>
         <div className="vinyl-marker" style={{ transform: `rotate(${rotation}deg)` }} />
       </div>
+      {/* Delete button - only show when file is loaded */}
+      {file && (
+        <button
+          className="vinyl-delete-btn"
+          onClick={handleFileClear}
+          data-testid={`delete-track-${trackNumber}`}
+          title={`Clear Track ${trackNumber}`}
+        >
+          <X size={14} />
+        </button>
+      )}
     </div>
   );
 };
