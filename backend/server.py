@@ -1387,22 +1387,25 @@ async def export_medley(
         if debug:
             return JSONResponse(content=debug_info)
         
-        # Normalize and boost
+        # Normalize and apply social media loudness standards
         output = output.normalize()
         if format_type == "social":
-            output = output + 2
+            # Apply professional loudness normalization for TikTok/Reels (-14 LUFS)
+            output = normalize_for_social_media(output, target_lufs=-14.0)
         
-        # Export to MP3
+        # Export to high-quality MP3
         buffer = io.BytesIO()
-        bitrate = "256k" if format_type == "social" else "192k"
+        bitrate = "320k" if format_type == "social" else "256k"  # Maximum quality for social
         output.export(buffer, format="mp3", bitrate=bitrate)
         buffer.seek(0)
         
+        # Calculate final duration for filename
+        final_duration_s = len(output) / 1000
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        suffix = "_social" if format_type == "social" else ""
+        suffix = f"_{int(final_duration_s)}s_social" if format_type == "social" else f"_{int(final_duration_s)}s"
         filename = f"medley_mix{suffix}_{timestamp}.mp3"
         
-        logger.info(f"Export success: {filename}, duration={len(output)}ms")
+        logger.info(f"Export success: {filename}, duration={len(output)}ms, bitrate={bitrate}")
         
         return StreamingResponse(
             buffer,
