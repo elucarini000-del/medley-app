@@ -945,6 +945,60 @@ def apply_linear_fade(audio_segment: AudioSegment, fade_in: bool = False, fade_o
     return audio_segment._spawn(samples.tobytes())
 
 
+def normalize_for_social_media(audio_segment: AudioSegment, target_lufs: float = -14.0) -> AudioSegment:
+    """
+    🎵 Normalize audio loudness for social media platforms.
+    
+    Target Loudness Levels:
+    - TikTok: -14 LUFS (recommended)
+    - Instagram Reels: -14 LUFS
+    - YouTube Shorts: -14 LUFS
+    - Spotify: -14 LUFS
+    - Apple Music: -16 LUFS
+    
+    Args:
+        audio_segment: Input audio
+        target_lufs: Target integrated loudness (-14 LUFS default for social)
+    
+    Returns:
+        Loudness-normalized AudioSegment
+    """
+    # Get current RMS as proxy for loudness
+    samples = np.array(audio_segment.get_array_of_samples()).astype(np.float64)
+    
+    # Normalize to -1 to 1 range
+    max_val = 32768.0  # 16-bit audio
+    samples_normalized = samples / max_val
+    
+    # Calculate RMS (proxy for loudness)
+    rms = np.sqrt(np.mean(samples_normalized ** 2))
+    current_db = 20 * np.log10(rms + 1e-10)
+    
+    # LUFS is approximately RMS in dB for music content
+    # Target -14 LUFS means we want RMS around -14 dB
+    target_db = target_lufs
+    gain_db = target_db - current_db
+    
+    # Limit gain to avoid clipping and extreme changes
+    gain_db = np.clip(gain_db, -12, 12)
+    
+    # Apply gain
+    gain_linear = 10 ** (gain_db / 20)
+    samples_adjusted = samples * gain_linear
+    
+    # Soft limiter to prevent clipping
+    peak = np.max(np.abs(samples_adjusted))
+    if peak > 32000:  # Leave headroom
+        samples_adjusted = samples_adjusted * (32000 / peak)
+    
+    # Convert back
+    samples_adjusted = np.clip(samples_adjusted, -32768, 32767).astype(np.int16)
+    
+    logger.info(f"🔊 Loudness normalization: {current_db:.1f}dB → {target_db:.1f}dB (gain: {gain_db:+.1f}dB)")
+    
+    return audio_segment._spawn(samples_adjusted.tobytes())
+
+
 @api_router.post("/export/medley")
 async def export_medley(
     file1: UploadFile = File(...),
