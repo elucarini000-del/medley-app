@@ -470,6 +470,82 @@ const Home = ({ user }) => {
     setIsPreviewing(false);
   }, []);
 
+  // Clear track handlers - FIXED: proper cleanup without crash
+  // Positioned AFTER stopPreview to avoid initialization error
+  const handleFile1Clear = useCallback(() => {
+    // Stop any ongoing preview first
+    stopPreview();
+    
+    // Revoke object URL to free memory
+    if (audio1Ref.current?.src) {
+      URL.revokeObjectURL(audio1Ref.current.src);
+    }
+    
+    // Reset audio element safely
+    if (audio1Ref.current) {
+      try {
+        audio1Ref.current.pause();
+        audio1Ref.current.currentTime = 0;
+        audio1Ref.current.src = '';
+        audio1Ref.current.load(); // Reset the element
+      } catch (e) {
+        console.warn('Audio cleanup warning:', e);
+      }
+    }
+    
+    // Reset all state
+    setFile1(null);
+    setAnalysis1(null);
+    setAudioReady1(false);
+    setRotation1(0);
+    setIsPlaying1(false);
+    setBpm1Adjustment(1.0);
+    setGain1(1.0);
+    
+    // Reset markers to defaults
+    setInMarker1(0.1);
+    setOutMarker1(0.8);
+    
+    console.log('🗑️ Track 1 cleared successfully');
+  }, [stopPreview]);
+
+  const handleFile2Clear = useCallback(() => {
+    // Stop any ongoing preview first
+    stopPreview();
+    
+    // Revoke object URL to free memory
+    if (audio2Ref.current?.src) {
+      URL.revokeObjectURL(audio2Ref.current.src);
+    }
+    
+    // Reset audio element safely
+    if (audio2Ref.current) {
+      try {
+        audio2Ref.current.pause();
+        audio2Ref.current.currentTime = 0;
+        audio2Ref.current.src = '';
+        audio2Ref.current.load(); // Reset the element
+      } catch (e) {
+        console.warn('Audio cleanup warning:', e);
+      }
+    }
+    
+    // Reset all state
+    setFile2(null);
+    setAnalysis2(null);
+    setAudioReady2(false);
+    setRotation2(0);
+    setIsPlaying2(false);
+    setBpm2Adjustment(1.0);
+    setGain2(1.0);
+    
+    // Reset markers to defaults
+    setInMarker2(0.1);
+    setOutMarker2(0.9);
+    
+    console.log('🗑️ Track 2 cleared successfully');
+  }, [stopPreview]);
+
   /**
    * Dynamic Speed Ramp Preview - WITH SOCIAL EFFECTS
    * - Power Stop: Vinyl brake effect in the last 0.8s before crossfade
