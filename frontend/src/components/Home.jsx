@@ -693,21 +693,23 @@ const Home = ({ user }) => {
             // Track 1: After power stop, resume and ramp to sync speed
             // Start from brake speed (0.3) and ramp up to sync, then fade out
             let t1Speed;
-            if (effectPowerStop && fadeProgress < 0.3) {
-              // Quick recovery from brake
-              t1Speed = 0.3 + (t1SyncSpeed - 0.3) * (fadeProgress / 0.3);
+            
+            // If Power Stop was used, Track 1 is already DEAD - skip T1 processing
+            if (effectPowerStop) {
+              // Track 1 is killed, ensure it stays silent
+              audio1Ref.current.volume = 0;
+              t1Speed = 1.0; // Doesn't matter, not playing
             } else {
+              // Normal crossfade: ramp T1 to sync speed then fade out
               t1Speed = t1SyncSpeed;
+              audio1Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t1Speed));
+              // Volume crossfade
+              audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
             }
             
             // Track 2: Start at sync speed, ramp to original
             const t2Speed = t2SyncSpeed + (1.0 - t2SyncSpeed) * fadeProgress;
-            
-            audio1Ref.current.playbackRate = Math.max(0.3, Math.min(2.0, t1Speed));
             audio2Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t2Speed));
-            
-            // Volume crossfade
-            audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
             
             // High-Pass Effect: Start T2 quieter, ramp up over 2 seconds
             let t2Vol = maxVol2 * fadeProgress;
@@ -733,7 +735,13 @@ const Home = ({ user }) => {
           }
           // Phase 3: Track 2 at ORIGINAL speed until OUT marker
           else if (elapsed < totalDuration) {
+            // 🛑 ENSURE Track 1 stays DEAD (hard cut protection)
             audio1Ref.current.volume = 0;
+            if (effectPowerStop && isPlaying1) {
+              audio1Ref.current.pause();
+              setIsPlaying1(false);
+            }
+            
             audio2Ref.current.volume = maxVol2;
             audio2Ref.current.playbackRate = 1.0;
             
