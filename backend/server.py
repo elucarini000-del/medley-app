@@ -56,6 +56,72 @@ UPLOADS_DIR = ROOT_DIR / 'uploads'
 _track_counter = 0
 _track_counter_lock = threading.Lock()
 
+# =============================================================================
+# 🎵 EXTERNAL API INFRASTRUCTURE (Smart Grid Ready)
+# =============================================================================
+# Placeholder for future Music.ai/Moises integration
+# Set MOISES_API_KEY in .env to enable smart segment detection
+
+MOISES_API_KEY = os.environ.get('MOISES_API_KEY', None)
+MUSIC_AI_API_KEY = os.environ.get('MUSIC_AI_API_KEY', None)
+
+# Smart Grid feature flag
+SMART_GRID_ENABLED = bool(MOISES_API_KEY or MUSIC_AI_API_KEY)
+
+
+async def get_smart_segments(audio_path: str, filename: str) -> dict:
+    """
+    🎵 STUB: Fetch BPM and musical structure metadata from external API.
+    
+    When MOISES_API_KEY is set, this will:
+    - Detect Chorus, Verse, Bridge sections
+    - Get precise BPM with confidence score
+    - Identify beat grid with sub-beat accuracy
+    - Suggest optimal mix points
+    
+    Returns:
+        dict: {
+            'segments': [
+                {'type': 'intro', 'start': 0.0, 'end': 15.2},
+                {'type': 'verse', 'start': 15.2, 'end': 45.8},
+                {'type': 'chorus', 'start': 45.8, 'end': 76.3},
+                ...
+            ],
+            'bpm': 128.0,
+            'bpm_confidence': 0.95,
+            'key': 'Am',
+            'time_signature': '4/4',
+            'suggested_mix_points': [45.8, 76.3, 106.8]  # Chorus starts
+        }
+    """
+    # Check if external API is available
+    if not SMART_GRID_ENABLED:
+        logger.info(f"Smart Grid disabled - using fallback timer-based logic for {filename}")
+        return {
+            'segments': [],
+            'bpm': None,  # Will be computed by librosa
+            'bpm_confidence': None,
+            'key': None,
+            'time_signature': None,
+            'suggested_mix_points': [],
+            'source': 'fallback'
+        }
+    
+    # TODO: Implement actual Moises/Music.ai API call
+    # For now, return placeholder indicating API would be called
+    logger.info(f"Smart Grid API call would be made for {filename} (MOISES_API_KEY set)")
+    
+    # Placeholder response structure
+    return {
+        'segments': [],
+        'bpm': None,
+        'bpm_confidence': None,
+        'key': None,
+        'time_signature': None,
+        'suggested_mix_points': [],
+        'source': 'moises_api_placeholder'
+    }
+
 
 def ensure_environment():
     """
