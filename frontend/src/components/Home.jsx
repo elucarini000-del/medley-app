@@ -663,20 +663,29 @@ const Home = ({ user }) => {
           else if (effectPowerStop && elapsed < preCrossfadeDuration + powerStopDuration) {
             const brakeProgress = (elapsed - preCrossfadeDuration) / powerStopDuration;
             
-            // Exponential slowdown: 1.0 → 0.3 (pitch drops dramatically)
+            // Exponential slowdown: 1.0 → 0.1 (pitch drops dramatically)
             // Using exponential curve for more realistic vinyl brake
-            const brakeSpeed = Math.max(0.3, 1.0 - (brakeProgress * brakeProgress * 0.7));
+            const brakeSpeed = Math.max(0.1, 1.0 - (brakeProgress * brakeProgress * 0.9));
             audio1Ref.current.playbackRate = brakeSpeed;
             
-            // Volume dips slightly during brake
-            audio1Ref.current.volume = maxVol1 * (1 - brakeProgress * 0.3);
+            // Volume dips during brake, reaching 0 at end
+            audio1Ref.current.volume = maxVol1 * Math.max(0, 1 - brakeProgress);
             
             if (!powerStopStarted) {
               powerStopStarted = true;
               console.log('⚡ Power Stop activated - vinyl brake starting');
             }
+            
+            // 🛑 HARD CUT: At 100% brake progress, kill Track 1 IMMEDIATELY
+            if (brakeProgress >= 0.99) {
+              audio1Ref.current.volume = 0;
+              audio1Ref.current.pause();
+              audio1Ref.current.playbackRate = 1.0;
+              setIsPlaying1(false);
+              console.log('🛑 HARD CUT executed - Track 1 killed at brake end');
+            }
           }
-          // Phase 2: CROSSFADE with Dynamic BPM Ramp
+          // Phase 2: CROSSFADE (or direct T2 if Power Stop was used)
           else if (elapsed < preCrossfadeDuration + powerStopDuration + crossfadeDuration) {
             const fadeStart = preCrossfadeDuration + powerStopDuration;
             const fadeProgress = (elapsed - fadeStart) / crossfadeDuration;
