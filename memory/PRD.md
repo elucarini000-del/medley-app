@@ -536,10 +536,16 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 - [ ] Share medley to social media
 
 ## Next Tasks
-1. Export to Device Gallery - Save exported MP3 to phone gallery
-2. Cue point system for quick navigation
-3. Multiple track support (3+ vinyls)
-4. Smart Transition Suggestions
+1. **Beat Drop Effect**: Implement bass boost (+6dB below 150Hz) at T2 IN point
+2. **High-Pass Effect**: Cut frequencies below 500Hz for first 2s of transition
+3. Export to Device Gallery - Save exported MP3 to phone gallery
+4. Cue point system for quick navigation
+5. Multiple track support (3+ vinyls)
+
+## Latest Session (Feb 7, 2026)
+- System Overhaul completed: startup handler, zero-latency transitions, mobile fixes
+- Watermark removed, delete button added
+- Awaiting user stress test results on "Aria" file and mobile upload
 
 ## 🔒 GOLDEN STANDARD - Audio Processing Rules (DO NOT CHANGE)
 
