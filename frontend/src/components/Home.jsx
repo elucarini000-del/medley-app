@@ -572,7 +572,7 @@ const Home = ({ user }) => {
     setOutMarker2(0.9);
     
     console.log('🗑️ Track 2 cleared successfully');
-  }, [stopPreview]);
+  }, [stopPreview, webAudio]);
 
   /**
    * Dynamic Speed Ramp Preview - WITH SOCIAL EFFECTS
