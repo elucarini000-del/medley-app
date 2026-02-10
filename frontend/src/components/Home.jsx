@@ -129,6 +129,9 @@ const Home = ({ user }) => {
 
   const mixDuration = calculateMixDuration();
 
+  // 🎧 Web Audio Engine for high-fidelity preview
+  const webAudio = useWebAudioEngine();
+
   // Refs
   const audio1Ref = useRef(null);
   const audio2Ref = useRef(null);
