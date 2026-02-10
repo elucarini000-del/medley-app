@@ -729,16 +729,29 @@ const Home = ({ user }) => {
               audio1Ref.current.volume = 0;
               t1Speed = 1.0; // Doesn't matter, not playing
             } else {
-              // Normal crossfade: ramp T1 to sync speed then fade out
-              t1Speed = t1SyncSpeed;
-              audio1Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t1Speed));
-              // Volume crossfade
-              audio1Ref.current.volume = Math.max(0, maxVol1 * (1 - fadeProgress));
+              // 🎵 FIDELITY FIX: Keep original speed during preview
+              // BPM sync is applied in EXPORT only, not preview
+              // This prevents pitch/speed artifacts in browser playback
+              t1Speed = 1.0; // Original speed for high fidelity
+              audio1Ref.current.playbackRate = 1.0;
+              
+              // 🛑 HARD CUT: Apply aggressive fade-out during crossfade
+              // T1 volume drops to 0 by end of crossfade
+              const fadeOutCurve = Math.pow(1 - fadeProgress, 2); // Quadratic for smoother cut
+              audio1Ref.current.volume = Math.max(0, maxVol1 * fadeOutCurve);
+              
+              // Kill T1 completely at 95% through crossfade
+              if (fadeProgress >= 0.95) {
+                audio1Ref.current.volume = 0;
+                audio1Ref.current.pause();
+                setIsPlaying1(false);
+                console.log('🛑 HARD CUT - Track 1 killed at crossfade end');
+              }
             }
             
-            // Track 2: Start at sync speed, ramp to original
-            const t2Speed = t2SyncSpeed + (1.0 - t2SyncSpeed) * fadeProgress;
-            audio2Ref.current.playbackRate = Math.max(0.5, Math.min(2.0, t2Speed));
+            // Track 2: Keep original speed for high fidelity
+            // BPM sync is applied in EXPORT only
+            audio2Ref.current.playbackRate = 1.0;
             
             // High-Pass Effect: Start T2 quieter, ramp up over 2 seconds
             let t2Vol = maxVol2 * fadeProgress;
