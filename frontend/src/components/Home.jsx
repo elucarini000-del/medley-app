@@ -12,6 +12,7 @@ import AddTrackPlaceholder from "./AddTrackPlaceholder";
 import MyMixesSection from "./MyMixesSection";
 import UserMixesSection from "./UserMixesSection";
 import VolumeMeter from "./VolumeMeter";
+import useWebAudioEngine from "../hooks/useWebAudioEngine";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
