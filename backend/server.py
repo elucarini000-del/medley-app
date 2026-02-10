@@ -1171,6 +1171,11 @@ async def export_medley(
                     # Apply the vinyl brake effect
                     t1_brake_output = apply_power_stop(t1_brake_section, min(power_stop_ms, len(t1_brake_section)))
                     logger.info(f"⚡ Power Stop: {len(t1_brake_section)}ms input → {len(t1_brake_output)}ms output (brake ends T1)")
+                    
+                    # 🛑 HARD CUT: Apply aggressive fade-out to eliminate ANY bleeding
+                    # The brake naturally drops to near-silence, but we enforce absolute zero
+                    t1_brake_output = apply_linear_fade(t1_brake_output, fade_out=True)
+                    logger.info(f"🛑 HARD CUT applied: T1 brake faded to absolute zero")
                 else:
                     t1_brake_output = AudioSegment.empty()
                 
