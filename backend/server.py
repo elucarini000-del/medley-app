@@ -1192,31 +1192,36 @@ async def export_medley(
                 # This creates a seamless transition
                 overlap_ms = min(fade_ms, len(t1_brake_output)) if len(t1_brake_output) > 0 else fade_ms
                 
-                # Assemble: T1 ends with brake, T2 overlaps during brake end
+                # Assemble: T1 ends with brake, T2 starts fresh (no overlay bleeding)
                 if len(t1_brake_output) > 0 and len(t2_fade_final) > 0:
-                    # Create overlap region
-                    t1_overlap_start = max(0, len(t1_final) - overlap_ms)
-                    t1_before_overlap = t1_final[:t1_overlap_start]
-                    t1_overlap_part = t1_final[t1_overlap_start:]
+                    # 🛑 HARD CUT ASSEMBLY: T1 ends completely, then T2 starts
+                    # No overlay - sequential assembly to prevent ANY bleeding
                     
-                    # Pad T2 fade to match overlap length if needed - use sample trimming instead of silence
-                    if len(t2_fade_final) < len(t1_overlap_part):
-                        # Extend by looping the end portion instead of adding silence
-                        needed = len(t1_overlap_part) - len(t2_fade_final)
-                        if needed > 0 and len(t2_fade_final) > 0:
-                            # Loop last 50ms or available audio
-                            loop_src = t2_fade_final[-min(50, len(t2_fade_final)):]
-                            while len(t2_fade_final) < len(t1_overlap_part):
-                                t2_fade_final = t2_fade_final + loop_src[:min(len(loop_src), len(t1_overlap_part) - len(t2_fade_final))]
-                    elif len(t2_fade_final) > len(t1_overlap_part):
-                        t2_fade_final = t2_fade_final[:len(t1_overlap_part)]
+                    # Option 1: If we want a tiny overlap for smoothness (50ms max)
+                    # But T1 is already faded to zero, so overlay is safe
+                    tiny_overlap_ms = min(50, len(t1_brake_output), len(t2_fade_final))
                     
-                    # Overlay T2 fade on T1 brake ending
-                    overlap_section = t1_overlap_part.overlay(t2_fade_final)
+                    t1_before_overlap = t1_final[:-tiny_overlap_ms] if tiny_overlap_ms > 0 else t1_final
+                    t1_overlap_part = t1_final[-tiny_overlap_ms:] if tiny_overlap_ms > 0 else AudioSegment.empty()
                     
-                    output = t1_before_overlap + overlap_section + t2_solo_raw
+                    # T2 fade starts - since T1 is already at zero volume, no bleeding
+                    t2_overlap_part = t2_fade_final[:tiny_overlap_ms] if tiny_overlap_ms > 0 else AudioSegment.empty()
+                    t2_remaining = t2_fade_final[tiny_overlap_ms:] if tiny_overlap_ms > 0 else t2_fade_final
+                    
+                    # Create minimal overlap (T1 is already silent here)
+                    if len(t1_overlap_part) > 0 and len(t2_overlap_part) > 0:
+                        # Ensure lengths match
+                        min_len = min(len(t1_overlap_part), len(t2_overlap_part))
+                        overlap_section = t1_overlap_part[:min_len].overlay(t2_overlap_part[:min_len])
+                    else:
+                        overlap_section = AudioSegment.empty()
+                    
+                    output = t1_before_overlap + overlap_section + t2_remaining + t2_solo_raw
+                    overlap_ms = tiny_overlap_ms
+                    logger.info(f"🛑 HARD CUT assembly: T1 fully terminated, minimal {tiny_overlap_ms}ms overlap (T1 at zero vol)")
                 else:
                     output = t1_final + t2_fade_final + t2_solo_raw
+                    overlap_ms = 0
                 
                 logger.info(f"Power Stop assembly: T1 solo={len(t1_solo_raw)}ms + brake={len(t1_brake_output)}ms → overlap={overlap_ms}ms → T2 solo={len(t2_solo_raw)}ms")
                 
