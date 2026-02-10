@@ -498,6 +498,9 @@ const Home = ({ user }) => {
     // Stop any ongoing preview first
     stopPreview();
     
+    // Clear from Web Audio Engine
+    webAudio.clearTrack(1);
+    
     // Revoke object URL to free memory
     if (audio1Ref.current?.src) {
       URL.revokeObjectURL(audio1Ref.current.src);
@@ -529,11 +532,14 @@ const Home = ({ user }) => {
     setOutMarker1(0.8);
     
     console.log('🗑️ Track 1 cleared successfully');
-  }, [stopPreview]);
+  }, [stopPreview, webAudio]);
 
   const handleFile2Clear = useCallback(() => {
     // Stop any ongoing preview first
     stopPreview();
+    
+    // Clear from Web Audio Engine
+    webAudio.clearTrack(2);
     
     // Revoke object URL to free memory
     if (audio2Ref.current?.src) {
