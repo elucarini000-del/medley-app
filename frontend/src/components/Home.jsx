@@ -345,12 +345,21 @@ const Home = ({ user }) => {
     });
   };
 
-  // File handlers
+  // File handlers - Load into both HTML5 Audio and Web Audio Engine
   const handleFile1Select = async (file) => {
     if (!user) { requireLogin(); return; }
     setFile1(file);
     setAnalysis1(null);
     setAudioReady1(false);
+    
+    // Load into Web Audio Engine for high-fidelity preview
+    try {
+      await webAudio.loadTrack(file, 1);
+      console.log('🎧 Track 1 loaded into Web Audio Engine');
+    } catch (e) {
+      console.warn('Web Audio Engine load failed, using HTML5 fallback:', e);
+    }
+    
     await analyzeSingleTrack(file, setAnalysis1);
   };
 
@@ -359,6 +368,15 @@ const Home = ({ user }) => {
     setFile2(file);
     setAnalysis2(null);
     setAudioReady2(false);
+    
+    // Load into Web Audio Engine for high-fidelity preview
+    try {
+      await webAudio.loadTrack(file, 2);
+      console.log('🎧 Track 2 loaded into Web Audio Engine');
+    } catch (e) {
+      console.warn('Web Audio Engine load failed, using HTML5 fallback:', e);
+    }
+    
     await analyzeSingleTrack(file, setAnalysis2);
   };
 
