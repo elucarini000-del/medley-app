@@ -55,21 +55,25 @@ const useWebAudioEngine = () => {
   }, []);
 
   // Load audio file into buffer (high-fidelity, no compression)
+  // decodeAudioData automatically resamples to context's sample rate
+  // This is handled by the browser and maintains correct playback speed
   const loadTrack = useCallback(async (file, trackNumber) => {
     const ctx = initEngine();
     
     try {
       const arrayBuffer = await file.arrayBuffer();
+      // decodeAudioData will resample to AudioContext's sample rate
+      // This is the correct way - browser handles it without pitch shift
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
       
       if (trackNumber === 1) {
         track1BufferRef.current = audioBuffer;
         setTrack1Loaded(true);
-        console.log(`✅ Track 1 loaded: ${audioBuffer.duration.toFixed(2)}s, ${audioBuffer.sampleRate}Hz`);
+        console.log(`✅ Track 1 loaded: ${audioBuffer.duration.toFixed(2)}s, ${audioBuffer.sampleRate}Hz (context: ${ctx.sampleRate}Hz)`);
       } else {
         track2BufferRef.current = audioBuffer;
         setTrack2Loaded(true);
-        console.log(`✅ Track 2 loaded: ${audioBuffer.duration.toFixed(2)}s, ${audioBuffer.sampleRate}Hz`);
+        console.log(`✅ Track 2 loaded: ${audioBuffer.duration.toFixed(2)}s, ${audioBuffer.sampleRate}Hz (context: ${ctx.sampleRate}Hz)`);
       }
       
       return audioBuffer;
