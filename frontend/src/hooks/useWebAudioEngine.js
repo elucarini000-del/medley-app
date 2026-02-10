@@ -24,20 +24,26 @@ const useWebAudioEngine = () => {
   const [track1Loaded, setTrack1Loaded] = useState(false);
   const [track2Loaded, setTrack2Loaded] = useState(false);
 
-  // Initialize Audio Context
+  // Initialize Audio Context with native sample rate (no resampling = no pitch shift)
   const initEngine = useCallback(() => {
     if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      // Use default sample rate from hardware to avoid resampling artifacts
+      // This ensures playback matches the original file speed exactly
+      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)({
+        // Let browser use native sample rate - no forced resampling
+        latencyHint: 'playback'
+      });
       
-      // Create gain nodes for volume control
+      // Create gain nodes for volume control (NO compression, NO processing)
       track1GainRef.current = audioContextRef.current.createGain();
       track2GainRef.current = audioContextRef.current.createGain();
       
+      // Direct connection to destination - no intermediate processing
       track1GainRef.current.connect(audioContextRef.current.destination);
       track2GainRef.current.connect(audioContextRef.current.destination);
       
       setIsEngineReady(true);
-      console.log('🎧 Web Audio Engine initialized');
+      console.log(`🎧 Web Audio Engine initialized @ ${audioContextRef.current.sampleRate}Hz (native)`);
     }
     
     // Resume if suspended (browser autoplay policy)
