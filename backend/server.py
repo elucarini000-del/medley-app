@@ -1235,6 +1235,7 @@ async def export_medley(
                 }
             else:
                 # === NORMAL MODE (no power stop) ===
+                # 🛑 HARD CUT applied to ALL transitions for clean audio
                 t1_solo_ms = int(max(0, (t1_duration - fade_duration)) * 1000)
                 
                 # Split Track 1: solo portion + fade portion
@@ -1258,34 +1259,41 @@ async def export_medley(
                 else:
                     t2_fade_stretched = t2_fade_raw
                 
-                # Ensure crossfade portions match target duration - use precise trimming
+                # Trim to exact fade duration
                 if len(t1_fade_stretched) > fade_ms:
                     t1_fade_stretched = t1_fade_stretched[:fade_ms]
-                elif len(t1_fade_stretched) < fade_ms and len(t1_fade_stretched) > 0:
-                    # Use beat-aligned loop instead of silence
-                    needed = fade_ms - len(t1_fade_stretched)
-                    if needed > 0:
-                        loop_src = t1_fade_stretched[-min(100, len(t1_fade_stretched)):]
-                        while len(t1_fade_stretched) < fade_ms:
-                            t1_fade_stretched = t1_fade_stretched + loop_src[:min(len(loop_src), fade_ms - len(t1_fade_stretched))]
-                    
                 if len(t2_fade_stretched) > fade_ms:
                     t2_fade_stretched = t2_fade_stretched[:fade_ms]
-                elif len(t2_fade_stretched) < fade_ms and len(t2_fade_stretched) > 0:
-                    # Use beat-aligned loop instead of silence
-                    needed = fade_ms - len(t2_fade_stretched)
-                    if needed > 0:
-                        loop_src = t2_fade_stretched[-min(100, len(t2_fade_stretched)):]
-                        while len(t2_fade_stretched) < fade_ms:
-                            t2_fade_stretched = t2_fade_stretched + loop_src[:min(len(loop_src), fade_ms - len(t2_fade_stretched))]
                 
-                # Apply linear fades to crossfade portions
+                # 🛑 HARD CUT: Apply aggressive fade-out to T1 crossfade portion
+                # This ensures T1 is completely silent before T2 takes over
                 t1_fade_final = apply_linear_fade(t1_fade_stretched, fade_out=True) if len(t1_fade_stretched) > 0 else AudioSegment.empty()
                 t2_fade_final = apply_linear_fade(t2_fade_stretched, fade_in=True) if len(t2_fade_stretched) > 0 else AudioSegment.empty()
                 
-                # Create crossfade by overlaying
+                # 🛑 HARD CUT ASSEMBLY: Minimal overlap to prevent ANY bleeding
                 if len(t1_fade_final) > 0 and len(t2_fade_final) > 0:
-                    crossfade_section = t1_fade_final.overlay(t2_fade_final)
+                    # T1 fade ends at zero volume, T2 fade starts from zero
+                    # Use small overlap (100ms) - T1 is already silent at end
+                    overlap_ms = min(100, len(t1_fade_final), len(t2_fade_final))
+                    
+                    # Split T1 fade: main part + overlap part
+                    t1_fade_main = t1_fade_final[:-overlap_ms] if overlap_ms > 0 else t1_fade_final
+                    t1_overlap = t1_fade_final[-overlap_ms:] if overlap_ms > 0 else AudioSegment.empty()
+                    
+                    # Split T2 fade: overlap part + remaining
+                    t2_overlap = t2_fade_final[:overlap_ms] if overlap_ms > 0 else AudioSegment.empty()
+                    t2_fade_remaining = t2_fade_final[overlap_ms:] if overlap_ms > 0 else t2_fade_final
+                    
+                    # Create minimal overlap section (T1 is nearly silent here)
+                    if len(t1_overlap) > 0 and len(t2_overlap) > 0:
+                        min_len = min(len(t1_overlap), len(t2_overlap))
+                        overlap_section = t1_overlap[:min_len].overlay(t2_overlap[:min_len])
+                    else:
+                        overlap_section = AudioSegment.empty()
+                    
+                    # Assemble: T1 solo → T1 fade main → overlap → T2 fade remaining → T2 solo
+                    crossfade_section = t1_fade_main + overlap_section + t2_fade_remaining
+                    logger.info(f"🛑 HARD CUT crossfade: T1 fade={len(t1_fade_main)}ms + overlap={overlap_ms}ms + T2 fade={len(t2_fade_remaining)}ms")
                 elif len(t1_fade_final) > 0:
                     crossfade_section = t1_fade_final
                 elif len(t2_fade_final) > 0:
@@ -1297,7 +1305,7 @@ async def export_medley(
                 output = t1_solo_raw + crossfade_section + t2_solo_raw
                 
                 debug_info["output"] = {
-                    "mode": "normal",
+                    "mode": "normal_hardcut",
                     "t1_solo_ms": len(t1_solo_raw),
                     "crossfade_ms": len(crossfade_section),
                     "t2_solo_ms": len(t2_solo_raw),
