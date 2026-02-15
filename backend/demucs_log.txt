@@ -105,4 +105,17 @@
   📂 Loading audio file...
   📊 Audio: 23.5s, 44100Hz, 2 channels
   🎵 Running stem separation (this may take a few minutes)...
-  0%|                                                                                  | 0.0/29.25 [00:00<?, ?seconds/s] 20%|██████████████▌                                                          | 5.85/29.25 [00:04<00:16,  1.40seconds/s]
+  0%|                                                                                  | 0.0/29.25 [00:00<?, ?seconds/s] 20%|██████████████▌                                                          | 5.85/29.25 [00:04<00:16,  1.40seconds/s] 40%|█████████████████████████████▏                                           | 11.7/29.25 [00:09<00:14,  1.20seconds/s] 60%|███████████████████████████████████▍                       | 17.549999999999997/29.25 [00:13<00:09,  1.28seconds/s] 80%|██████████████████████████████████████████████████████████▍              | 23.4/29.25 [00:17<00:04,  1.33seconds/s]100%|████████████████████████████████████████████████████████████████████████| 29.25/29.25 [00:22<00:00,  1.35seconds/s]100%|████████████████████████████████████████████████████████████████████████| 29.25/29.25 [00:22<00:00,  1.32seconds/s]
+
+  💾 Saving separated stems to /app/backend/output_demucs/sunshine/
+    ✅ drums.wav saved
+    ✅ bass.wav saved
+    ✅ other.wav saved
+    ✅ vocals.wav saved
+
+  🎉 Successfully separated sunshine.mp3 into 4 stems!
+
+============================================================
+✅ COMPLETE: 6/6 files processed
+📁 Results saved to: /app/backend/output_demucs
+============================================================
