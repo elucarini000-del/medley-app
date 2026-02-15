@@ -12,11 +12,11 @@ from pathlib import Path
 os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
 
 import torch
-import torchaudio
+import numpy as np
+import soundfile as sf
+import librosa
 from demucs.pretrained import get_model
 from demucs.apply import apply_model
-import soundfile as sf
-import numpy as np
 
 # Configuration
 INPUT_DIR = Path('/app/backend/uploads')
@@ -25,6 +25,18 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 # Use CPU (no GPU in container)
 DEVICE = 'cpu'
+
+
+def load_audio(path: str, target_sr: int = 44100):
+    """Load audio file using librosa (robust for various formats)."""
+    # Load with librosa (handles MP3, WAV, etc.)
+    audio, sr = librosa.load(path, sr=target_sr, mono=False)
+    
+    # Ensure 2D array (channels, samples)
+    if audio.ndim == 1:
+        audio = np.stack([audio, audio])  # Mono to stereo
+    
+    return torch.from_numpy(audio).float(), sr
 
 
 def separate_stems(audio_path: Path, output_dir: Path):
@@ -40,22 +52,14 @@ def separate_stems(audio_path: Path, output_dir: Path):
     model.to(DEVICE)
     model.eval()
     
-    # Load audio
+    # Load audio using librosa
     print(f"  📂 Loading audio file...")
-    wav, sr = torchaudio.load(str(audio_path))
+    wav, sr = load_audio(str(audio_path), target_sr=model.samplerate)
     
-    # Resample if needed (Demucs expects 44100 Hz)
-    if sr != model.samplerate:
-        print(f"  🔄 Resampling {sr}Hz → {model.samplerate}Hz...")
-        wav = torchaudio.functional.resample(wav, sr, model.samplerate)
-        sr = model.samplerate
+    print(f"  📊 Audio: {wav.shape[1]/sr:.1f}s, {sr}Hz, {wav.shape[0]} channels")
     
-    # Add batch dimension
+    # Add batch dimension [channels, samples] -> [1, channels, samples]
     wav = wav.unsqueeze(0)
-    
-    # Ensure stereo
-    if wav.shape[1] == 1:
-        wav = wav.repeat(1, 2, 1)
     
     print(f"  🎵 Running stem separation (this may take a few minutes)...")
     
