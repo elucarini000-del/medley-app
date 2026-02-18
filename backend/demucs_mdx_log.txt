@@ -1,0 +1,13 @@
+============================================================
+🎵 Demucs mdx_extra_q Stem Separation
+============================================================
+
+============================================================
+🎧 Processing: Civil_War_Guns_N_Roses.mp3
+============================================================
+  📥 Loading model: mdx_extra_q...
+Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/83fc094f-4a16d450.th" to /root/.cache/torch/hub/checkpoints/83fc094f-4a16d450.th
+  0%|          | 0.00/48.4M [00:00<?, ?B/s] 18%|█▊        | 8.62M/48.4M [00:00<00:00, 90.2MB/s] 67%|██████▋   | 32.5M/48.4M [00:00<00:00, 184MB/s] 100%|██████████| 48.4M/48.4M [00:00<00:00, 189MB/s]
+[1mFATAL:[0m Trying to use DiffQ, but diffq is not installed.
+On Windows run: python.exe -m pip install diffq 
+On Linux/Mac, run: python3 -m pip install diffq
