@@ -10,3 +10,16 @@ Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/464b36d7-e5a9386e.
   0%|          | 0.00/37.1M [00:00<?, ?B/s] 24%|██▎       | 8.75M/37.1M [00:00<00:00, 91.2MB/s] 89%|████████▉ | 33.0M/37.1M [00:00<00:00, 187MB/s] 100%|██████████| 37.1M/37.1M [00:00<00:00, 179MB/s]
 Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/14fc6a69-a89dd0ee.th" to /root/.cache/torch/hub/checkpoints/14fc6a69-a89dd0ee.th
   0%|          | 0.00/36.7M [00:00<?, ?B/s] 26%|██▌       | 9.62M/36.7M [00:00<00:00, 101MB/s] 92%|█████████▏| 33.8M/36.7M [00:00<00:00, 190MB/s]100%|██████████| 36.7M/36.7M [00:00<00:00, 180MB/s]
+Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/7fd6ef75-a905dd85.th" to /root/.cache/torch/hub/checkpoints/7fd6ef75-a905dd85.th
+  0%|          | 0.00/37.6M [00:00<?, ?B/s] 14%|█▍        | 5.25M/37.6M [00:00<00:00, 51.0MB/s] 69%|██████▉   | 26.1M/37.6M [00:00<00:00, 146MB/s] 100%|██████████| 37.6M/37.6M [00:00<00:00, 151MB/s]
+  📂 Loading audio file...
+[src/libmpg123/parse.c:skip_junk():1260] error: Giving up searching valid MPEG header after 65536 bytes of junk.
+/app/backend/demucs_mdx.py:28: UserWarning: PySoundFile failed. Trying audioread instead.
+  audio, sr = librosa.load(path, sr=target_sr, mono=False)
+/root/.venv/lib/python3.11/site-packages/librosa/core/audio.py:184: FutureWarning: librosa.core.audio.__audioread_load
+	Deprecated as of librosa version 0.10.0.
+	It will be removed in librosa version 1.0.
+  y, sr_native = __audioread_load(path, offset, duration, dtype)
+  📊 Audio: 462.4s, 44100Hz, 2 channels
+  🎵 Running mdx_extra_q stem separation...
+  0%|                                                                                  | 0.0/495.0 [00:00<?, ?seconds/s]
