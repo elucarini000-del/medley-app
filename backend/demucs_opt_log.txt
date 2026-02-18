@@ -7,3 +7,13 @@
 ============================================================
   📥 Loading model: htdemucs...
   📂 Loading audio file...
+[src/libmpg123/parse.c:skip_junk():1260] error: Giving up searching valid MPEG header after 65536 bytes of junk.
+/app/backend/demucs_optimized.py:32: UserWarning: PySoundFile failed. Trying audioread instead.
+  audio, sr = librosa.load(path, sr=target_sr, mono=False)
+/root/.venv/lib/python3.11/site-packages/librosa/core/audio.py:184: FutureWarning: librosa.core.audio.__audioread_load
+	Deprecated as of librosa version 0.10.0.
+	It will be removed in librosa version 1.0.
+  y, sr_native = __audioread_load(path, offset, duration, dtype)
+  📊 Audio: 462.4s, 44100Hz, 2 channels
+  🎵 Running stem separation (with memory optimization)...
+  0%|                                                                                  | 0.0/468.0 [00:00<?, ?seconds/s]  1%|▉                                                                        | 5.85/468.0 [00:04<06:02,  1.27seconds/s]  2%|█▊                                                                       | 11.7/468.0 [00:08<05:37,  1.35seconds/s]  4%|██▏                                                        | 17.549999999999997/468.0 [00:12<05:24,  1.39seconds/s]  5%|███▋                                                                     | 23.4/468.0 [00:16<05:16,  1.41seconds/s]  6%|████▌                                                                   | 29.25/468.0 [00:21<05:10,  1.41seconds/s]  7%|████▍                                                      | 35.099999999999994/468.0 [00:25<05:05,  1.42seconds/s]  9%|█████▏                                                     | 40.949999999999996/468.0 [00:29<05:01,  1.42seconds/s] 10%|███████▎                                                                 | 46.8/468.0 [00:33<04:57,  1.42seconds/s] 11%|████████                                                                | 52.65/468.0 [00:37<04:52,  1.42seconds/s] 12%|█████████▏                                                               | 58.5/468.0 [00:41<04:48,  1.42seconds/s] 14%|█████████▉                                                              | 64.35/468.0 [00:45<04:44,  1.42seconds/s] 15%|████████▉                                                   | 70.19999999999999/468.0 [00:49<04:41,  1.42seconds/s]
