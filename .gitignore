@@ -77,4 +77,5 @@ agenthub/agents/youtube/db
 .cache/
 
 # Mobile development
-android-sdk/ 
+android-sdk/ backend/demucs_civil_fata.zip
+frontend/public/demucs_civil_fata.zip
