@@ -6,8 +6,7 @@
 🎧 Processing: Civil_War_Guns_N_Roses.mp3
 ============================================================
   📥 Loading model: mdx_extra_q...
-Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/83fc094f-4a16d450.th" to /root/.cache/torch/hub/checkpoints/83fc094f-4a16d450.th
-  0%|          | 0.00/48.4M [00:00<?, ?B/s] 18%|█▊        | 8.62M/48.4M [00:00<00:00, 90.2MB/s] 67%|██████▋   | 32.5M/48.4M [00:00<00:00, 184MB/s] 100%|██████████| 48.4M/48.4M [00:00<00:00, 189MB/s]
-[1mFATAL:[0m Trying to use DiffQ, but diffq is not installed.
-On Windows run: python.exe -m pip install diffq 
-On Linux/Mac, run: python3 -m pip install diffq
+Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/464b36d7-e5a9386e.th" to /root/.cache/torch/hub/checkpoints/464b36d7-e5a9386e.th
+  0%|          | 0.00/37.1M [00:00<?, ?B/s] 24%|██▎       | 8.75M/37.1M [00:00<00:00, 91.2MB/s] 89%|████████▉ | 33.0M/37.1M [00:00<00:00, 187MB/s] 100%|██████████| 37.1M/37.1M [00:00<00:00, 179MB/s]
+Downloading: "https://dl.fbaipublicfiles.com/demucs/mdx_final/14fc6a69-a89dd0ee.th" to /root/.cache/torch/hub/checkpoints/14fc6a69-a89dd0ee.th
+  0%|          | 0.00/36.7M [00:00<?, ?B/s] 26%|██▌       | 9.62M/36.7M [00:00<00:00, 101MB/s] 92%|█████████▏| 33.8M/36.7M [00:00<00:00, 190MB/s]100%|██████████| 36.7M/36.7M [00:00<00:00, 180MB/s]
