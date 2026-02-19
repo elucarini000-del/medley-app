@@ -482,6 +482,9 @@ const Home = ({ user }) => {
     }
     
     await analyzeSingleTrack(file, setAnalysis2);
+    
+    // 🎵 Auto-start stem separation
+    separateStems(file, 2);
   };
 
   const analyzeSingleTrack = async (file, setAnalysis) => {
