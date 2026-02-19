@@ -353,12 +353,102 @@ const Home = ({ user }) => {
     });
   };
 
+  // 🎵 DEMUCS: Separate stems for a track
+  const separateStems = async (file, trackNum) => {
+    const trackId = `track${trackNum}_${Date.now()}`;
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('track_id', trackId);
+    
+    try {
+      if (trackNum === 1) setIsSeparating1(true);
+      else setIsSeparating2(true);
+      
+      toast.loading(`Separating stems for Track ${trackNum}...`, { 
+        id: `stems-${trackNum}`,
+        description: "This may take a few minutes"
+      });
+      
+      const response = await axios.post(`${API}/stems/separate`, formData);
+      
+      if (response.data.success) {
+        const stems = response.data.stems;
+        // Convert relative URLs to full URLs
+        const fullStems = {};
+        for (const [key, url] of Object.entries(stems)) {
+          fullStems[key] = `${process.env.REACT_APP_BACKEND_URL}${url}`;
+        }
+        
+        if (trackNum === 1) setStems1(fullStems);
+        else setStems2(fullStems);
+        
+        toast.success(`Track ${trackNum} stems ready!`, { 
+          id: `stems-${trackNum}`,
+          description: "Vocals, Drums, Bass, Other separated"
+        });
+        
+        return fullStems;
+      }
+    } catch (error) {
+      console.error('Stem separation failed:', error);
+      toast.error(`Stem separation failed for Track ${trackNum}`, { 
+        id: `stems-${trackNum}` 
+      });
+    } finally {
+      if (trackNum === 1) setIsSeparating1(false);
+      else setIsSeparating2(false);
+    }
+    return null;
+  };
+
+  // 🎛️ MAGIC MIX: Combine vocals+drums from T1 with instrumental from T2
+  const createMagicMix = async () => {
+    if (!stems1 || !stems2) {
+      toast.error("Please wait for both tracks to be separated");
+      return;
+    }
+    
+    try {
+      toast.loading("Creating Magic Mix...", { id: 'magic-mix' });
+      
+      // Get track IDs from stems URLs
+      const track1Id = stems1.vocals.split('/').slice(-2, -1)[0].split('_')[0];
+      const track2Id = stems2.vocals.split('/').slice(-2, -1)[0].split('_')[0];
+      
+      const formData = new FormData();
+      formData.append('track1_id', 'track1');
+      formData.append('track2_id', 'track2');
+      
+      const response = await axios.post(`${API}/stems/magic-mix`, formData);
+      
+      if (response.data.success) {
+        const mixUrl = `${process.env.REACT_APP_BACKEND_URL}${response.data.mix_url}`;
+        setMagicMixUrl(mixUrl);
+        setIsMagicMixMode(true);
+        
+        toast.success("Magic Mix created!", { 
+          id: 'magic-mix',
+          description: "T1 Vocals + T1 Drums + T2 Instrumental"
+        });
+        
+        return mixUrl;
+      }
+    } catch (error) {
+      console.error('Magic Mix failed:', error);
+      toast.error("Magic Mix creation failed", { id: 'magic-mix' });
+    }
+    return null;
+  };
+
   // File handlers - Load into both HTML5 Audio and Web Audio Engine
   const handleFile1Select = async (file) => {
     if (!user) { requireLogin(); return; }
     setFile1(file);
     setAnalysis1(null);
     setAudioReady1(false);
+    setStems1(null);  // Reset stems
+    setMagicMixUrl(null);
+    setIsMagicMixMode(false);
     
     // Load into Web Audio Engine for high-fidelity preview
     try {
@@ -369,6 +459,9 @@ const Home = ({ user }) => {
     }
     
     await analyzeSingleTrack(file, setAnalysis1);
+    
+    // 🎵 Auto-start stem separation
+    separateStems(file, 1);
   };
 
   const handleFile2Select = async (file) => {
@@ -376,6 +469,9 @@ const Home = ({ user }) => {
     setFile2(file);
     setAnalysis2(null);
     setAudioReady2(false);
+    setStems2(null);  // Reset stems
+    setMagicMixUrl(null);
+    setIsMagicMixMode(false);
     
     // Load into Web Audio Engine for high-fidelity preview
     try {
