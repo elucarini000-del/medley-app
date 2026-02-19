@@ -39,6 +39,14 @@ const Home = ({ user }) => {
   const [audioReady1, setAudioReady1] = useState(false);
   const [audioReady2, setAudioReady2] = useState(false);
   
+  // 🎵 DEMUCS STEMS STATE
+  const [stems1, setStems1] = useState(null);  // { vocals, drums, bass, other } URLs
+  const [stems2, setStems2] = useState(null);
+  const [isSeparating1, setIsSeparating1] = useState(false);
+  const [isSeparating2, setIsSeparating2] = useState(false);
+  const [magicMixUrl, setMagicMixUrl] = useState(null);
+  const [isMagicMixMode, setIsMagicMixMode] = useState(false);
+  
   // Loop Markers State (0-1 position)
   const [inMarker1, setInMarker1] = useState(0.1);   // Track 1 IN marker
   const [outMarker1, setOutMarker1] = useState(0.8); // Track 1 OUT marker (end of T1 section)
