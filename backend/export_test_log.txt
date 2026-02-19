@@ -5,3 +5,19 @@
 🖥️  Device: cpu
 
 📥 Loading mdx_extra_q model...
+✅ Model loaded
+
+============================================================
+🎧 Separating: Civil_War_Guns_N_Roses.mp3
+============================================================
+  📂 Loading audio file...
+[src/libmpg123/parse.c:skip_junk():1260] error: Giving up searching valid MPEG header after 65536 bytes of junk.
+/app/backend/full_export_test.py:35: UserWarning: PySoundFile failed. Trying audioread instead.
+  audio, sr = librosa.load(path, sr=target_sr, mono=False)
+/root/.venv/lib/python3.11/site-packages/librosa/core/audio.py:184: FutureWarning: librosa.core.audio.__audioread_load
+	Deprecated as of librosa version 0.10.0.
+	It will be removed in librosa version 1.0.
+  y, sr_native = __audioread_load(path, offset, duration, dtype)
+  📊 Audio: 462.4s, 44100Hz, stereo
+  🎵 Running mdx_extra_q separation...
+  0%|                                                                                  | 0.0/495.0 [00:00<?, ?seconds/s]  7%|████▊                                                                    | 33.0/495.0 [00:19<04:34,  1.69seconds/s]
