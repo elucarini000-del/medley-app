@@ -1154,6 +1154,31 @@ const Home = ({ user }) => {
         <div className="sync-center">
           <SyncBridge syncScore={localSyncScore} isAligned={isAligned} />
           
+          {/* 🎵 STEMS STATUS INDICATOR */}
+          {(file1 || file2) && (
+            <div className="stems-status" data-testid="stems-status">
+              <div className={`stem-indicator ${stems1 ? 'ready' : isSeparating1 ? 'loading' : ''}`}>
+                T1 {stems1 ? '✓' : isSeparating1 ? '⏳' : '○'}
+              </div>
+              <div className={`stem-indicator ${stems2 ? 'ready' : isSeparating2 ? 'loading' : ''}`}>
+                T2 {stems2 ? '✓' : isSeparating2 ? '⏳' : '○'}
+              </div>
+            </div>
+          )}
+          
+          {/* 🎛️ MAGIC MIX DEMUCS BUTTON */}
+          {stems1 && stems2 && (
+            <button
+              className={`magic-mix-btn ${isMagicMixMode ? 'active' : ''}`}
+              onClick={createMagicMix}
+              data-testid="magic-mix-demucs"
+              title="Create Magic Mix: T1 Vocals + T1 Drums + T2 Instrumental"
+            >
+              <Wand2 size={16} />
+              <span>Magic Mix</span>
+            </button>
+          )}
+          
           {/* Duration Counter - Always visible when markers active */}
           {showMarkers && analysis1 && analysis2 && (
             <div className="mix-duration-counter" data-testid="mix-duration-counter">
