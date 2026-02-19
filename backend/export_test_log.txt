@@ -1,0 +1,7 @@
+============================================================
+🎵 FULL EXPORT TEST - Demucs MDX Extra Q
+============================================================
+📥 Model: mdx_extra_q
+🖥️  Device: cpu
+
+📥 Loading mdx_extra_q model...
