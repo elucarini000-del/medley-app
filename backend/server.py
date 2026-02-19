@@ -901,6 +901,186 @@ async def health_check():
     }
 
 
+# =============================================================================
+# 🎵 DEMUCS STEM SEPARATION ENDPOINTS
+# =============================================================================
+
+from fastapi.staticfiles import StaticFiles
+
+# Import Demucs engine
+try:
+    from demucs_engine import separate_stems, create_magic_mix, STEMS_DIR
+    DEMUCS_AVAILABLE = True
+    logger.info("✅ Demucs engine loaded")
+except ImportError as e:
+    DEMUCS_AVAILABLE = False
+    logger.warning(f"⚠️ Demucs not available: {e}")
+
+
+@api_router.post("/stems/separate")
+async def separate_audio_stems(
+    file: UploadFile = File(...),
+    track_id: str = Form(...)
+):
+    """
+    🎵 Separate audio file into stems using Demucs.
+    Returns URLs to the separated stems (vocals, drums, bass, other).
+    """
+    if not DEMUCS_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Demucs engine not available")
+    
+    ensure_environment()
+    
+    # Validate file
+    if not file.filename.lower().endswith(('.mp3', '.wav', '.ogg', '.flac', '.m4a')):
+        raise HTTPException(status_code=400, detail="Invalid file type")
+    
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File too large")
+    
+    # Save temp file
+    tmp_path = get_safe_temp_path(file.filename)
+    try:
+        with open(tmp_path, 'wb') as f:
+            f.write(content)
+        
+        logger.info(f"🎵 Starting stem separation for {file.filename} (track_id: {track_id})")
+        
+        # Separate stems
+        stems = separate_stems(tmp_path, track_id)
+        
+        if stems is None:
+            raise HTTPException(status_code=500, detail="Stem separation failed")
+        
+        # Convert paths to URLs
+        stem_urls = {}
+        for stem_name, stem_path in stems.items():
+            # Create relative URL
+            rel_path = Path(stem_path).relative_to(STEMS_DIR)
+            stem_urls[stem_name] = f"/api/stems/audio/{rel_path}"
+        
+        return {
+            "success": True,
+            "track_id": track_id,
+            "stems": stem_urls
+        }
+        
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+@api_router.get("/stems/audio/{path:path}")
+async def serve_stem_audio(path: str):
+    """Serve separated stem audio files."""
+    if not DEMUCS_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Demucs not available")
+    
+    file_path = STEMS_DIR / path
+    
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Stem not found")
+    
+    # Security check - ensure path is within STEMS_DIR
+    try:
+        file_path.resolve().relative_to(STEMS_DIR.resolve())
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    return StreamingResponse(
+        open(file_path, 'rb'),
+        media_type="audio/wav",
+        headers={
+            "Content-Disposition": f'inline; filename="{file_path.name}"',
+            "Accept-Ranges": "bytes"
+        }
+    )
+
+
+@api_router.post("/stems/magic-mix")
+async def create_magic_mix_endpoint(
+    track1_id: str = Form(...),
+    track2_id: str = Form(...)
+):
+    """
+    🎛️ Create a Magic Mix combining:
+    - VOCALS from Track 1
+    - DRUMS from Track 1
+    - OTHER (instrumental) from Track 2
+    """
+    if not DEMUCS_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Demucs not available")
+    
+    # Find stems for both tracks
+    track1_dir = None
+    track2_dir = None
+    
+    for d in STEMS_DIR.iterdir():
+        if d.is_dir():
+            if d.name.startswith(track1_id):
+                track1_dir = d
+            elif d.name.startswith(track2_id):
+                track2_dir = d
+    
+    if not track1_dir or not track2_dir:
+        raise HTTPException(status_code=404, detail="Stems not found. Please separate tracks first.")
+    
+    # Build stem paths
+    track1_stems = {
+        'vocals': str(track1_dir / 'vocals.wav'),
+        'drums': str(track1_dir / 'drums.wav'),
+        'bass': str(track1_dir / 'bass.wav'),
+        'other': str(track1_dir / 'other.wav')
+    }
+    track2_stems = {
+        'vocals': str(track2_dir / 'vocals.wav'),
+        'drums': str(track2_dir / 'drums.wav'),
+        'bass': str(track2_dir / 'bass.wav'),
+        'other': str(track2_dir / 'other.wav')
+    }
+    
+    # Verify all stems exist
+    for stem_path in list(track1_stems.values()) + list(track2_stems.values()):
+        if not os.path.exists(stem_path):
+            raise HTTPException(status_code=404, detail=f"Missing stem: {stem_path}")
+    
+    # Create mix
+    mix_id = f"magic_mix_{track1_id}_{track2_id}"
+    output_path = STEMS_DIR / f"{mix_id}.wav"
+    
+    result = create_magic_mix(track1_stems, track2_stems, str(output_path))
+    
+    if not result:
+        raise HTTPException(status_code=500, detail="Magic Mix creation failed")
+    
+    return {
+        "success": True,
+        "mix_id": mix_id,
+        "mix_url": f"/api/stems/audio/{mix_id}.wav"
+    }
+
+
+@api_router.get("/stems/status")
+async def get_demucs_status():
+    """Check Demucs availability and cached stems."""
+    stems_count = 0
+    cached_tracks = []
+    
+    if DEMUCS_AVAILABLE and STEMS_DIR.exists():
+        for d in STEMS_DIR.iterdir():
+            if d.is_dir():
+                stems_count += 1
+                cached_tracks.append(d.name)
+    
+    return {
+        "demucs_available": DEMUCS_AVAILABLE,
+        "stems_dir": str(STEMS_DIR) if DEMUCS_AVAILABLE else None,
+        "cached_tracks": cached_tracks,
+        "cache_count": stems_count
+    }
+
+
 class ExportRequest(BaseModel):
     track1_start: float  # Start time in seconds for track 1
     track2_start: float  # Start time in seconds for track 2
