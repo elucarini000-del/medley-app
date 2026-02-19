@@ -707,6 +707,69 @@ html, body {
   gap: 0.35rem;
 }
 
+/* 🎵 STEMS STATUS INDICATOR */
+.stems-status {
+  display: flex;
+  gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+
+.stem-indicator {
+  padding: 0.2rem 0.5rem;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  transition: all 0.3s ease;
+}
+
+.stem-indicator.loading {
+  border-color: var(--electric-blue);
+  color: var(--electric-blue);
+  animation: pulse-glow 1.5s infinite;
+}
+
+.stem-indicator.ready {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: rgba(57, 255, 20, 0.1);
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* 🎛️ MAGIC MIX DEMUCS BUTTON */
+.magic-mix-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, var(--deep-purple) 0%, var(--electric-blue) 100%);
+  border: none;
+  border-radius: 20px;
+  color: white;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 0.5rem;
+}
+
+.magic-mix-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(112, 0, 255, 0.5);
+}
+
+.magic-mix-btn.active {
+  background: linear-gradient(135deg, var(--neon-green) 0%, var(--electric-blue) 100%);
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.5);
+}
+
 .preset-btn {
   display: flex;
   flex-direction: column;
