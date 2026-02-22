@@ -19,6 +19,7 @@ from pydub import AudioSegment
 import io
 import httpx
 import soundfile as sf
+from scipy.signal import butter, sosfilt  # For Beat Drop bass boost
 
 # =============================================================================
 # 🔒 HARDCODE FFMPEG PATHS FOR PYDUB - CRITICAL FOR STABILITY
