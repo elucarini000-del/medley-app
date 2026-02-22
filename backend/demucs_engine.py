@@ -126,6 +126,7 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
         
         # Convert to tensor
         wav = torch.from_numpy(audio).float().unsqueeze(0)
+        original_samples = wav.shape[-1]  # Save for trimming after separation
         
         # 🔧 Pad to multiple of 10 seconds (441000 samples @ 44100Hz) for HTDemucs compatibility
         chunk_size = sr * 10  # 10 seconds
