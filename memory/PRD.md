@@ -549,6 +549,24 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 4. Cue point system for quick navigation
 5. Multiple track support (3+ vinyls)
 
+## Latest Session (Feb 22, 2026) - Demucs OOM Fix ✅
+- **BUG FIXED**: Demucs stem separation was crashing due to Out of Memory (OOM) errors
+- **Root Cause**: Incorrect `segment` parameter (30) caused tensor reshape error in HTDemucs model
+- **Fix Applied**:
+  1. Changed `segment=30` to `segment=None` (use model's default)
+  2. Added audio padding to multiples of 10 seconds (441000 samples @ 44100Hz) for HTDemucs compatibility
+  3. Added trimming of output stems to original length (remove padding)
+  4. Fixed overlap parameter from 0.1 to 0.25 (standard)
+- **Test Results**: 
+  - Backend: 100% (23/23 tests passed)
+  - Frontend: 100% (all UI elements verified)
+  - Stem separation: ~26 seconds for 25s audio track
+- **Files Modified**: `/app/backend/demucs_engine.py`
+- **API Endpoints Verified**:
+  - `POST /api/stems/separate` - Upload and separate audio
+  - `GET /api/stems/audio/{path}` - Serve stem files
+  - `POST /api/stems/magic-mix` - Combine stems from two tracks
+
 ## Latest Session (Feb 9, 2026)
 - Technical optimization completed: Hard Cut, Web Audio Engine, Social loudness
 - Button X crash fixed (stopPreview initialization order)
