@@ -631,3 +631,7 @@ These dependencies MUST be present for audio processing:
 - `POST /api/auth/session` - Exchange OAuth session_id for token
 - `GET /api/auth/me` - Get current authenticated user
 - `POST /api/auth/logout` - Logout and clear session
+- `POST /api/stems/separate` - Separate audio into stems (Demucs AI)
+- `GET /api/stems/status` - Check Demucs status and cache
+- `GET /api/stems/audio/{path}` - Serve separated stem files
+- `POST /api/stems/magic-mix` - Combine stems from two tracks
