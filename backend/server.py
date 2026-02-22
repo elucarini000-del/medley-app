@@ -1323,6 +1323,20 @@ async def full_magic_mix_endpoint(
             mix_with_effect.export(str(output_path), format='wav')
             logger.info(f"💥 Beat Drop applied to Magic Mix: +6dB bass below 150Hz for first 2s")
         
+        # Step 5 (Optional): Apply High-Pass filter effect
+        if apply_high_pass_effect and os.path.exists(output_path):
+            logger.info("🔊 Applying High-Pass filter effect to Magic Mix...")
+            
+            # Load the mix (or reload if Beat Drop was applied)
+            mix_audio = AudioSegment.from_wav(str(output_path))
+            
+            # Apply high-pass filter
+            mix_with_effect = apply_high_pass(mix_audio, duration_ms=2000, cutoff_hz=500, fade_in_cutoff=True)
+            
+            # Save back
+            mix_with_effect.export(str(output_path), format='wav')
+            logger.info(f"🔊 High-Pass applied to Magic Mix: cut below 500Hz for first 2s")
+        
         # Build response URLs
         stem1_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems1.items()}
         stem2_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems2.items()}
