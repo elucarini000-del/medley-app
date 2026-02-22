@@ -143,9 +143,16 @@ class TestStemAudioServing:
         # At least one stem should exist
         assert response.status_code == 200, f"No stems found in cached track {cached_track}"
         assert response.headers.get("Content-Type") == "audio/wav"
-        assert int(response.headers.get("Content-Length", 0)) > 0
-        
-        print(f"✓ Stem audio served: {stem_url} ({response.headers.get('Content-Length')} bytes)")
+        # Note: Response may use chunked transfer encoding, so Content-Length may not be present
+        # Instead verify we got actual content
+        content_length = response.headers.get("Content-Length")
+        if content_length:
+            assert int(content_length) > 0
+            print(f"✓ Stem audio served: {stem_url} ({content_length} bytes)")
+        else:
+            # Chunked transfer - verify by checking actual content
+            assert len(response.content) > 0
+            print(f"✓ Stem audio served (chunked): {stem_url} ({len(response.content)} bytes)")
 
 
 class TestMagicMix:
