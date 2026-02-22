@@ -1347,7 +1347,8 @@ async def full_magic_mix_endpoint(
             "mix_url": f"/api/stems/audio/{mix_id}.wav",
             "track1_stems": stem1_urls,
             "track2_stems": stem2_urls,
-            "beat_drop_applied": apply_beat_drop_effect
+            "beat_drop_applied": apply_beat_drop_effect,
+            "high_pass_applied": apply_high_pass_effect
         }
         
     finally:
