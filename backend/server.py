@@ -1607,7 +1607,12 @@ async def export_medley(
                     "t1_solo_ms": len(t1_solo_raw),
                     "crossfade_ms": len(crossfade_section),
                     "t2_solo_ms": len(t2_solo_raw),
-                    "total_ms": len(output)
+                    "total_ms": len(output),
+                    "effects": {
+                        "power_stop": False,
+                        "beat_drop": effect_beat_drop,
+                        "high_pass": effect_high_pass
+                    }
                 }
             
             logger.info(f"Final output: {len(output)}ms")
