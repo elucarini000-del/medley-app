@@ -553,7 +553,111 @@ def apply_power_stop(segment: AudioSegment, duration_ms: int = 800) -> AudioSegm
     return untouched_part + brake_result
 
 
-def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
+def apply_beat_drop(segment: AudioSegment, duration_ms: int = 2000, boost_db: float = 6.0, cutoff_hz: int = 150) -> AudioSegment:
+    """
+    Apply Beat Drop effect: +6dB bass boost below 150Hz at the start of Track 2.
+    
+    Uses a low-pass Butterworth filter to isolate bass frequencies,
+    boosts them, then mixes back with the original.
+    
+    Args:
+        segment: Audio segment to apply effect to
+        duration_ms: Duration to apply the effect (default 2000ms = first 2 seconds)
+        boost_db: Amount of bass boost in dB (default +6dB)
+        cutoff_hz: Frequency cutoff for bass (default 150Hz)
+    
+    Returns:
+        AudioSegment with bass-boosted beginning
+    """
+    if len(segment) < 100:
+        return segment
+    
+    # Apply only to the first duration_ms
+    apply_duration = min(duration_ms, len(segment))
+    
+    # Split: effect portion + untouched rest
+    effect_part = segment[:apply_duration]
+    remaining_part = segment[apply_duration:] if apply_duration < len(segment) else AudioSegment.empty()
+    
+    # Convert to numpy array
+    samples = np.array(effect_part.get_array_of_samples(), dtype=np.float64)
+    sample_rate = effect_part.frame_rate
+    channels = effect_part.channels
+    
+    # Normalize to -1 to 1
+    samples = samples / 32768.0
+    
+    if channels == 2:
+        # Process stereo: reshape and process each channel
+        samples = samples.reshape((-1, 2))
+        boosted_samples = np.zeros_like(samples)
+        
+        for ch in range(2):
+            channel_samples = samples[:, ch]
+            boosted_samples[:, ch] = _apply_bass_boost(channel_samples, sample_rate, cutoff_hz, boost_db)
+        
+        # Flatten back
+        boosted_samples = boosted_samples.flatten()
+    else:
+        boosted_samples = _apply_bass_boost(samples, sample_rate, cutoff_hz, boost_db)
+    
+    # Convert back to int16
+    boosted_samples = np.clip(boosted_samples * 32768.0, -32768, 32767).astype(np.int16)
+    
+    # Create AudioSegment
+    boosted_result = AudioSegment(
+        data=boosted_samples.tobytes(),
+        frame_rate=sample_rate,
+        sample_width=2,
+        channels=channels
+    )
+    
+    # Smooth transition to avoid click at junction
+    if len(boosted_result) > 50 and len(remaining_part) > 50:
+        boosted_result = boosted_result.fade_out(50)
+        remaining_part = remaining_part.fade_in(50)
+    
+    logger.info(f"💥 Beat Drop: +{boost_db}dB bass boost below {cutoff_hz}Hz for {apply_duration}ms")
+    return boosted_result + remaining_part
+
+
+def _apply_bass_boost(samples: np.ndarray, sample_rate: int, cutoff_hz: int, boost_db: float) -> np.ndarray:
+    """
+    Helper function to apply bass boost to a single channel.
+    Uses a low-pass Butterworth filter to isolate bass, boosts it, and adds back.
+    
+    Args:
+        samples: 1D numpy array of audio samples
+        sample_rate: Audio sample rate
+        cutoff_hz: Low-pass filter cutoff frequency
+        boost_db: Bass boost amount in dB
+    
+    Returns:
+        Boosted audio samples
+    """
+    # Design low-pass Butterworth filter (2nd order)
+    nyquist = sample_rate / 2
+    normalized_cutoff = cutoff_hz / nyquist
+    
+    # Clamp to valid range (0, 1)
+    normalized_cutoff = min(0.99, max(0.01, normalized_cutoff))
+    
+    # Create filter (second-order sections for numerical stability)
+    sos = butter(2, normalized_cutoff, btype='low', output='sos')
+    
+    # Extract bass frequencies
+    bass_only = sosfilt(sos, samples)
+    
+    # Calculate boost factor from dB
+    boost_factor = 10 ** (boost_db / 20) - 1  # -1 because we add to original
+    
+    # Apply boost: original + boosted_bass
+    boosted = samples + bass_only * boost_factor
+    
+    # Soft clip to prevent distortion
+    boosted = np.tanh(boosted * 0.8) / 0.8  # Gentle compression
+    
+    return boosted
     """
     Time-stretch audio using pyrubberband for pitch-preserving speed change.
     Matches browser playbackRate behavior where pitch stays constant.
