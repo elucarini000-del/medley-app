@@ -1423,6 +1423,11 @@ async def export_medley(
             segment1_raw = audio1[int(t1_extract_start * 1000):int(t1_extract_end * 1000)]
             segment2_raw = audio2[int(t2_extract_start * 1000):int(t2_extract_end * 1000)]
             
+            # 💥 BEAT DROP: Apply bass boost to Track 2 if enabled
+            if effect_beat_drop and len(segment2_raw) > 0:
+                segment2_raw = apply_beat_drop(segment2_raw, duration_ms=2000, boost_db=6.0, cutoff_hz=150)
+                logger.info(f"💥 Beat Drop applied to Track 2: +6dB bass boost below 150Hz for first 2s")
+            
             # Apply gain normalization
             if track1_gain != 1.0:
                 gain_db1 = 20 * np.log10(max(0.01, track1_gain))
