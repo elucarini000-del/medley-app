@@ -658,6 +658,9 @@ def _apply_bass_boost(samples: np.ndarray, sample_rate: int, cutoff_hz: int, boo
     boosted = np.tanh(boosted * 0.8) / 0.8  # Gentle compression
     
     return boosted
+
+
+def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
     """
     Time-stretch audio using pyrubberband for pitch-preserving speed change.
     Matches browser playbackRate behavior where pitch stays constant.
