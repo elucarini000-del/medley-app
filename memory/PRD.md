@@ -636,4 +636,5 @@ These dependencies MUST be present for audio processing:
 - `POST /api/stems/separate` - Separate audio into stems (Demucs AI)
 - `GET /api/stems/status` - Check Demucs status and cache
 - `GET /api/stems/audio/{path}` - Serve separated stem files
-- `POST /api/stems/magic-mix` - Combine stems from two tracks
+- `POST /api/stems/magic-mix` - Combine stems from two tracks (requires pre-separated stems)
+- `POST /api/stems/full-magic-mix` - Complete Magic Mix pipeline (upload → separate → mix → optional Beat Drop)
