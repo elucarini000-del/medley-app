@@ -209,6 +209,38 @@ app = FastAPI()
 
 
 # =============================================================================
+# 🛡️ GLOBAL EXCEPTION HANDLER - Always return JSON, never HTML
+# =============================================================================
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """
+    Catch ALL unhandled exceptions and return proper JSON response.
+    This prevents the reverse proxy from returning HTML error pages.
+    """
+    error_id = str(uuid.uuid4())[:8]
+    logger.error(f"[{error_id}] Unhandled exception: {type(exc).__name__}: {exc}")
+    logger.error(f"[{error_id}] Traceback: {traceback.format_exc()}")
+    
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "error": str(exc),
+            "error_type": type(exc).__name__,
+            "error_id": error_id,
+            "message": "Internal server error. Check server logs for details."
+        }
+    )
+
+
+# =============================================================================
+# 🔄 JOB TRACKING - For async processing status
+# =============================================================================
+# In-memory job tracking (use Redis/DB in production)
+processing_jobs: Dict[str, Dict[str, Any]] = {}
+
+
+# =============================================================================
 # 🔒 STARTUP EVENT - Runs every time server boots
 # =============================================================================
 @app.on_event("startup")
