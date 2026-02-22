@@ -220,7 +220,8 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
             # Full 4-stem separation
             stem_names = ['drums', 'bass', 'other', 'vocals']
             for i, stem_name in enumerate(stem_names):
-                stem_audio = sources[i].cpu().numpy().T.astype(np.float32)
+                # Trim to original length (remove padding)
+                stem_audio = sources[i][:, :original_samples].cpu().numpy().T.astype(np.float32)
                 
                 max_val = np.max(np.abs(stem_audio))
                 if max_val > 1.0:
@@ -229,7 +230,7 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
                 stem_path = cache_dir / f"{stem_name}.wav"
                 sf.write(str(stem_path), stem_audio, sr)
                 stems[stem_name] = str(stem_path)
-                logger.info(f"    ✅ {stem_name}.wav")
+                logger.info(f"    ✅ {stem_name}.wav ({len(stem_audio)/sr:.1f}s)")
                 
                 del stem_audio
                 gc.collect()
