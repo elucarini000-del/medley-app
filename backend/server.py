@@ -1270,6 +1270,259 @@ async def serve_stem_audio(path: str):
     )
 
 
+# =============================================================================
+# 🎛️ ASYNC MAGIC MIX - Non-blocking with status polling
+# =============================================================================
+
+def run_magic_mix_job(
+    job_id: str,
+    tmp_path1: str,
+    tmp_path2: str,
+    apply_beat_drop: bool,
+    apply_high_pass: bool
+):
+    """
+    Background job to run the full Magic Mix pipeline.
+    Updates job status in processing_jobs dict.
+    """
+    import time
+    timestamp = int(time.time() * 1000)
+    
+    try:
+        processing_jobs[job_id]["status"] = "separating_track1"
+        processing_jobs[job_id]["progress"] = 10
+        logger.info(f"[{job_id}] Step 1/4: Separating Track 1...")
+        
+        track1_id = f"magic_t1_{timestamp}"
+        stems1 = separate_stems(tmp_path1, track1_id)
+        
+        if stems1 is None:
+            processing_jobs[job_id]["status"] = "error"
+            processing_jobs[job_id]["error"] = "Track 1 stem separation failed"
+            return
+        
+        processing_jobs[job_id]["status"] = "separating_track2"
+        processing_jobs[job_id]["progress"] = 40
+        logger.info(f"[{job_id}] Step 2/4: Separating Track 2...")
+        
+        track2_id = f"magic_t2_{timestamp}"
+        stems2 = separate_stems(tmp_path2, track2_id)
+        
+        if stems2 is None:
+            processing_jobs[job_id]["status"] = "error"
+            processing_jobs[job_id]["error"] = "Track 2 stem separation failed"
+            return
+        
+        processing_jobs[job_id]["status"] = "mixing"
+        processing_jobs[job_id]["progress"] = 70
+        logger.info(f"[{job_id}] Step 3/4: Creating Magic Mix...")
+        
+        mix_id = f"magic_mix_{timestamp}"
+        output_path = STEMS_DIR / f"{mix_id}.wav"
+        
+        result = create_magic_mix(stems1, stems2, str(output_path))
+        
+        if not result:
+            processing_jobs[job_id]["status"] = "error"
+            processing_jobs[job_id]["error"] = "Magic Mix creation failed"
+            return
+        
+        # Apply effects
+        processing_jobs[job_id]["status"] = "applying_effects"
+        processing_jobs[job_id]["progress"] = 85
+        logger.info(f"[{job_id}] Step 4/4: Applying effects...")
+        
+        if apply_beat_drop and os.path.exists(output_path):
+            mix_audio = AudioSegment.from_wav(str(output_path))
+            mix_with_effect = apply_beat_drop_func(mix_audio, duration_ms=2000, boost_db=6.0, cutoff_hz=150)
+            mix_with_effect.export(str(output_path), format='wav')
+            logger.info(f"[{job_id}] Beat Drop applied")
+        
+        if apply_high_pass and os.path.exists(output_path):
+            mix_audio = AudioSegment.from_wav(str(output_path))
+            mix_with_effect = apply_high_pass_func(mix_audio, duration_ms=2000, cutoff_hz=500, fade_in_cutoff=True)
+            mix_with_effect.export(str(output_path), format='wav')
+            logger.info(f"[{job_id}] High-Pass applied")
+        
+        # Copy to external directory
+        external_uploads_dir = Path("/root/medley/uploads")
+        external_uploads_dir.mkdir(parents=True, exist_ok=True)
+        
+        external_wav_path = external_uploads_dir / f"{mix_id}.wav"
+        external_mp3_path = external_uploads_dir / f"{mix_id}.mp3"
+        
+        shutil.copy(str(output_path), str(external_wav_path))
+        logger.info(f"[{job_id}] Copied WAV to: {external_wav_path}")
+        
+        try:
+            final_audio = AudioSegment.from_wav(str(output_path))
+            final_audio.export(str(external_mp3_path), format='mp3', bitrate='320k')
+            logger.info(f"[{job_id}] Created MP3: {external_mp3_path}")
+        except Exception as mp3_error:
+            logger.warning(f"[{job_id}] MP3 conversion failed: {mp3_error}")
+        
+        # Build response
+        stem1_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems1.items()}
+        stem2_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems2.items()}
+        
+        processing_jobs[job_id]["status"] = "completed"
+        processing_jobs[job_id]["progress"] = 100
+        processing_jobs[job_id]["result"] = {
+            "success": True,
+            "mix_id": mix_id,
+            "mix_url": f"/api/stems/audio/{mix_id}.wav",
+            "external_path_wav": str(external_wav_path),
+            "external_path_mp3": str(external_mp3_path),
+            "track1_stems": stem1_urls,
+            "track2_stems": stem2_urls,
+            "beat_drop_applied": apply_beat_drop,
+            "high_pass_applied": apply_high_pass
+        }
+        logger.info(f"[{job_id}] ✅ Job completed successfully")
+        
+    except Exception as e:
+        logger.error(f"[{job_id}] Job failed: {e}")
+        logger.error(traceback.format_exc())
+        processing_jobs[job_id]["status"] = "error"
+        processing_jobs[job_id]["error"] = str(e)
+    
+    finally:
+        # Cleanup temp files
+        if tmp_path1 and os.path.exists(tmp_path1):
+            os.remove(tmp_path1)
+        if tmp_path2 and os.path.exists(tmp_path2):
+            os.remove(tmp_path2)
+
+
+# Alias functions for the background job (avoid name collision)
+apply_beat_drop_func = None
+apply_high_pass_func = None
+
+
+@api_router.post("/stems/magic-mix-async")
+async def magic_mix_async_start(
+    background_tasks: BackgroundTasks,
+    file1: UploadFile = File(...),
+    file2: UploadFile = File(...),
+    apply_beat_drop_effect: bool = Form(False),
+    apply_high_pass_effect: bool = Form(False)
+):
+    """
+    🎛️ Async Magic Mix - Returns immediately with a job_id for polling.
+    
+    Use GET /api/stems/job/{job_id} to check status.
+    
+    This endpoint:
+    1. Saves uploaded files
+    2. Starts background processing
+    3. Returns immediately with job_id (< 2 seconds)
+    
+    The client should poll /api/stems/job/{job_id} until status is 'completed' or 'error'.
+    """
+    global apply_beat_drop_func, apply_high_pass_func
+    apply_beat_drop_func = apply_beat_drop
+    apply_high_pass_func = apply_high_pass
+    
+    if not DEMUCS_AVAILABLE:
+        return JSONResponse(
+            status_code=503,
+            content={"success": False, "error": "Demucs not available"}
+        )
+    
+    import time
+    timestamp = int(time.time() * 1000)
+    job_id = f"job_{timestamp}_{uuid.uuid4().hex[:8]}"
+    
+    try:
+        # Save uploaded files
+        ext1 = Path(file1.filename).suffix or '.mp3'
+        ext2 = Path(file2.filename).suffix or '.mp3'
+        tmp_path1 = os.path.join(UPLOADS_DIR, f"async_track1_{timestamp}{ext1}")
+        tmp_path2 = os.path.join(UPLOADS_DIR, f"async_track2_{timestamp}{ext2}")
+        
+        content1 = await file1.read()
+        content2 = await file2.read()
+        
+        with open(tmp_path1, 'wb') as f:
+            f.write(content1)
+        with open(tmp_path2, 'wb') as f:
+            f.write(content2)
+        
+        logger.info(f"[{job_id}] Starting async Magic Mix job...")
+        logger.info(f"[{job_id}] Track 1: {file1.filename} ({len(content1)} bytes)")
+        logger.info(f"[{job_id}] Track 2: {file2.filename} ({len(content2)} bytes)")
+        
+        # Initialize job status
+        processing_jobs[job_id] = {
+            "status": "queued",
+            "progress": 0,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "result": None,
+            "error": None
+        }
+        
+        # Start background task
+        import threading
+        thread = threading.Thread(
+            target=run_magic_mix_job,
+            args=(job_id, tmp_path1, tmp_path2, apply_beat_drop_effect, apply_high_pass_effect)
+        )
+        thread.start()
+        
+        return JSONResponse(
+            status_code=202,
+            content={
+                "success": True,
+                "job_id": job_id,
+                "status": "queued",
+                "message": "Job started. Poll /api/stems/job/{job_id} for status.",
+                "poll_url": f"/api/stems/job/{job_id}"
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"Failed to start async job: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "error": str(e)}
+        )
+
+
+@api_router.get("/stems/job/{job_id}")
+async def get_job_status(job_id: str):
+    """
+    📊 Get the status of an async Magic Mix job.
+    
+    Returns:
+        - status: queued | separating_track1 | separating_track2 | mixing | applying_effects | completed | error
+        - progress: 0-100
+        - result: Final result when status is 'completed'
+        - error: Error message when status is 'error'
+    """
+    if job_id not in processing_jobs:
+        return JSONResponse(
+            status_code=404,
+            content={"success": False, "error": f"Job {job_id} not found"}
+        )
+    
+    job = processing_jobs[job_id]
+    
+    response = {
+        "success": True,
+        "job_id": job_id,
+        "status": job["status"],
+        "progress": job["progress"],
+        "created_at": job["created_at"]
+    }
+    
+    if job["status"] == "completed":
+        response["result"] = job["result"]
+    elif job["status"] == "error":
+        response["error"] = job["error"]
+    
+    return JSONResponse(content=response)
+
+
 @api_router.post("/stems/full-magic-mix")
 async def full_magic_mix_endpoint(
     file1: UploadFile = File(...),
