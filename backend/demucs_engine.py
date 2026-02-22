@@ -127,6 +127,14 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
         # Convert to tensor
         wav = torch.from_numpy(audio).float().unsqueeze(0)
         
+        # 🔧 Pad to multiple of 10 seconds (441000 samples @ 44100Hz) for HTDemucs compatibility
+        chunk_size = sr * 10  # 10 seconds
+        current_samples = wav.shape[-1]
+        padding_needed = (chunk_size - (current_samples % chunk_size)) % chunk_size
+        if padding_needed > 0:
+            wav = torch.nn.functional.pad(wav, (0, padding_needed))
+            logger.info(f"  📊 Padded audio: {current_samples} → {wav.shape[-1]} samples")
+        
         # Free memory before separation
         del audio
         gc.collect()
