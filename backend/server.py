@@ -1354,10 +1354,20 @@ def run_magic_mix_job(
         shutil.copy(str(output_path), str(external_wav_path))
         logger.info(f"[{job_id}] Copied WAV to: {external_wav_path}")
         
+        # Also copy to /app/backend/uploads/ as backup location
+        backend_wav_path = UPLOADS_DIR / f"{mix_id}.wav"
+        backend_mp3_path = UPLOADS_DIR / f"{mix_id}.mp3"
+        shutil.copy(str(output_path), str(backend_wav_path))
+        logger.info(f"[{job_id}] Copied WAV to backup: {backend_wav_path}")
+        
         try:
             final_audio = AudioSegment.from_wav(str(output_path))
             final_audio.export(str(external_mp3_path), format='mp3', bitrate='320k')
             logger.info(f"[{job_id}] Created MP3: {external_mp3_path}")
+            
+            # Also save MP3 to backup location
+            final_audio.export(str(backend_mp3_path), format='mp3', bitrate='320k')
+            logger.info(f"[{job_id}] Created MP3 backup: {backend_mp3_path}")
         except Exception as mp3_error:
             logger.warning(f"[{job_id}] MP3 conversion failed: {mp3_error}")
         
