@@ -1796,6 +1796,9 @@ async def download_nodejs_html():
             "Content-Disposition": "attachment; filename=index.html"
         }
     )
+
+
+class ExportRequest(BaseModel):
     track1_start: float  # Start time in seconds for track 1
     track2_start: float  # Start time in seconds for track 2
     crossfade_duration: float = 4.0  # Duration of crossfade in seconds
