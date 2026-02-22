@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, File, UploadFile, HTTPException, Form, Request, Response, Cookie
+from fastapi import FastAPI, APIRouter, File, UploadFile, HTTPException, Form, Request, Response, Cookie, BackgroundTasks
 from fastapi.responses import JSONResponse, StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -9,7 +9,7 @@ import subprocess
 import math
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, timedelta
 import tempfile
@@ -20,6 +20,9 @@ import io
 import httpx
 import soundfile as sf
 from scipy.signal import butter, sosfilt  # For Beat Drop bass boost
+import asyncio
+import traceback
+import shutil
 
 # =============================================================================
 # 🔒 HARDCODE FFMPEG PATHS FOR PYDUB - CRITICAL FOR STABILITY
