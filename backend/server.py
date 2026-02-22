@@ -1664,6 +1664,11 @@ async def export_medley(
                 segment2_raw = apply_beat_drop(segment2_raw, duration_ms=2000, boost_db=6.0, cutoff_hz=150)
                 logger.info(f"💥 Beat Drop applied to Track 2: +6dB bass boost below 150Hz for first 2s")
             
+            # 🔊 HIGH-PASS: Apply high-pass filter to Track 2 start if enabled
+            if effect_high_pass and len(segment2_raw) > 0:
+                segment2_raw = apply_high_pass(segment2_raw, duration_ms=2000, cutoff_hz=500, fade_in_cutoff=True)
+                logger.info(f"🔊 High-Pass applied to Track 2: cut below 500Hz for first 2s (filter sweep)")
+            
             # Apply gain normalization
             if track1_gain != 1.0:
                 gain_db1 = 20 * np.log10(max(0.01, track1_gain))
