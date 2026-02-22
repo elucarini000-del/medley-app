@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medley - Mix Your Music</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --accent-primary: #e94560;
+            --accent-secondary: #533483;
+            --accent-gradient: linear-gradient(135deg, #e94560 0%, #533483 100%);
+            --text-primary: #ffffff;
+            --text-secondary: #8a8a9a;
+            --border-color: rgba(255,255,255,0.08);
+            --vinyl-purple: #7c3aed;
+            --vinyl-green: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effects */
+        .bg-effects {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-effects::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(233, 69, 96, 0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(83, 52, 131, 0.08) 0%, transparent 50%);
+            animation: bgPulse 15s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            background: var(--bg-primary);
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+
+        .login-logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 4rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+        }
+
+        .login-tagline {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 3rem;
+        }
+
+        .google-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 32px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: not-allowed;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .google-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .privacy-notice {
+            margin-top: 2rem;
+            padding: 1rem 1.5rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 8px;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .privacy-notice svg {
+            width: 18px;
+            height: 18px;
+            color: #10b981;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .privacy-notice span {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .dev-skip {
+            margin-top: 2rem;
+            padding: 10px 20px;
+            background: transparent;
+            border: 1px dashed var(--text-secondary);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dev-skip:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* Main App */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: none;
+        }
+
+        .app-container.visible {
+            display: block;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        /* Vinyl Decks Container */
+        .decks-container {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 30px;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 900px) {
+            .decks-container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        /* Vinyl Deck */
+        .vinyl-deck {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 30px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vinyl-deck::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .vinyl-deck.track1::before {
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+        }
+
+        .vinyl-deck.track2::before {
+            background: linear-gradient(90deg, #10b981, #34d399);
+        }
+
+        .vinyl-deck.has-track::before {
+            opacity: 1;
+        }
+
+        .deck-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .deck-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .deck-title.track1 { color: var(--vinyl-purple); }
+        .deck-title.track2 { color: var(--vinyl-green); }
+
+        .track-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Vinyl Disc */
+        .vinyl-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+        }
+
+        .vinyl-disc {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at center,
+                #1a1a1a 0%,
+                #1a1a1a 15%,
+                #2a2a2a 15%,
+                #2a2a2a 16%,
+                #1a1a1a 16%,
+                #1a1a1a 30%,
+                #2a2a2a 30%,
+                #2a2a2a 31%,
+                #1a1a1a 31%,
+                #1a1a1a 45%,
+                #2a2a2a 45%,
+                #2a2a2a 46%,
+                #1a1a1a 46%
+            );
+            box-shadow: 0 0 40px rgba(0,0,0,0.5),
+                        inset 0 0 30px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+
+        .vinyl-disc.spinning {
+            animation: spin 2s linear infinite;
+        }
+
+        .vinyl-disc.track1 {
+            box-shadow: 0 0 40px rgba(124, 58, 237, 0.3),
+                        inset 0 0 30px rgba(0,0,0,0.3);
+        }
+
+        .vinyl-disc.track2 {
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.3),
+                        inset 0 0 30px rgba(0,0,0,0.3);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .vinyl-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .vinyl-label.track1 {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+        }
+
+        .vinyl-label.track2 {
+            background: linear-gradient(135deg, #10b981, #34d399);
+        }
+
+        .vinyl-hole {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--bg-primary);
+        }
+
+        /* Waveform */
+        .waveform-container {
+            height: 60px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .waveform {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 0 10px;
+        }
+
+        .waveform-bar {
+            width: 3px;
+            background: var(--text-secondary);
+            border-radius: 2px;
+            opacity: 0.3;
+            transition: all 0.2s ease;
+        }
+
+        .waveform-bar.track1 { background: var(--vinyl-purple); }
+        .waveform-bar.track2 { background: var(--vinyl-green); }
+
+        .has-track .waveform-bar {
+            opacity: 0.8;
+            animation: waveAnim 1s ease-in-out infinite;
+        }
+
+        @keyframes waveAnim {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.5); }
+        }
+
+        /* File Input */
+        .file-input-wrapper {
+            position: relative;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input-label:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .file-input-label.has-file {
+            border-color: var(--vinyl-green);
+            border-style: solid;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--vinyl-green);
+        }
+
+        .file-input-label svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Center Panel */
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* Sync Meter */
+        .sync-meter {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 3px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .sync-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .sync-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Effects Panel */
+        .effects-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .effect-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .effect-toggle:hover {
+            border-color: var(--accent-primary);
+        }
+
+        .effect-toggle.active {
+            border-color: var(--accent-primary);
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .effect-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .effect-icon.power-stop { background: rgba(251, 191, 36, 0.2); }
+        .effect-icon.beat-drop { background: rgba(239, 68, 68, 0.2); }
+        .effect-icon.high-pass { background: rgba(59, 130, 246, 0.2); }
+
+        .effect-info {
+            flex: 1;
+        }
+
+        .effect-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .effect-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .effect-switch {
+            width: 44px;
+            height: 24px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.3s ease;
+        }
+
+        .effect-toggle.active .effect-switch {
+            background: var(--accent-primary);
+        }
+
+        .effect-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+
+        .effect-toggle.active .effect-switch::after {
+            transform: translateX(20px);
+        }
+
+        /* Magic Mix Button */
+        .magic-mix-btn {
+            width: 100%;
+            padding: 18px 40px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .magic-mix-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .magic-mix-btn:hover::before {
+            left: 100%;
+        }
+
+        .magic-mix-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(233, 69, 96, 0.4);
+        }
+
+        .magic-mix-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .magic-mix-btn:disabled:hover {
+            box-shadow: none;
+        }
+
+        .magic-mix-btn:disabled::before {
+            display: none;
+        }
+
+        /* Status Panel */
+        .status-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .status-panel.visible {
+            display: block;
+        }
+
+        .status-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .status-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .status-icon.processing {
+            background: rgba(59, 130, 246, 0.2);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .status-icon.success {
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        .status-icon.error {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .status-text {
+            flex: 1;
+        }
+
+        .status-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .status-detail {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-gradient);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Result Panel */
+        .result-panel {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-panel.visible {
+            display: block;
+        }
+
+        .download-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .download-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--vinyl-green);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .download-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Recent Mixes */
+        .recent-mixes {
+            margin-top: 40px;
+            padding: 30px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .recent-mixes h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+
+        .mix-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mix-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .mix-item:hover {
+            background: rgba(0,0,0,0.3);
+        }
+
+        .mix-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mix-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mix-details h4 {
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        .mix-details span {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .mix-download {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .mix-download:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-effects"></div>
+
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-logo">Medley</div>
+        <div class="login-tagline">Mix your music. Create magic.</div>
+        
+        <button class="google-btn" disabled>
+            <svg viewBox="0 0 24 24">
+                <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Continue with Google
+        </button>
+
+        <div class="privacy-notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span>La tua privacy è importante, i tuoi dati sono al sicuro sotto il tuo profilo</span>
+        </div>
+
+        <button class="dev-skip" onclick="skipLogin()">
+            [DEV] Skip Login
+        </button>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <header class="header">
+            <div class="logo">Medley</div>
+            <div class="user-menu">
+                <div class="user-avatar">U</div>
+            </div>
+        </header>
+
+        <div class="decks-container">
+            <!-- Track 1 Deck -->
+            <div class="vinyl-deck track1" id="deck1">
+                <div class="deck-header">
+                    <span class="deck-title track1">Track 1</span>
+                    <span class="track-info" id="track1Info">Vocals + Drums</span>
+                </div>
+                
+                <div class="vinyl-container">
+                    <div class="vinyl-disc track1" id="vinyl1">
+                        <div class="vinyl-label track1">T1</div>
+                        <div class="vinyl-hole"></div>
+                    </div>
+                </div>
+
+                <div class="waveform-container">
+                    <div class="waveform" id="waveform1"></div>
+                </div>
+
+                <div class="file-input-wrapper">
+                    <input type="file" id="track1Input" class="file-input" accept="audio/*">
+                    <label for="track1Input" class="file-input-label" id="track1Label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        Upload Track 1
+                    </label>
+                </div>
+            </div>
+
+            <!-- Center Panel -->
+            <div class="center-panel">
+                <div class="sync-meter">
+                    <span class="sync-value" id="syncValue">0%</span>
+                    <span class="sync-label">Sync</span>
+                </div>
+
+                <div class="effects-panel">
+                    <div class="effect-toggle" id="effectPowerStop" onclick="toggleEffect('power_stop')">
+                        <div class="effect-icon power-stop">⚡</div>
+                        <div class="effect-info">
+                            <div class="effect-name">Power Stop</div>
+                            <div class="effect-desc">Vinyl brake effect</div>
+                        </div>
+                        <div class="effect-switch"></div>
+                    </div>
+
+                    <div class="effect-toggle" id="effectBeatDrop" onclick="toggleEffect('beat_drop')">
+                        <div class="effect-icon beat-drop">💥</div>
+                        <div class="effect-info">
+                            <div class="effect-name">Beat Drop</div>
+                            <div class="effect-desc">+6dB bass boost</div>
+                        </div>
+                        <div class="effect-switch"></div>
+                    </div>
+
+                    <div class="effect-toggle" id="effectHighPass" onclick="toggleEffect('high_pass')">
+                        <div class="effect-icon high-pass">🔊</div>
+                        <div class="effect-info">
+                            <div class="effect-name">High-Pass</div>
+                            <div class="effect-desc">Cut low frequencies</div>
+                        </div>
+                        <div class="effect-switch"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Track 2 Deck -->
+            <div class="vinyl-deck track2" id="deck2">
+                <div class="deck-header">
+                    <span class="deck-title track2">Track 2</span>
+                    <span class="track-info" id="track2Info">Instrumental</span>
+                </div>
+                
+                <div class="vinyl-container">
+                    <div class="vinyl-disc track2" id="vinyl2">
+                        <div class="vinyl-label track2">T2</div>
+                        <div class="vinyl-hole"></div>
+                    </div>
+                </div>
+
+                <div class="waveform-container">
+                    <div class="waveform" id="waveform2"></div>
+                </div>
+
+                <div class="file-input-wrapper">
+                    <input type="file" id="track2Input" class="file-input" accept="audio/*">
+                    <label for="track2Input" class="file-input-label" id="track2Label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        Upload Track 2
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <button class="magic-mix-btn" id="magicMixBtn" onclick="createMagicMix()" disabled>
+            ✨ Create Magic Mix
+        </button>
+
+        <!-- Status Panel -->
+        <div class="status-panel" id="statusPanel">
+            <div class="status-header">
+                <div class="status-icon processing" id="statusIcon">🎵</div>
+                <div class="status-text">
+                    <div class="status-title" id="statusTitle">Processing...</div>
+                    <div class="status-detail" id="statusDetail">Separating stems...</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Result Panel -->
+        <div class="result-panel" id="resultPanel">
+            <div class="download-buttons" id="downloadButtons"></div>
+        </div>
+
+        <!-- Recent Mixes -->
+        <div class="recent-mixes">
+            <h3>Recent Mixes</h3>
+            <div class="mix-list" id="mixList">
+                <div class="empty-state">No mixes yet. Create your first one!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let track1File = null;
+        let track2File = null;
+        let effects = {
+            power_stop: false,
+            beat_drop: false,
+            high_pass: false
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            generateWaveforms();
+            loadRecentMixes();
+        });
+
+        // Login
+        function skipLogin() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appContainer').classList.add('visible');
+        }
+
+        // Generate placeholder waveforms
+        function generateWaveforms() {
+            const waveform1 = document.getElementById('waveform1');
+            const waveform2 = document.getElementById('waveform2');
+            
+            for (let i = 0; i < 50; i++) {
+                const height = 10 + Math.random() * 40;
+                waveform1.innerHTML += `<div class="waveform-bar track1" style="height: ${height}px; animation-delay: ${i * 0.02}s"></div>`;
+                waveform2.innerHTML += `<div class="waveform-bar track2" style="height: ${height}px; animation-delay: ${i * 0.02}s"></div>`;
+            }
+        }
+
+        // File handling
+        document.getElementById('track1Input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                track1File = e.target.files[0];
+                document.getElementById('track1Label').classList.add('has-file');
+                document.getElementById('track1Label').innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    ${track1File.name.substring(0, 20)}...
+                `;
+                document.getElementById('deck1').classList.add('has-track');
+                document.getElementById('vinyl1').classList.add('spinning');
+                updateMixButton();
+            }
+        });
+
+        document.getElementById('track2Input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                track2File = e.target.files[0];
+                document.getElementById('track2Label').classList.add('has-file');
+                document.getElementById('track2Label').innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    ${track2File.name.substring(0, 20)}...
+                `;
+                document.getElementById('deck2').classList.add('has-track');
+                document.getElementById('vinyl2').classList.add('spinning');
+                updateMixButton();
+            }
+        });
+
+        function updateMixButton() {
+            const btn = document.getElementById('magicMixBtn');
+            btn.disabled = !(track1File && track2File);
+            
+            if (track1File && track2File) {
+                document.getElementById('syncValue').textContent = '100%';
+            }
+        }
+
+        // Effects
+        function toggleEffect(effectName) {
+            effects[effectName] = !effects[effectName];
+            const element = document.getElementById('effect' + effectName.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(''));
+            element.classList.toggle('active', effects[effectName]);
+        }
+
+        // Create Magic Mix
+        async function createMagicMix() {
+            if (!track1File || !track2File) return;
+
+            const btn = document.getElementById('magicMixBtn');
+            const statusPanel = document.getElementById('statusPanel');
+            const resultPanel = document.getElementById('resultPanel');
+
+            btn.disabled = true;
+            statusPanel.classList.add('visible');
+            resultPanel.classList.remove('visible');
+
+            updateStatus('processing', '🎵', 'Processing...', 'Uploading tracks to server...', 5);
+
+            try {
+                const formData = new FormData();
+                formData.append('track1', track1File);
+                formData.append('track2', track2File);
+                formData.append('power_stop', effects.power_stop);
+                formData.append('beat_drop', effects.beat_drop);
+                formData.append('high_pass', effects.high_pass);
+
+                updateStatus('processing', '🎵', 'Processing...', 'Separating stems with AI...', 20);
+
+                const response = await fetch('/api/magic-mix', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    updateStatus('success', '✅', 'Success!', 'Your Magic Mix is ready!', 100);
+                    
+                    const downloadButtons = document.getElementById('downloadButtons');
+                    downloadButtons.innerHTML = '';
+                    
+                    if (data.files.wav) {
+                        downloadButtons.innerHTML += `
+                            <a href="${data.files.wav.url}" class="download-btn" download>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download WAV
+                            </a>
+                        `;
+                    }
+                    
+                    if (data.files.mp3) {
+                        downloadButtons.innerHTML += `
+                            <a href="${data.files.mp3.url}" class="download-btn" download>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download MP3
+                            </a>
+                        `;
+                    }
+                    
+                    resultPanel.classList.add('visible');
+                    loadRecentMixes();
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+
+            } catch (err) {
+                updateStatus('error', '❌', 'Error', err.message, 0);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function updateStatus(type, icon, title, detail, progress) {
+            const statusIcon = document.getElementById('statusIcon');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusDetail = document.getElementById('statusDetail');
+            const progressFill = document.getElementById('progressFill');
+
+            statusIcon.className = 'status-icon ' + type;
+            statusIcon.textContent = icon;
+            statusTitle.textContent = title;
+            statusDetail.textContent = detail;
+            progressFill.style.width = progress + '%';
+        }
+
+        // Load recent mixes
+        async function loadRecentMixes() {
+            try {
+                const response = await fetch('/api/local/files');
+                const data = await response.json();
+                
+                const mixList = document.getElementById('mixList');
+                
+                if (data.success && data.files.length > 0) {
+                    mixList.innerHTML = data.files.slice(0, 5).map(file => `
+                        <div class="mix-item">
+                            <div class="mix-info">
+                                <div class="mix-icon">🎵</div>
+                                <div class="mix-details">
+                                    <h4>${file.name}</h4>
+                                    <span>${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                                </div>
+                            </div>
+                            <a href="${file.url}" class="mix-download" download>Download</a>
+                        </div>
+                    `).join('');
+                } else {
+                    mixList.innerHTML = '<div class="empty-state">No mixes yet. Create your first one!</div>';
+                }
+            } catch (err) {
+                console.error('Error loading mixes:', err);
+            }
+        }
+    </script>
+</body>
+</html>
