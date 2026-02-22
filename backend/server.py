@@ -1239,7 +1239,8 @@ async def serve_stem_audio(path: str):
 async def full_magic_mix_endpoint(
     file1: UploadFile = File(...),
     file2: UploadFile = File(...),
-    apply_beat_drop_effect: bool = Form(False)
+    apply_beat_drop_effect: bool = Form(False),
+    apply_high_pass_effect: bool = Form(False)
 ):
     """
     🎛️ Full Magic Mix Pipeline: Upload → Separate → Mix
@@ -1249,6 +1250,7 @@ async def full_magic_mix_endpoint(
     2. Separates stems for both using Demucs
     3. Creates Magic Mix (T1 vocals + T1 drums + T2 other)
     4. Optionally applies Beat Drop effect (+6dB bass boost)
+    5. Optionally applies High-Pass filter effect (cut below 500Hz)
     
     Returns:
         - mix_url: URL to download the final Magic Mix
