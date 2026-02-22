@@ -1337,6 +1337,26 @@ async def full_magic_mix_endpoint(
             mix_with_effect.export(str(output_path), format='wav')
             logger.info(f"🔊 High-Pass applied to Magic Mix: cut below 500Hz for first 2s")
         
+        # Copy final mix to /root/medley/uploads for Node.js frontend access
+        external_uploads_dir = Path("/root/medley/uploads")
+        external_uploads_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Create both WAV and MP3 versions
+        external_wav_path = external_uploads_dir / f"{mix_id}.wav"
+        external_mp3_path = external_uploads_dir / f"{mix_id}.mp3"
+        
+        # Copy WAV
+        shutil.copy(str(output_path), str(external_wav_path))
+        logger.info(f"📁 Copied WAV to: {external_wav_path}")
+        
+        # Convert to MP3 for smaller file size
+        try:
+            final_audio = AudioSegment.from_wav(str(output_path))
+            final_audio.export(str(external_mp3_path), format='mp3', bitrate='320k')
+            logger.info(f"📁 Created MP3: {external_mp3_path}")
+        except Exception as mp3_error:
+            logger.warning(f"⚠️ MP3 conversion failed: {mp3_error}")
+        
         # Build response URLs
         stem1_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems1.items()}
         stem2_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems2.items()}
@@ -1345,6 +1365,8 @@ async def full_magic_mix_endpoint(
             "success": True,
             "mix_id": mix_id,
             "mix_url": f"/api/stems/audio/{mix_id}.wav",
+            "external_path_wav": str(external_wav_path),
+            "external_path_mp3": str(external_mp3_path),
             "track1_stems": stem1_urls,
             "track2_stems": stem2_urls,
             "beat_drop_applied": apply_beat_drop_effect,
