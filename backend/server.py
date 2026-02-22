@@ -1762,7 +1762,40 @@ async def get_demucs_status():
     }
 
 
-class ExportRequest(BaseModel):
+# =============================================================================
+# 📥 DOWNLOAD ENDPOINTS - For Node.js server files
+# =============================================================================
+
+@api_router.get("/download/index.js")
+async def download_nodejs_index():
+    """Serve the Node.js index.js file for external servers."""
+    nodejs_path = Path("/app/node_server/index.js")
+    if not nodejs_path.exists():
+        raise HTTPException(status_code=404, detail="Node.js index.js not found")
+    
+    return StreamingResponse(
+        open(nodejs_path, 'rb'),
+        media_type="application/javascript",
+        headers={
+            "Content-Disposition": "attachment; filename=index.js"
+        }
+    )
+
+
+@api_router.get("/download/index.html")
+async def download_nodejs_html():
+    """Serve the Node.js public/index.html file for external servers."""
+    html_path = Path("/app/node_server/public/index.html")
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Node.js index.html not found")
+    
+    return StreamingResponse(
+        open(html_path, 'rb'),
+        media_type="text/html",
+        headers={
+            "Content-Disposition": "attachment; filename=index.html"
+        }
+    )
     track1_start: float  # Start time in seconds for track 1
     track2_start: float  # Start time in seconds for track 2
     crossfade_duration: float = 4.0  # Duration of crossfade in seconds
