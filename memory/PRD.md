@@ -569,8 +569,14 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Applied to first 2 seconds of Track 2
 - **New API Endpoint**:
   - `POST /api/stems/full-magic-mix`: Complete pipeline (upload → separate → mix → optional effects)
+  - `POST /api/stems/magic-mix-async`: **NEW** Non-blocking async version with job polling
+  - `GET /api/stems/job/{job_id}`: **NEW** Poll job status (queued → separating → mixing → completed/error)
   - Now saves output to both `/app/backend/stems_cache/` and `/root/medley/uploads/`
   - Creates both WAV (lossless) and MP3 (320kbps) versions
+- **Timeout Prevention**:
+  - Added global exception handler to always return JSON (never HTML error pages)
+  - Async endpoint returns immediately (~1 second) with job_id for polling
+  - Background thread handles Demucs processing without blocking HTTP request
 - **Test Results**: 
   - Backend: 100% (all tests passed)
   - Frontend: 100% (all UI elements verified)
