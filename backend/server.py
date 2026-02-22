@@ -1106,6 +1106,113 @@ async def serve_stem_audio(path: str):
     )
 
 
+@api_router.post("/stems/full-magic-mix")
+async def full_magic_mix_endpoint(
+    file1: UploadFile = File(...),
+    file2: UploadFile = File(...),
+    apply_beat_drop_effect: bool = Form(False)
+):
+    """
+    🎛️ Full Magic Mix Pipeline: Upload → Separate → Mix
+    
+    Complete workflow that:
+    1. Receives two audio files
+    2. Separates stems for both using Demucs
+    3. Creates Magic Mix (T1 vocals + T1 drums + T2 other)
+    4. Optionally applies Beat Drop effect (+6dB bass boost)
+    
+    Returns:
+        - mix_url: URL to download the final Magic Mix
+        - track1_stems: URLs to Track 1 separated stems
+        - track2_stems: URLs to Track 2 separated stems
+    """
+    if not DEMUCS_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Demucs not available")
+    
+    import time
+    timestamp = int(time.time() * 1000)
+    
+    tmp_path1 = None
+    tmp_path2 = None
+    
+    try:
+        # Save uploaded files temporarily
+        ext1 = Path(file1.filename).suffix or '.mp3'
+        ext2 = Path(file2.filename).suffix or '.mp3'
+        tmp_path1 = os.path.join(UPLOADS_DIR, f"magic_track1_{timestamp}{ext1}")
+        tmp_path2 = os.path.join(UPLOADS_DIR, f"magic_track2_{timestamp}{ext2}")
+        
+        content1 = await file1.read()
+        content2 = await file2.read()
+        
+        with open(tmp_path1, 'wb') as f:
+            f.write(content1)
+        with open(tmp_path2, 'wb') as f:
+            f.write(content2)
+        
+        logger.info(f"🎛️ Full Magic Mix: Received {file1.filename} ({len(content1)} bytes) and {file2.filename} ({len(content2)} bytes)")
+        
+        # Step 1: Separate stems for Track 1
+        logger.info("🎵 Step 1/3: Separating Track 1...")
+        track1_id = f"magic_t1_{timestamp}"
+        stems1 = separate_stems(tmp_path1, track1_id)
+        
+        if stems1 is None:
+            raise HTTPException(status_code=500, detail="Track 1 stem separation failed")
+        
+        # Step 2: Separate stems for Track 2
+        logger.info("🎵 Step 2/3: Separating Track 2...")
+        track2_id = f"magic_t2_{timestamp}"
+        stems2 = separate_stems(tmp_path2, track2_id)
+        
+        if stems2 is None:
+            raise HTTPException(status_code=500, detail="Track 2 stem separation failed")
+        
+        # Step 3: Create Magic Mix
+        logger.info("🎛️ Step 3/3: Creating Magic Mix...")
+        mix_id = f"magic_mix_{timestamp}"
+        output_path = STEMS_DIR / f"{mix_id}.wav"
+        
+        result = create_magic_mix(stems1, stems2, str(output_path))
+        
+        if not result:
+            raise HTTPException(status_code=500, detail="Magic Mix creation failed")
+        
+        # Step 4 (Optional): Apply Beat Drop effect
+        if apply_beat_drop_effect and os.path.exists(output_path):
+            logger.info("💥 Applying Beat Drop effect to Magic Mix...")
+            
+            # Load the mix
+            mix_audio = AudioSegment.from_wav(str(output_path))
+            
+            # Apply beat drop
+            mix_with_effect = apply_beat_drop(mix_audio, duration_ms=2000, boost_db=6.0, cutoff_hz=150)
+            
+            # Save back
+            mix_with_effect.export(str(output_path), format='wav')
+            logger.info(f"💥 Beat Drop applied to Magic Mix: +6dB bass below 150Hz for first 2s")
+        
+        # Build response URLs
+        stem1_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems1.items()}
+        stem2_urls = {name: f"/api/stems/audio/{Path(path).relative_to(STEMS_DIR)}" for name, path in stems2.items()}
+        
+        return {
+            "success": True,
+            "mix_id": mix_id,
+            "mix_url": f"/api/stems/audio/{mix_id}.wav",
+            "track1_stems": stem1_urls,
+            "track2_stems": stem2_urls,
+            "beat_drop_applied": apply_beat_drop_effect
+        }
+        
+    finally:
+        # Cleanup temp files
+        if tmp_path1 and os.path.exists(tmp_path1):
+            os.remove(tmp_path1)
+        if tmp_path2 and os.path.exists(tmp_path2):
+            os.remove(tmp_path2)
+
+
 @api_router.post("/stems/magic-mix")
 async def create_magic_mix_endpoint(
     track1_id: str = Form(...),
