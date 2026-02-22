@@ -178,8 +178,8 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
             # Combine drums+bass+other as accompaniment, keep vocals separate
             stem_names = ['vocals', 'other']
             
-            # Vocals
-            vocals = sources[3].cpu().numpy().T.astype(np.float32)
+            # Vocals - trim to original length (remove padding)
+            vocals = sources[3][:, :original_samples].cpu().numpy().T.astype(np.float32)
             max_val = np.max(np.abs(vocals))
             if max_val > 1.0:
                 vocals = vocals / max_val * 0.95
@@ -187,13 +187,14 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
             stem_path = cache_dir / "vocals.wav"
             sf.write(str(stem_path), vocals, sr)
             stems['vocals'] = str(stem_path)
-            logger.info(f"    ✅ vocals.wav")
+            logger.info(f"    ✅ vocals.wav ({len(vocals)/sr:.1f}s)")
             
             del vocals
             gc.collect()
             
-            # Other (combine drums + bass + other)
-            other = (sources[0] + sources[1] + sources[2]).cpu().numpy().T.astype(np.float32)
+            # Other (combine drums + bass + other) - trim to original length
+            other_combined = (sources[0] + sources[1] + sources[2])[:, :original_samples]
+            other = other_combined.cpu().numpy().T.astype(np.float32)
             max_val = np.max(np.abs(other))
             if max_val > 1.0:
                 other = other / max_val * 0.95
@@ -201,19 +202,19 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
             stem_path = cache_dir / "other.wav"
             sf.write(str(stem_path), other, sr)
             stems['other'] = str(stem_path)
-            logger.info(f"    ✅ other.wav (drums+bass+other combined)")
+            logger.info(f"    ✅ other.wav (drums+bass+other combined, {len(other)/sr:.1f}s)")
             
-            # Also save drums separately for Magic Mix
-            drums = sources[0].cpu().numpy().T.astype(np.float32)
+            # Also save drums separately for Magic Mix - trim to original length
+            drums = sources[0][:, :original_samples].cpu().numpy().T.astype(np.float32)
             max_val = np.max(np.abs(drums))
             if max_val > 1.0:
                 drums = drums / max_val * 0.95
             stem_path = cache_dir / "drums.wav"
             sf.write(str(stem_path), drums, sr)
             stems['drums'] = str(stem_path)
-            logger.info(f"    ✅ drums.wav")
+            logger.info(f"    ✅ drums.wav ({len(drums)/sr:.1f}s)")
             
-            del other, drums
+            del other, drums, other_combined
             
         else:
             # Full 4-stem separation
