@@ -6,7 +6,7 @@ import tempfile
 import json
 
 class MedleyAPITester:
-    def __init__(self, base_url="https://dance-mixer.preview.emergentagent.com"):
+    def __init__(self, base_url="https://stem-mix-lab.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
