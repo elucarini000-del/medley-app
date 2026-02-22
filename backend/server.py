@@ -1524,7 +1524,12 @@ async def export_medley(
                     "t1_brake_ms": len(t1_brake_output),
                     "overlap_ms": overlap_ms,
                     "t2_solo_ms": len(t2_solo_raw),
-                    "total_ms": len(output)
+                    "total_ms": len(output),
+                    "effects": {
+                        "power_stop": True,
+                        "beat_drop": effect_beat_drop,
+                        "high_pass": effect_high_pass
+                    }
                 }
             else:
                 # === NORMAL MODE (no power stop) ===
