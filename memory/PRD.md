@@ -549,7 +549,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 4. Cue point system for quick navigation
 5. Multiple track support (3+ vinyls)
 
-## Latest Session (Feb 22, 2026) - Demucs OOM Fix & Beat Drop Implementation ✅
+## Latest Session (Feb 22, 2026) - Demucs OOM Fix, Beat Drop & High-Pass Implementation ✅
 - **BUG FIXED**: Demucs stem separation was crashing due to Out of Memory (OOM) errors
 - **Root Cause**: Incorrect `segment` parameter (30) caused tensor reshape error in HTDemucs model
 - **Fix Applied**:
@@ -562,10 +562,17 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   - Isolates bass frequencies below 150Hz, boosts by +6dB
   - Applied to first 2 seconds of Track 2
   - Soft clipping with tanh() to prevent distortion
+- **High-Pass Filter Effect Implemented**:
+  - New function `apply_high_pass()` using Butterworth high-pass filter
+  - Cuts frequencies below 500Hz with fade_in_cutoff sweep (500Hz → 50Hz)
+  - Creates professional DJ "radio" effect that opens up gradually
+  - Applied to first 2 seconds of Track 2
 - **New API Endpoint**:
-  - `POST /api/stems/full-magic-mix`: Complete pipeline (upload → separate → mix → optional Beat Drop)
+  - `POST /api/stems/full-magic-mix`: Complete pipeline (upload → separate → mix → optional effects)
+  - Now saves output to both `/app/backend/stems_cache/` and `/root/medley/uploads/`
+  - Creates both WAV (lossless) and MP3 (320kbps) versions
 - **Test Results**: 
-  - Backend: 100% (35 tests passed)
+  - Backend: 100% (all tests passed)
   - Frontend: 100% (all UI elements verified)
 - **Files Modified**: `/app/backend/server.py`, `/app/backend/demucs_engine.py`
 
