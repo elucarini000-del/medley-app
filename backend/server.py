@@ -660,7 +660,136 @@ def _apply_bass_boost(samples: np.ndarray, sample_rate: int, cutoff_hz: int, boo
     return boosted
 
 
-def time_stretch_preserve_pitch(segment: AudioSegment, speed: float, preserve_pitch: bool = True) -> AudioSegment:
+def apply_high_pass(segment: AudioSegment, duration_ms: int = 2000, cutoff_hz: int = 500, fade_in_cutoff: bool = True) -> AudioSegment:
+    """
+    Apply High-Pass Filter effect: Cut frequencies below cutoff_hz at the start of transition.
+    
+    Creates a "radio" or "thin" sound that gradually opens up to full frequency.
+    This is commonly used in DJ transitions to create tension before the drop.
+    
+    Args:
+        segment: Audio segment to apply effect to
+        duration_ms: Duration to apply the effect (default 2000ms = first 2 seconds)
+        cutoff_hz: Frequency cutoff for high-pass (default 500Hz)
+        fade_in_cutoff: If True, cutoff frequency gradually decreases (filter opens up)
+    
+    Returns:
+        AudioSegment with high-pass filtered beginning
+    """
+    if len(segment) < 100:
+        return segment
+    
+    # Apply only to the first duration_ms
+    apply_duration = min(duration_ms, len(segment))
+    
+    # Split: effect portion + untouched rest
+    effect_part = segment[:apply_duration]
+    remaining_part = segment[apply_duration:] if apply_duration < len(segment) else AudioSegment.empty()
+    
+    # Convert to numpy array
+    samples = np.array(effect_part.get_array_of_samples(), dtype=np.float64)
+    sample_rate = effect_part.frame_rate
+    channels = effect_part.channels
+    
+    # Normalize to -1 to 1
+    samples = samples / 32768.0
+    
+    if channels == 2:
+        # Process stereo: reshape and process each channel
+        samples = samples.reshape((-1, 2))
+        filtered_samples = np.zeros_like(samples)
+        
+        for ch in range(2):
+            channel_samples = samples[:, ch]
+            filtered_samples[:, ch] = _apply_high_pass_filter(channel_samples, sample_rate, cutoff_hz, fade_in_cutoff)
+        
+        # Flatten back
+        filtered_samples = filtered_samples.flatten()
+    else:
+        filtered_samples = _apply_high_pass_filter(samples, sample_rate, cutoff_hz, fade_in_cutoff)
+    
+    # Convert back to int16
+    filtered_samples = np.clip(filtered_samples * 32768.0, -32768, 32767).astype(np.int16)
+    
+    # Create AudioSegment
+    filtered_result = AudioSegment(
+        data=filtered_samples.tobytes(),
+        frame_rate=sample_rate,
+        sample_width=2,
+        channels=channels
+    )
+    
+    # Smooth transition to avoid click at junction
+    if len(filtered_result) > 50 and len(remaining_part) > 50:
+        filtered_result = filtered_result.fade_out(50)
+        remaining_part = remaining_part.fade_in(50)
+    
+    logger.info(f"🔊 High-Pass: Cut below {cutoff_hz}Hz for {apply_duration}ms (fade_in={fade_in_cutoff})")
+    return filtered_result + remaining_part
+
+
+def _apply_high_pass_filter(samples: np.ndarray, sample_rate: int, cutoff_hz: int, fade_in_cutoff: bool) -> np.ndarray:
+    """
+    Helper function to apply high-pass filter to a single channel.
+    
+    Args:
+        samples: 1D numpy array of audio samples
+        sample_rate: Audio sample rate
+        cutoff_hz: High-pass filter cutoff frequency
+        fade_in_cutoff: If True, applies filter in segments with decreasing cutoff
+    
+    Returns:
+        Filtered audio samples
+    """
+    nyquist = sample_rate / 2
+    num_samples = len(samples)
+    
+    if fade_in_cutoff:
+        # Process in segments with decreasing cutoff frequency
+        # Creates a "filter sweep" effect that opens up gradually
+        num_segments = 8
+        segment_len = num_samples // num_segments
+        output = np.zeros_like(samples)
+        
+        for i in range(num_segments):
+            start = i * segment_len
+            end = start + segment_len if i < num_segments - 1 else num_samples
+            
+            # Cutoff decreases from cutoff_hz to 50Hz (nearly full frequency)
+            progress = i / (num_segments - 1) if num_segments > 1 else 0
+            current_cutoff = cutoff_hz * (1 - progress * 0.9)  # 500 → 50Hz
+            current_cutoff = max(50, current_cutoff)  # Minimum 50Hz
+            
+            normalized_cutoff = current_cutoff / nyquist
+            normalized_cutoff = min(0.99, max(0.01, normalized_cutoff))
+            
+            # Create high-pass filter
+            sos = butter(2, normalized_cutoff, btype='high', output='sos')
+            
+            # Apply filter to segment
+            output[start:end] = sosfilt(sos, samples[start:end])
+        
+        # Smooth transitions between segments
+        for i in range(1, num_segments):
+            start = i * segment_len
+            if start < num_samples:
+                # Small crossfade (100 samples) to avoid clicks
+                fade_len = min(100, segment_len // 4)
+                if start + fade_len < num_samples and start - fade_len >= 0:
+                    for j in range(fade_len):
+                        alpha = j / fade_len
+                        # Blend the junction
+                        if start + j < num_samples:
+                            output[start + j] = output[start + j] * alpha + output[start - fade_len + j] * (1 - alpha) * 0.3
+        
+        return output
+    else:
+        # Simple high-pass filter (no sweep)
+        normalized_cutoff = cutoff_hz / nyquist
+        normalized_cutoff = min(0.99, max(0.01, normalized_cutoff))
+        
+        sos = butter(2, normalized_cutoff, btype='high', output='sos')
+        return sosfilt(sos, samples)
     """
     Time-stretch audio using pyrubberband for pitch-preserving speed change.
     Matches browser playbackRate behavior where pitch stays constant.
