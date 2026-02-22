@@ -136,16 +136,16 @@ def separate_stems(audio_path: str, track_id: str) -> Optional[Dict[str, str]]:
         
         try:
             with torch.no_grad():
-                # 🔧 MEMORY OPTIMIZATION: Use smaller shifts and segments
+                # 🔧 MEMORY OPTIMIZATION: Minimal settings for CPU
                 sources = apply_model(
                     model, 
                     wav, 
                     device='cpu',
                     progress=True,
                     shifts=0,  # No shifts = less memory
-                    overlap=0.1,  # Less overlap = faster
+                    overlap=0.25,  # Standard overlap
                     split=True,  # Process in segments
-                    segment=30  # 30 second segments
+                    segment=None  # Use model's default segment size
                 )
         except Exception as sep_error:
             logger.error(f"  ❌ Separation failed: {sep_error}")
