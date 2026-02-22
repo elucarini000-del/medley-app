@@ -532,7 +532,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 
 ### P1 (High Priority)
 - [x] Beat Drop effect: Bass boost (+6dB below 150Hz) at T2 start - ✅ IMPLEMENTED
-- [ ] High-Pass effect: Cut frequencies below 500Hz for first 2s of transition
+- [x] High-Pass effect: Cut frequencies below 500Hz for first 2s of transition - ✅ IMPLEMENTED
 - [ ] Export to Device Gallery: Save MP3 directly to phone's media library
 - [ ] Cue point markers for quick navigation
 
