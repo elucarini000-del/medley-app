@@ -549,7 +549,7 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
 4. Cue point system for quick navigation
 5. Multiple track support (3+ vinyls)
 
-## Latest Session (Feb 22, 2026) - Demucs OOM Fix ✅
+## Latest Session (Feb 22, 2026) - Demucs OOM Fix & Beat Drop Implementation ✅
 - **BUG FIXED**: Demucs stem separation was crashing due to Out of Memory (OOM) errors
 - **Root Cause**: Incorrect `segment` parameter (30) caused tensor reshape error in HTDemucs model
 - **Fix Applied**:
@@ -557,15 +557,17 @@ Build Medley - an app for dancers and creators to mix songs. Step 1: Audio Analy
   2. Added audio padding to multiples of 10 seconds (441000 samples @ 44100Hz) for HTDemucs compatibility
   3. Added trimming of output stems to original length (remove padding)
   4. Fixed overlap parameter from 0.1 to 0.25 (standard)
+- **Beat Drop Effect Implemented**:
+  - New function `apply_beat_drop()` using Butterworth low-pass filter
+  - Isolates bass frequencies below 150Hz, boosts by +6dB
+  - Applied to first 2 seconds of Track 2
+  - Soft clipping with tanh() to prevent distortion
+- **New API Endpoint**:
+  - `POST /api/stems/full-magic-mix`: Complete pipeline (upload → separate → mix → optional Beat Drop)
 - **Test Results**: 
-  - Backend: 100% (23/23 tests passed)
+  - Backend: 100% (35 tests passed)
   - Frontend: 100% (all UI elements verified)
-  - Stem separation: ~26 seconds for 25s audio track
-- **Files Modified**: `/app/backend/demucs_engine.py`
-- **API Endpoints Verified**:
-  - `POST /api/stems/separate` - Upload and separate audio
-  - `GET /api/stems/audio/{path}` - Serve stem files
-  - `POST /api/stems/magic-mix` - Combine stems from two tracks
+- **Files Modified**: `/app/backend/server.py`, `/app/backend/demucs_engine.py`
 
 ## Latest Session (Feb 9, 2026)
 - Technical optimization completed: Hard Cut, Web Audio Engine, Social loudness
