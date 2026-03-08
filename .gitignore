@@ -82,3 +82,7 @@ frontend/public/demucs_civil_fata.zip
 backend/demucs_civil_fata.zip
 backend/MASTER_MIX_32bit.wav
 frontend/public/MASTER_MIX_32bit.wav
+-e 
+# Environment files
+*.env
+*.env.*
