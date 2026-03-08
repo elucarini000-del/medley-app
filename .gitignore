@@ -86,3 +86,7 @@ frontend/public/MASTER_MIX_32bit.wav
 # Environment files
 *.env
 *.env.*
+-e 
+# Environment files
+*.env
+*.env.*
